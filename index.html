@@ -1513,6 +1513,163 @@ body{background:
 .sidebar-foot-row{color:#f0fffb;font-weight:600}
 .sidebar-foot .dot{background:#8effd9;box-shadow:0 0 0 3px rgba(142,255,217,.28)}
 
+
+/* ==========================================================================
+   TEMA CERAH ELEGAN MODERN + TEKS LEBIH JELAS (override terakhir)
+   Sidebar terang (putih–mint), aksen teal cerah, tipografi diperbesar.
+   ========================================================================== */
+:root{
+  --bg:#f3f9f6;
+  --card:#ffffff;
+  --ink:#081f1a;
+  --muted:#445e55;
+  --line:#dfece5;
+  --line-strong:#c9ddd3;
+  --green-700:#0b7a5e;
+  --green-800:#0a5c48;
+  --shadow:0 4px 18px rgba(10,52,42,.06);
+  --sidebar-w:276px;
+}
+body{background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.6}
+
+/* ---------- SIDEBAR TERANG ---------- */
+.sidebar{
+  background:linear-gradient(178deg,#ffffff 0%,#f2fcf8 46%,#e6f8f1 100%);
+  color:#0b352c;
+  border-right:1px solid #d3e9df;
+  box-shadow:8px 0 30px rgba(10,74,60,.08);
+}
+.sidebar::after{background:radial-gradient(420px 240px at 18% 0%, rgba(45,212,191,.16), transparent 70%), radial-gradient(300px 200px at 100% 100%, rgba(56,189,248,.10), transparent 70%)}
+.sidebar-brand{border-bottom:1px solid #d9ece4;background:rgba(255,255,255,.75)}
+.brand-mark{box-shadow:0 6px 14px rgba(11,122,94,.18), 0 0 0 2px rgba(15,157,126,.14)}
+.brand-title{color:#062e26;text-shadow:none;font-size:15px;font-weight:800;letter-spacing:.01em}
+.brand-title small{color:#0b8a6b;font-weight:800;letter-spacing:.1em;font-size:9.5px}
+.brand-sub{color:#3a6a5e;font-weight:600;font-size:11.5px}
+
+.nav{scrollbar-color:#b5d9cb transparent;padding:8px 12px 18px}
+.nav::-webkit-scrollbar-thumb{background:#b5d9cb;border-radius:99px}
+.nav::-webkit-scrollbar-thumb:hover{background:#93c5b1}
+.nav-group{border-top:1px solid #dcefe7;margin-top:4px;padding-top:2px}
+.nav-group:first-of-type{border-top:0;margin-top:0}
+.nav-group-label,.nav-group-toggle{
+  color:#0a7a63;font-size:11.5px;font-weight:800;letter-spacing:.09em;
+  padding:13px 10px 7px;text-shadow:none;
+}
+.nav-group-toggle:hover{color:#064e40;background:#e3f7ef}
+.nav-group.open>.nav-group-toggle{color:#064e40}
+.nav-group-chevron{color:#0a8a6f;opacity:1}
+.nav-group-items{padding-bottom:6px}
+.nav-item{
+  color:#123f35;font-weight:600;font-size:15px;padding:11px 12px;border-radius:11px;
+  text-shadow:none;letter-spacing:.005em;gap:12px;
+}
+.nav-item svg{color:#0a8a6f;opacity:1;filter:none;width:20px;height:20px}
+.nav-item:hover{background:#dcf5eb;color:#052a22;transform:translateX(2px)}
+.nav-item.active{
+  background:linear-gradient(90deg,#0f9d7e 0%,#14b391 60%,#22c7a4 100%);
+  color:#ffffff;font-weight:700;
+  box-shadow:0 6px 16px rgba(15,157,126,.28), inset 0 1px 0 rgba(255,255,255,.25);
+  text-shadow:0 1px 2px rgba(0,60,48,.18);
+}
+.nav-item.active svg{color:#ffffff;opacity:1}
+.nav-item.active::before{background:linear-gradient(180deg,#0b7a5e,#0f9d7e);box-shadow:none;width:4px}
+.nav-badge{background:#0f9d7e;color:#fff;font-size:11px}
+.nav-branch-card,.nav-wali-card{background:#ffffff;border:1px solid #cfe9dd;box-shadow:0 4px 12px rgba(10,74,60,.07)}
+.nav-branch-kicker,.nav-wali-kicker{color:#0a8a6f;font-weight:800;font-size:10.5px}
+.nav-branch-name,.nav-wali-name{color:#062e26;font-weight:800;font-size:14.5px;text-shadow:none}
+.nav-branch-code,.nav-wali-sub,.nav-wali-branch{color:#3a6a5e;font-weight:600;font-size:11.5px}
+.nav-branch-code b{color:#0b6a55}
+.nav-logout{color:#b42318}
+.nav-logout svg{color:#b42318}
+.nav-logout:hover{background:#fde8e6;color:#8f1c12}
+.sidebar-foot{border-top:1px solid #d9ece4;color:#2f5a50;background:#eefaf5;font-size:12px}
+.sidebar-foot-row{color:#0d4a3d;font-weight:700}
+.sidebar-foot .dot{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.22)}
+
+/* ---------- TOPBAR & HALAMAN ---------- */
+.topbar{background:rgba(255,255,255,.92);border-bottom:1px solid #dcebe4;box-shadow:0 2px 14px rgba(10,60,48,.05)}
+.breadcrumb{font-size:13px;color:#4a675d}
+.breadcrumb .crumb-school{color:#0b7a5e;font-weight:800}
+.breadcrumb b{color:#081f1a;font-weight:800}
+.year-pill{font-size:13px;color:#1f4438;background:#f4fbf8;border-color:#d6e9e0}
+.branch-switch .select{font-size:13px;font-weight:700}
+.admin-chip .admin-name{font-size:14px;font-weight:800;color:#081f1a}
+.admin-chip .admin-role{font-size:11.5px;color:#4a675d}
+.page-title{font-size:28px;font-weight:800;color:#06201a;letter-spacing:-.025em}
+.page-sub{font-size:14.5px;color:#3f5c52;line-height:1.6}
+.card-title{font-size:16.5px;font-weight:800;color:#08241d}
+.card-sub{font-size:13.5px;color:#48655b}
+.label{font-size:13.5px;font-weight:800;color:#1c3f35}
+.input,.select,.textarea{font-size:14.5px;min-height:44px;border-color:#c9ddd3;color:#081f1a}
+.input::placeholder,.textarea::placeholder{color:#7b938a}
+.field-hint{font-size:12.5px;color:#4d6a60}
+.form-note{font-size:13px;color:#274a3f}
+.form-section-title{font-size:12px;color:#3f6a5c}
+.btn{font-size:14px;font-weight:700;padding:10px 16px}
+.btn.sm{font-size:12.5px;padding:7px 11px}
+.btn.primary{background:linear-gradient(135deg,#0c8f6e 0%,#12ab86 60%,#1fc59c 100%);box-shadow:0 6px 16px rgba(12,143,110,.24), inset 0 1px 0 rgba(255,255,255,.22)}
+.link-btn{font-size:13px}
+.badge{font-size:11.5px;font-weight:800}
+.badge.lg{font-size:12.5px}
+.chip{font-size:12px;color:#1f4438;background:#eef8f4;border-color:#d6e9e0}
+.mono{font-size:12.5px}
+
+/* ---------- TABEL ---------- */
+.table{font-size:13.5px}
+.table th{font-size:11.5px;font-weight:800;color:#234a3e;background:#eef8f3;letter-spacing:.06em;padding:12px 13px}
+.table td{padding:12px 13px;color:#0c261f}
+.table td .sub{font-size:12px;color:#4a675d}
+.person-sub{font-size:12px;color:#4a675d}
+.table tbody tr:hover{background:#f5fcf9}
+
+/* ---------- HERO & KARTU ANGKA LEBIH CERAH ---------- */
+.hero{
+  background:
+    radial-gradient(520px 220px at 88% -30%, rgba(190,255,238,.42), transparent 62%),
+    radial-gradient(420px 200px at 12% 120%, rgba(125,211,252,.28), transparent 60%),
+    linear-gradient(116deg,#0b8a6e 0%,#10a184 48%,#1cc4a2 100%);
+  box-shadow:0 16px 40px rgba(10,120,98,.22), inset 0 1px 0 rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.18);
+}
+.hero h2{font-size:27px;font-weight:800}
+.hero p{font-size:14.5px;color:rgba(240,255,251,.94)}
+.hero-kicker{font-size:11px;color:#e6fff8}
+.stat-card.green{background:linear-gradient(135deg,#0e8a63 0%,#12a97d 55%,#1dc397 100%)}
+.stat-card.dark{background:linear-gradient(135deg,#0b6f6a 0%,#0e8a80 55%,#12a394 100%)}
+.stat-card.amber{background:linear-gradient(135deg,#d17f07 0%,#e89a18 55%,#f6b23c 100%)}
+.stat-card.teal{background:linear-gradient(135deg,#0c8a8f 0%,#10a5a4 55%,#1fc4bc 100%)}
+.stat-label{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.94)}
+.stat-value{font-size:30px}
+.stat-value small{font-size:13.5px}
+.stat-foot{font-size:12px;color:rgba(255,255,255,.92)}
+
+/* ---------- LAIN-LAIN ---------- */
+.mini-stat .k{font-size:11.5px;color:#3f5c52;font-weight:700}
+.info-item .k{font-size:10.5px;color:#3f6a5c}
+.info-item .v{font-size:13.5px;color:#123a30}
+.activity-name{font-size:13.5px}
+.activity-desc{font-size:12px;color:#4a675d}
+.activity-date{font-size:11px;color:#5a756b}
+.chart-big small{font-size:12px}
+.chart-legend{font-size:12px}
+.juz-detail{font-size:12.5px}
+.empty p{font-size:13.5px}
+.empty h4{font-size:15px}
+.empty.sm h4{font-size:14px}
+.empty.sm p{font-size:12.5px}
+.keu-nav-item{font-size:13.5px}
+.result-count{font-size:12.5px}
+.page-footer{font-size:12px;color:#4d6a60}
+.login-brand{background:linear-gradient(160deg,#0b8a6e 0%,#0f9d82 55%,#17b596 100%)}
+.portal-profile{background:linear-gradient(160deg,#0b8a6e 0%,#10a184 62%,#1dc3a2 100%)}
+.portal-rapor-final{background:linear-gradient(120deg,#0c8f6e,#14ad88)}
+
+@media (max-width:760px){
+  .page-title{font-size:22px}
+  .hero h2{font-size:21px}
+  .nav-item{font-size:14.5px;padding:11px 12px}
+  .table{font-size:13px}
+}
 </style>
 </head>
 <body>
