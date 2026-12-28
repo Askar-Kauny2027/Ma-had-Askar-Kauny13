@@ -3190,6 +3190,11 @@ function seedState() {
   addTasmi('s8', -9, 'Ujian Tahfidz Juz 30', 30, 'An-Nas', 1, 6, 89, 2, 'Lulus', 'Fasih dan tenang.');
   addTasmi('s9', -16, 'Ujian Tahfidz Juz 30', 30, 'Al-Fajr', 1, 30, 95, 1, 'Lulus', 'Masya Allah.');
   addTasmi('s10', -7, 'Tasmi\' Juz 28', 28, 'Al-Hasyr', 1, 15, 86, 4, 'Lulus', 'Perhatikan panjang mad.');
+  addTasmi('s1', -3, 'Ujian Harian', 30, 'An-Naba', 1, 20, 90, 1, 'Lulus', 'Ujian harian juz 30, lancar.');
+  addTasmi('s4', -2, 'Ujian Tengah', 29, 'Al-Mulk', 1, 30, 78, 6, 'Ulang', 'Perlu perbaikan pada ayat 15–20.');
+  addTasmi('s7', -4, 'Ujian Akhir', 28, 'Al-Mujadilah', 1, 12, 94, 1, 'Lulus', 'Ujian akhir juz 28, sangat baik.');
+  addTasmi('s3', -1, 'Ujian Tahfidz Juz 30', 30, 'An-Nazi\'at', 1, 26, 86, 3, 'Lulus', 'Ujian kenaikan juz.');
+  addTasmi('s6', -9, 'Ujian Harian', 30, 'Abasa', 1, 24, 82, 4, 'Lulus', 'Perbaiki tajwid pada ayat 10.');
 
   /* ---------- Absensi 18 hari sekolah terakhir ---------- */
   const absensi = [];
@@ -3411,6 +3416,14 @@ function buildBranchDataset(cfg) {
       jenis: `Tasmi' Juz ${juz}`, juz, surah: smp[0], ayatStart: smp[1], ayatEnd: smp[2],
       kelancaran: lancar, kesalahan: salah, nilaiAkhir: lancar - salah, status: lancar - salah >= 70 ? 'Lulus' : 'Ulang',
       catatan: 'Evaluasi tasmi\' berjalan baik.'
+    });
+    const uLancar = 84 + ((si * 3 + cfg.seedNum) % 10);
+    const uSalah = 1 + ((si + cfg.seedNum) % 4);
+    tasmi.push({
+      id: `${cfg.id}-uj-${si}`, santriId: s.id, tanggal: dateOffset(-(si * 2 + 6)), pengujiId: pengajarOf(s),
+      jenis: si % 2 === 0 ? 'Ujian Harian' : `Ujian Tahfidz Juz ${juz}`, juz, surah: smp[0], ayatStart: smp[1], ayatEnd: smp[2],
+      kelancaran: uLancar, kesalahan: uSalah, nilaiAkhir: uLancar - uSalah, status: (uLancar - uSalah) >= 70 ? 'Lulus' : 'Ulang',
+      catatan: 'Ujian tahfidz berjalan tertib.'
     });
   });
   const absensi = [];
@@ -3975,6 +3988,7 @@ const ui = {
   setoranSearch: '',
   murojaahSearch: '',
   tasmiSearch: '',
+  ujianSearch: '',
   penilaianSearch: '',
   penilaianSantriId: null,
   raporSantriId: null,
@@ -4051,6 +4065,7 @@ function resetUiAfterSeed() {
   ui.setoranSearch = '';
   ui.murojaahSearch = '';
   ui.tasmiSearch = '';
+  ui.ujianSearch = '';
   ui.penilaianSearch = '';
   ui.penilaianSantriId = null;
   ui.raporSantriId = null;
@@ -4212,7 +4227,7 @@ const NAV_GROUPS = [
   { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
   { label: 'PPDB', items: [['ppdb_dashboard', 'Dashboard PPDB', 'chart'], ['ppdb_pendaftar', 'Pendaftar PPDB', 'users'], ['ppdb_seleksi', 'Seleksi & Tes', 'clipboard'], ['ppdb_daftarulang', 'Daftar Ulang', 'userCheck']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
-  { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' & Ujian', 'award'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
+  { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'], ['ujian', 'Ujian Tahfidz', 'clipboard'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
   { label: 'Administrasi', items: [['absensi', 'Absensi', 'calendar'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['portal', 'Portal Wali Santri', 'eye']] },
   { label: 'Keuangan', items: [['keuangan', 'Keuangan', 'wallet'], ['tabungan_santri', 'Rekap Tabungan Santri', 'save'], ['keuangan_laporan', 'Laporan Keuangan', 'file'], ['keuangan_rekap', 'Rekap Keuangan Cabang', 'chart']] },
   { label: 'Monitoring', items: [['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
@@ -4229,7 +4244,7 @@ const NAV_GROUPS = [
 const GURU_NAV_GROUPS = [
   { label: 'Utama', items: [['dashboard', 'Dashboard', 'dashboard']] },
   { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
-  { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' & Ujian', 'award'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
+  { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'], ['ujian', 'Ujian Tahfidz', 'clipboard'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
   { label: 'Kelas & Santri', items: [['santri', 'Data Santri', 'users'], ['alumni', 'Alumni & Santri Nonaktif', 'userCheck'], ['halaqah', 'Halaqah / Kelas', 'layers'], ['absensi', 'Absensi', 'calendar'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
   { label: 'Keuangan', items: [['tabungan_santri', 'Rekap Tabungan Santri', 'save']] },
@@ -4248,7 +4263,7 @@ const ADMIN_CABANG_NAV_GROUPS = [
   { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
   { label: 'PPDB', items: [['ppdb_dashboard', 'Dashboard PPDB', 'chart'], ['ppdb_pendaftar', 'Pendaftar PPDB', 'users'], ['ppdb_seleksi', 'Seleksi & Tes', 'clipboard'], ['ppdb_daftarulang', 'Daftar Ulang', 'userCheck']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
-  { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' & Ujian', 'award'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
+  { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'], ['ujian', 'Ujian Tahfidz', 'clipboard'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
   { label: 'Administrasi', items: [['absensi', 'Absensi', 'calendar'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['portal', 'Portal Wali Santri', 'eye']] },
   { label: 'Keuangan', items: [['keuangan', 'Keuangan', 'wallet'], ['tabungan_santri', 'Rekap Tabungan Santri', 'save'], ['keuangan_laporan', 'Laporan Keuangan', 'file']] },
   { label: 'Monitoring', items: [['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
@@ -4302,14 +4317,14 @@ const ROLE_PERMS = {
   },
   admincabang: {
     label: 'Admin Cabang',
-    pages: ['dashboard', 'lembaga', 'santri', 'alumni', 'kenaikan_level', 'pengajar', 'wali', 'wakif', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'audit_trail', 'portal', 'keuangan', 'tabungan_santri', 'keuangan_laporan', 'impor', 'mg_dashboard', 'mg_profil', 'mg_kompetensi', 'mg_jadwal', 'mg_jurnal', 'mg_supervisi', 'mg_kpi', 'mg_pelatihan', 'mg_sertifikasi', 'mg_kesejahteraan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_biaya', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ppdb_dashboard', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftarulang', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'wa_pusat', 'pesantren'],
+    pages: ['dashboard', 'lembaga', 'santri', 'alumni', 'kenaikan_level', 'pengajar', 'wali', 'wakif', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'audit_trail', 'portal', 'keuangan', 'tabungan_santri', 'keuangan_laporan', 'impor', 'mg_dashboard', 'mg_profil', 'mg_kompetensi', 'mg_jadwal', 'mg_jurnal', 'mg_supervisi', 'mg_kpi', 'mg_pelatihan', 'mg_sertifikasi', 'mg_kesejahteraan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_biaya', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ppdb_dashboard', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftarulang', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'wa_pusat', 'pesantren'],
     manage_branches: false, manage_lembaga: true, manage_pengajar: true, manage_wali: true, manage_codes: true,
     manage_weights: true, import_export: true, reset: true, publish_rapor: true, portal_preview: true,
     manage_santri: true, manage_halaqah: true, manage_tahfidz: true, manage_absensi: true, manage_penilaian: true,
     manage_keuangan: true, view_keuangan: true, rekap_keuangan: false, manage_wakif: true, manage_admincabang: false, manage_inventaris: true, manage_kegiatan: true, manage_mutu_cabang: true, manage_pengembangan_santri: true, manage_ppdb: true, manage_kesiswaan: true, manage_perpustakaan: true, manage_persuratan: true, manage_whatsapp: true, manage_pesantren: true, view_pesantren: true
   },
   guru: {
-    label: 'Guru', pages: ['dashboard', 'pesantren', 'santri', 'alumni', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'tabungan_santri', 'mg_dashboard', 'mg_profil', 'mg_jadwal', 'mg_jurnal', 'mg_kpi', 'mg_pelatihan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen'],
+    label: 'Guru', pages: ['dashboard', 'pesantren', 'santri', 'alumni', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'tabungan_santri', 'mg_dashboard', 'mg_profil', 'mg_jadwal', 'mg_jurnal', 'mg_kpi', 'mg_pelatihan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen'],
     manage_branches: false, manage_lembaga: false, manage_pengajar: false, manage_wali: false, manage_codes: false,
     manage_weights: false, import_export: false, reset: false, publish_rapor: false, portal_preview: false,
     manage_santri: false, manage_halaqah: false, manage_tahfidz: true, manage_absensi: true, manage_penilaian: true,
@@ -4338,7 +4353,7 @@ const WAKIF_PAGES = WAKIF_NAV_GROUPS.reduce((acc, g) => acc.concat(g.items.map(i
 const PAGE_TITLES = {
   dashboard: 'Dashboard', lembaga: 'Data Lembaga', santri: 'Data Santri', pengajar: 'Data Pengajar', wali: 'Data Wali Santri', wakif: 'Data Wakif',
   halaqah: 'Halaqah / Kelas', kurikulum: 'Kurikulum & Master Al-Qur\'an', target: 'Target Hafalan', setoran: 'Setoran Hafalan',
-  murojaah: 'Murojaah', tasmi: 'Tasmi\' & Ujian', tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', absensi: 'Absensi / Kehadiran', penilaian: 'Penilaian', rapor: 'Rapor Digital', portal: 'Portal Wali Santri',
+  murojaah: 'Murojaah', tasmi: 'Tasmi\' Al-Qur\'an', ujian: 'Ujian Tahfidz', tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', absensi: 'Absensi / Kehadiran', penilaian: 'Penilaian', rapor: 'Rapor Digital', portal: 'Portal Wali Santri',
   impor: 'Import / Ekspor Data', cabang: 'Manajemen Cabang', rekap_santri: 'Rekap Keseluruhan Santri', alumni: 'Alumni & Santri Nonaktif', kenaikan_level: 'Kenaikan Level & Tahun Ajaran Baru', monitoring: 'Monitoring Progres Cabang', hak_akses: 'Pengaturan Hak Akses (CRUD) per Role', audit_trail: 'Audit Trail Aktivitas Sensitif',
   keuangan: 'Keuangan', tabungan_santri: 'Rekap Tabungan Santri', keuangan_laporan: 'Laporan Keuangan', keuangan_rekap: 'Rekap Keuangan Cabang',
   w_dashboard: 'Dashboard Wali', w_notifikasi: 'Notifikasi WA', w_hafalan: 'Perkembangan Hafalan', w_setoran: 'Riwayat Setoran', w_tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', w_murojaah: 'Murojaah',
@@ -4377,7 +4392,7 @@ const MODUL_HAK_AKSES = [
   { key: 'kenaikan_level', label: 'Kenaikan Level & Tahun Ajaran', grup: 'Data Master', halaman: ['kenaikan_level'], perm: ['manage_santri'] },
   { key: 'setoran', label: 'Setoran Hafalan', grup: 'Tahfidz', halaman: ['setoran', 'target'], perm: ['manage_tahfidz'] },
   { key: 'murojaah', label: 'Murojaah', grup: 'Tahfidz', halaman: ['murojaah'], perm: ['manage_tahfidz'] },
-  { key: 'tasmi', label: 'Tasmi\' & Ujian', grup: 'Tahfidz', halaman: ['tasmi'], perm: ['manage_tahfidz'] },
+  { key: 'tasmi', label: 'Tasmi\' & Ujian Tahfidz', grup: 'Tahfidz', halaman: ['tasmi', 'ujian'], perm: ['manage_tahfidz'] },
   { key: 'tilawah', label: 'Tilawah (Iqro\' & Al-Qur\'an)', grup: 'Tahfidz', halaman: ['tilawah'], perm: ['manage_tahfidz'] },
   { key: 'absensi', label: 'Absensi / Kehadiran', grup: 'Administrasi', halaman: ['absensi'], perm: ['manage_absensi'] },
   { key: 'penilaian', label: 'Penilaian', grup: 'Administrasi', halaman: ['penilaian'], perm: ['manage_penilaian'] },
@@ -7456,26 +7471,66 @@ PAGES.murojaah = {
 /* ==========================================================================
    TASMI' & UJIAN
    ========================================================================== */
-function tasmiPreviewHTML(kelancaran, kesalahan) {
+/* ==========================================================================
+   TASMI' & UJIAN TAHFIDZ (satu tabel `tasmi`, dibedakan dari awalan `jenis`)
+   ========================================================================== */
+function tasmiKategori(rec) {
+  const j = String(rec && rec.jenis || '').trim().toLowerCase();
+  return (j.startsWith('ujian') || j.includes('ujian')) ? 'ujian' : 'tasmi';
+}
+function tasmiRecordsFor(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  return (state.tasmi || []).filter(r => tasmiKategori(r) === kat);
+}
+function tasmiPageMeta(kategori) {
+  const isUjian = kategori === 'ujian';
+  return {
+    kategori: isUjian ? 'ujian' : 'tasmi',
+    prefix: isUjian ? 'ujian' : 'tasmi',
+    searchKey: isUjian ? 'ujianSearch' : 'tasmiSearch',
+    title: isUjian ? 'Ujian Tahfidz' : 'Tasmi\' Al-Qur\'an',
+    subtitle: isUjian
+      ? 'Ujian tahfidz adalah penilaian resmi untuk kenaikan juz / kelulusan santri di hadapan penguji. Nilai akhir dan status dihitung otomatis.'
+      : 'Tasmi\' adalah kegiatan santri membacakan hafalan di hadapan penguji / pembimbing. Nilai akhir dan status dihitung otomatis.',
+    formTitle: isUjian ? 'Catat Ujian Tahfidz' : 'Catat Tasmi\'',
+    historyTitle: isUjian ? 'Riwayat Ujian Tahfidz' : 'Riwayat Tasmi\'',
+    historySub: isUjian ? 'Penilaian resmi kenaikan juz dan kelulusan santri.' : 'Evaluasi bacaan hafalan di hadapan penguji atau pembimbing.',
+    jenisLabel: isUjian ? 'Jenis Ujian' : 'Jenis Tasmi\'',
+    emptyIcon: isUjian ? 'clipboard' : 'award',
+    emptyTitle: isUjian ? 'Belum ada riwayat ujian tahfidz' : 'Belum ada riwayat tasmi\'',
+    emptyDesc: isUjian ? 'Catatan ujian tahfidz yang disimpan akan tampil di sini.' : 'Catatan tasmi\' hafalan yang disimpan akan tampil di sini.',
+    jenisOptions: isUjian
+      ? ['Ujian Tahfidz Juz 30', 'Ujian Tahfidz Juz 29', 'Ujian Tahfidz Juz 1', 'Ujian Harian', 'Ujian Tengah', 'Ujian Akhir']
+      : ['Tasmi\' Juz 30', 'Tasmi\' Juz 29', 'Tasmi\' Juz 28', 'Tasmi\' Juz 27', 'Tasmi\' Juz 1']
+  };
+}
+function tasmiPreviewHTML(kelancaran, kesalahan, kategori) {
   const nilai = murojaahNilai(kelancaran, kesalahan);
+  const isUjian = kategori === 'ujian';
   if (nilai === null) return `<div><div class="pb-label">Nilai Akhir</div><div class="pb-value"><span class="big">—</span><span class="badge gray">Belum Dihitung</span></div></div><div class="pb-desc">Isi kelancaran dan jumlah kesalahan.</div>`;
   const status = nilai >= 70 ? 'Lulus' : 'Ulang';
-  return `<div><div class="pb-label">Nilai Akhir Tasmi' / Ujian</div>
+  return `<div><div class="pb-label">Nilai Akhir ${isUjian ? 'Ujian Tahfidz' : "Tasmi'"}</div>
     <div class="pb-value"><span class="big">${fmtAngka(nilai)}</span>${predikatBadge(nilai)}${statusBadge(status)}</div></div>
     <div class="pb-desc">Nilai akhir = kelancaran − kesalahan. Status disarankan Lulus jika nilai ≥ 70.</div>`;
 }
-function filteredTasmi() {
-  const q = ui.tasmiSearch.trim().toLowerCase();
-  return [...state.tasmi].sort(sortByDateDesc).filter(r => {
+function filteredTasmi(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const key = kat === 'ujian' ? 'ujianSearch' : 'tasmiSearch';
+  const q = String(ui[key] || '').trim().toLowerCase();
+  return tasmiRecordsFor(kat).sort(sortByDateDesc).filter(r => {
     if (!q) return true;
     const s = getSantri(r.santriId);
     return [s ? s.nama : '', s ? s.nis : '', r.jenis, r.surah, 'juz ' + r.juz, r.status].join(' ').toLowerCase().includes(q);
   });
 }
-function tasmiHistoryHTML() {
-  const rows = filteredTasmi();
-  if (!state.tasmi.length) return emptyState('award', 'Belum ada riwayat tasmi\'', 'Catatan tasmi\' dan ujian hafalan yang disimpan akan tampil di sini.', '', true);
-  if (!rows.length) return emptyState('search', 'Data tasmi\' tidak ditemukan', 'Coba kata kunci lain atau reset pencarian.', `<button type="button" class="btn soft sm" onclick="resetTasmiSearch()">Reset Pencarian</button>`, true);
+function tasmiHistoryHTML(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const meta = tasmiPageMeta(kat);
+  const all = tasmiRecordsFor(kat);
+  const rows = filteredTasmi(kat);
+  if (!all.length) return emptyState(meta.emptyIcon, meta.emptyTitle, meta.emptyDesc, '', true);
+  if (!rows.length) return emptyState('search', `Data ${kat === 'ujian' ? 'ujian' : "tasmi'"} tidak ditemukan`, 'Coba kata kunci lain atau reset pencarian.', `<button type="button" class="btn soft sm" onclick="resetTasmiSearch('${kat}')">Reset Pencarian</button>`, true);
+  const labelHapus = kat === 'ujian' ? 'ujian' : "tasmi'";
   return `<table class="table compact" style="min-width:660px">
     <thead><tr><th>Tanggal</th><th>Santri</th><th>Jenis &amp; Materi</th><th>Nilai</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead>
     <tbody>${rows.map(r => {
@@ -7486,27 +7541,41 @@ function tasmiHistoryHTML() {
         <td><span class="badge blue">${esc(r.jenis)}</span><span class="sub">Juz ${Number(r.juz)} · ${esc(r.surah)} ${Number(r.ayatStart)}–${Number(r.ayatEnd)}</span></td>
         <td><div class="nilai-cell"><b>${fmtAngka(r.nilaiAkhir)}</b>${predikatBadge(r.nilaiAkhir)}</div><span class="sub">L ${fmtAngka(r.kelancaran)} · S ${fmtAngka(r.kesalahan)}</span></td>
         <td>${statusBadge(r.status)}</td>
-        <td><div class="row-actions"><button type="button" class="btn icon danger" title="Hapus tasmi'" aria-label="Hapus tasmi ${esc(s ? s.nama : '')}" onclick="deleteTasmi('${r.id}')">${icon('trash', 15)}</button></div></td>
+        <td><div class="row-actions"><button type="button" class="btn icon danger" title="Hapus ${labelHapus}" aria-label="Hapus ${labelHapus} ${esc(s ? s.nama : '')}" onclick="deleteTasmi('${r.id}')">${icon('trash', 15)}</button></div></td>
       </tr>`;
     }).join('')}</tbody>
   </table>`;
 }
-function refreshTasmiHistory() {
-  const wrap = document.getElementById('tasmiHistoryWrap');
-  if (wrap) wrap.innerHTML = tasmiHistoryHTML();
-  const c = document.getElementById('tasmiHistoryCount');
-  if (c) c.textContent = `${filteredTasmi().length} dari ${state.tasmi.length} catatan`;
+function refreshTasmiHistory(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const prefix = kat === 'ujian' ? 'ujian' : 'tasmi';
+  const wrap = document.getElementById(prefix + 'HistoryWrap');
+  if (wrap) wrap.innerHTML = tasmiHistoryHTML(kat);
+  const c = document.getElementById(prefix + 'HistoryCount');
+  if (c) c.textContent = `${filteredTasmi(kat).length} dari ${tasmiRecordsFor(kat).length} catatan`;
 }
-function onTasmiSearch(value) { ui.tasmiSearch = value; refreshTasmiHistory(); }
-function resetTasmiSearch() { ui.tasmiSearch = ''; renderApp(); }
-function onTasmiSantriChange(santriId) {
-  const sel = document.getElementById('tasmiPenguji');
+function onTasmiSearch(value, kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  ui[kat === 'ujian' ? 'ujianSearch' : 'tasmiSearch'] = value;
+  refreshTasmiHistory(kat);
+}
+function resetTasmiSearch(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  ui[kat === 'ujian' ? 'ujianSearch' : 'tasmiSearch'] = '';
+  renderApp();
+}
+function onTasmiSantriChange(santriId, kategori) {
+  const prefix = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const sel = document.getElementById(prefix + 'Penguji');
   if (sel) sel.value = defaultPengajarForSantri(santriId);
 }
-function onTasmiJenisChange(value) {
-  const juzSel = document.getElementById('tasmiJuz');
+function onTasmiJenisChange(value, kategori) {
+  const prefix = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const juzSel = document.getElementById(prefix + 'Juz');
   if (!juzSel) return;
-  const map = { 'Tasmi\' Juz 30': 30, 'Tasmi\' Juz 29': 29, 'Tasmi\' Juz 1': 1, 'Ujian Tahfidz Juz 30': 30 };
+  const map = kategori === 'ujian'
+    ? { 'Ujian Tahfidz Juz 30': 30, 'Ujian Tahfidz Juz 29': 29, 'Ujian Tahfidz Juz 1': 1 }
+    : { 'Tasmi\' Juz 30': 30, 'Tasmi\' Juz 29': 29, 'Tasmi\' Juz 28': 28, 'Tasmi\' Juz 27': 27, 'Tasmi\' Juz 1': 1 };
   if (map[value]) juzSel.value = String(map[value]);
 }
 function deleteTasmi(id) {
@@ -7514,140 +7583,475 @@ function deleteTasmi(id) {
   const r = state.tasmi.find(x => x.id === id);
   if (!r) return;
   const s = getSantri(r.santriId);
+  const isUjian = tasmiKategori(r) === 'ujian';
   confirmModal({
-    title: 'Hapus Tasmi\' / Ujian?',
+    title: isUjian ? 'Hapus Ujian Tahfidz?' : 'Hapus Tasmi\'?',
     message: `Catatan <b>${esc(r.jenis)}</b> untuk <b>${esc(s ? s.nama : 'santri')}</b> tanggal ${esc(formatDate(r.tanggal))} akan dihapus permanen.`,
     confirmLabel: 'Hapus Catatan',
     onConfirm() {
       state.tasmi = state.tasmi.filter(x => x.id !== id);
       saveState();
       renderApp();
-      toast('Catatan tasmi\' / ujian berhasil dihapus.');
+      toast(isUjian ? 'Catatan ujian tahfidz berhasil dihapus.' : 'Catatan tasmi\' berhasil dihapus.');
     }
   });
 }
 
-PAGES.tasmi = {
-  render() {
-    const firstSantri = guruScopedSantri()[0] ? guruScopedSantri()[0].id : '';
-    const defPenguji = defaultPengajarForSantri(firstSantri);
-    const total = state.tasmi.length;
-    const lulus = state.tasmi.filter(r => r.status === 'Lulus').length;
-    const avg = total ? Math.round(state.tasmi.reduce((a, r) => a + Number(r.nilaiAkhir || 0), 0) / total * 10) / 10 : 0;
-    const formHTML = guruScopedSantri().length && state.pengajar.length
-      ? `<form id="tasmiForm" novalidate autocomplete="off">
-          <div class="form-body">
-            <div><label class="label" for="tasmiSantri">Santri <span class="req">*</span></label><select class="select" id="tasmiSantri" name="santriId" required onchange="onTasmiSantriChange(this.value)">${santriOptions(firstSantri)}</select></div>
-            <div class="form-grid">
-              <div><label class="label" for="tasmiTanggal">Tanggal <span class="req">*</span></label><input class="input" id="tasmiTanggal" name="tanggal" type="date" required value="${todayISO()}"></div>
-              <div><label class="label" for="tasmiPenguji">Penguji / Pembimbing <span class="req">*</span></label><select class="select" id="tasmiPenguji" name="pengujiId" required>${pengajarOptions(defPenguji)}</select></div>
-            </div>
-            <div class="form-grid">
-              <div><label class="label" for="tasmiJenis">Jenis Tasmi' / Ujian <span class="req">*</span></label><select class="select" id="tasmiJenis" name="jenis" required onchange="onTasmiJenisChange(this.value)"><option value="Tasmi' Juz 30">Tasmi' Juz 30</option><option value="Tasmi' Juz 29">Tasmi' Juz 29</option><option value="Tasmi' Juz 1">Tasmi' Juz 1</option><option value="Ujian Tahfidz Juz 30">Ujian Tahfidz Juz 30</option></select></div>
-              <div><label class="label" for="tasmiJuz">Juz <span class="req">*</span></label><select class="select" id="tasmiJuz" name="juz" required>${JUZ_DATA.map(j => `<option value="${j.juz}"${j.juz === 30 ? ' selected' : ''}>Juz ${j.juz}</option>`).join('')}</select></div>
-            </div>
-            <div><label class="label" for="tasmiSurah">Surah <span class="req">*</span></label><input class="input" id="tasmiSurah" name="surah" type="text" list="surahList" required maxlength="40" value="An-Naba" placeholder="Contoh: An-Naba"></div>
-            <div class="form-grid">
-              <div><label class="label" for="tasmiAyatStart">Ayat Awal <span class="req">*</span></label><input class="input" id="tasmiAyatStart" name="ayatStart" type="number" required min="1" max="286" step="1" value="1"></div>
-              <div><label class="label" for="tasmiAyatEnd">Ayat Akhir <span class="req">*</span></label><input class="input" id="tasmiAyatEnd" name="ayatEnd" type="number" required min="1" max="286" step="1" value="20"></div>
-            </div>
-            <div class="form-grid">
-              <div><label class="label" for="tasmiKelancaran">Kelancaran (0–100) <span class="req">*</span></label><input class="input" id="tasmiKelancaran" name="kelancaran" type="number" required min="0" max="100" step="1" value="90"></div>
-              <div><label class="label" for="tasmiKesalahan">Jumlah Kesalahan <span class="req">*</span></label><input class="input" id="tasmiKesalahan" name="kesalahan" type="number" required min="0" max="100" step="1" value="1"></div>
-            </div>
-            <div class="predikat-box" id="tasmiPreview">${tasmiPreviewHTML(90, 1)}</div>
-            <div class="form-grid">
-              <div><label class="label" for="tasmiStatus">Status <span class="req">*</span></label><select class="select" id="tasmiStatus" name="status" required><option value="Lulus">Lulus</option><option value="Ulang">Ulang</option></select></div>
-              <div><label class="label" for="tasmiCatatan">Catatan Penguji</label><input class="input" id="tasmiCatatan" name="catatan" type="text" maxlength="160" placeholder="Opsional"></div>
-            </div>
-            <div class="form-actions"><button type="submit" class="btn primary lg block">${icon('save', 16)} Simpan Tasmi' / Ujian</button></div>
-          </div>
-        </form>`
-      : emptyState('alert', 'Data belum lengkap', 'Tambahkan minimal satu santri dan satu pengajar sebelum mencatat tasmi\' atau ujian.', `<button type="button" class="btn primary sm" onclick="navigate('santri')">Tambah Santri</button>`, true);
+/* ---------- Rekap lengkap Tasmi' / Ujian ---------- */
+function tasmiRekapRata(vals) {
+  const nums = (vals || []).map(Number).filter(v => Number.isFinite(v));
+  if (!nums.length) return null;
+  return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10;
+}
+function tasmiRekapStats(recs) {
+  const arr = Array.isArray(recs) ? recs : [];
+  const vals = arr.map(r => Number(r.nilaiAkhir)).filter(v => Number.isFinite(v));
+  return {
+    count: arr.length,
+    lulus: arr.filter(r => r.status === 'Lulus').length,
+    ulang: arr.filter(r => r.status === 'Ulang').length,
+    avg: tasmiRekapRata(vals),
+    max: vals.length ? Math.max.apply(null, vals) : null,
+    min: vals.length ? Math.min.apply(null, vals) : null,
+    nilaiList: vals
+  };
+}
+function tasmiRekapBranchSets(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const allMode = isAllBranchMode() || (session && session.role === 'pusat' && db && db.activeBranchId === ALL_BRANCH_ID);
+  if (allMode && db && Array.isArray(db.branches)) {
+    const sets = db.branches.map(b => ({ branch: b, data: b.data || emptyBranchData() }))
+      .filter(x => ((x.data.santri || []).length > 0) || ((x.data.tasmi || []).some(r => tasmiKategori(r) === kat)));
+    if (sets.length) return sets;
+  }
+  const b = getActiveBranch();
+  const data = state || (b ? b.data : emptyBranchData());
+  return [{ branch: b || { id: '', kode: '', nama: 'Cabang', alamat: '', kepala: '' }, data }];
+}
+function tasmiRekapBuild(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const judul = kat === 'ujian' ? 'Rekap Lengkap Ujian Tahfidz' : 'Rekap Lengkap Tasmi\' Al-Qur\'an';
+  const sets = tasmiRekapBranchSets(kat).map(({ branch, data }) => {
+    const allRecs = (data.tasmi || []).filter(r => tasmiKategori(r) === kat).slice().sort(sortByDateDesc);
+    const santriList = Array.isArray(data.santri) ? data.santri : [];
+    const halaqahList = Array.isArray(data.halaqah) ? data.halaqah : [];
+    const pengajarList = Array.isArray(data.pengajar) ? data.pengajar : [];
+    const pengajarById = new Map(pengajarList.map(p => [String(p.id), p]));
+    const pengajarNama = id => { const p = pengajarById.get(String(id)); return p ? (p.nama || '—') : '—'; };
+    const recBySantri = new Map();
+    allRecs.forEach(r => {
+      const sid = String(r.santriId || '');
+      if (!recBySantri.has(sid)) recBySantri.set(sid, []);
+      recBySantri.get(sid).push(r);
+    });
+    const santriRow = (s, halaqahNama) => {
+      const rr = (recBySantri.get(String(s.id)) || []).slice().sort(sortByDateDesc);
+      const st = tasmiRekapStats(rr);
+      const juzLulus = rr.filter(r => r.status === 'Lulus').map(r => Number(r.juz)).filter(v => Number.isFinite(v) && v > 0);
+      const juzAll = rr.map(r => Number(r.juz)).filter(v => Number.isFinite(v) && v > 0);
+      const juzTertinggi = juzLulus.length ? Math.max.apply(null, juzLulus) : (juzAll.length ? Math.max.apply(null, juzAll) : null);
+      return {
+        s, nis: s.nis || '', nama: s.nama || '', kelas: s.kelas || '', halaqahNama,
+        count: st.count, lulus: st.lulus, ulang: st.ulang, avg: st.avg, max: st.max, min: st.min,
+        juzTertinggi, records: rr
+      };
+    };
+    const knownH = new Set(halaqahList.map(h => String(h.id)));
+    const groups = halaqahList.map(h => {
+      const ss = santriList.filter(s => String(s.halaqahId || '') === String(h.id)).map(s => santriRow(s, h.nama || 'Halaqah'));
+      const gr = ss.reduce((acc, x) => acc.concat(x.records), []);
+      const st = tasmiRekapStats(gr);
+      return {
+        id: h.id, nama: h.nama || 'Halaqah', pembimbing: pengajarNama(h.pengajarId),
+        santri: ss, santriCount: ss.length, count: st.count, lulus: st.lulus, ulang: st.ulang, avg: st.avg
+      };
+    });
+    const tanpa = santriList.filter(s => !s.halaqahId || !knownH.has(String(s.halaqahId))).map(s => santriRow(s, 'Tanpa Halaqah'));
+    if (tanpa.length) {
+      const gr = tanpa.reduce((acc, x) => acc.concat(x.records), []);
+      const st = tasmiRekapStats(gr);
+      groups.push({
+        id: '__tanpa__', nama: 'Tanpa Halaqah', pembimbing: '—',
+        santri: tanpa, santriCount: tanpa.length, count: st.count, lulus: st.lulus, ulang: st.ulang, avg: st.avg
+      });
+    }
+    const allSantriRows = groups.reduce((acc, g) => acc.concat(g.santri), []);
+    const sum = tasmiRekapStats(allRecs);
+    return {
+      branch, data, lembaga: (data.lembaga || [])[0] || null,
+      santriCount: santriList.length, allSantriRows,
+      count: sum.count, lulus: sum.lulus, ulang: sum.ulang, avg: sum.avg,
+      nilaiList: sum.nilaiList, groups, records: allRecs
+    };
+  });
+  const allRecords = sets.reduce((acc, b) => acc.concat(b.records), []);
+  const total = tasmiRekapStats(allRecords);
+  return {
+    kategori: kat, judul,
+    cabangList: sets,
+    santriCount: sets.reduce((a, b) => a + b.santriCount, 0),
+    count: total.count, lulus: total.lulus, ulang: total.ulang, avg: total.avg
+  };
+}
+function tasmiRekapRecordRow(r, data) {
+  const p = (data.pengajar || []).find(x => String(x.id) === String(r.pengujiId));
+  return {
+    tanggal: r.tanggal || '', jenis: r.jenis || '',
+    juz: Number.isFinite(Number(r.juz)) ? Number(r.juz) : '',
+    surah: r.surah || '',
+    ayat: `${r.ayatStart === null || r.ayatStart === undefined ? '' : r.ayatStart}–${r.ayatEnd === null || r.ayatEnd === undefined ? '' : r.ayatEnd}`,
+    kelancaran: Number.isFinite(Number(r.kelancaran)) ? Number(r.kelancaran) : '',
+    kesalahan: Number.isFinite(Number(r.kesalahan)) ? Number(r.kesalahan) : '',
+    nilai: Number.isFinite(Number(r.nilaiAkhir)) ? Number(r.nilaiAkhir) : '',
+    status: r.status || '',
+    penguji: p ? (p.nama || '—') : '—',
+    catatan: r.catatan || ''
+  };
+}
+function tasmiRekapXlsxSheets(rk) {
+  const multi = rk.cabangList.length > 1;
+  const ringkasanHeaders = ['Cabang', 'Jumlah Santri', 'Jumlah Catatan', 'Lulus', 'Ulang', 'Rata-rata Nilai'];
+  const ringkasanRows = rk.cabangList.map(b => [
+    (b.branch && b.branch.nama ? b.branch.nama : '—') + (b.branch && b.branch.kode ? ' (' + b.branch.kode + ')' : ''),
+    b.santriCount, b.count, b.lulus, b.ulang, b.avg === null ? '' : b.avg
+  ]);
+  ringkasanRows.push(['TOTAL', rk.santriCount, rk.count, rk.lulus, rk.ulang, rk.avg === null ? '' : rk.avg]);
 
-    return `${pageHead('Tasmi\' & Ujian', 'Catat tasmi\' hafalan (juz 30, 29, atau 1) dan ujian tahfidz. Nilai akhir serta status kelulusan dihitung otomatis.', `<button type="button" class="btn soft" onclick="navigate('murojaah')">${icon('refresh', 15)} Murojaah</button>`)}
+  const halaqahHeaders = ['Cabang', 'Halaqah', 'Pembimbing / Pengajar', 'Jumlah Santri', 'Jumlah Catatan', 'Lulus', 'Ulang', 'Rata-rata Nilai'];
+  const halaqahRows = [];
+  const santriHeaders = ['Cabang', 'NIS', 'Nama', 'Kelas / Jenjang', 'Halaqah', 'Jumlah Catatan', 'Lulus', 'Ulang', 'Rata-rata Nilai', 'Nilai Tertinggi', 'Nilai Terendah', 'Juz Tertinggi'];
+  const santriRows = [];
+  const detailHeaders = ['Cabang', 'NIS', 'Nama', 'Halaqah', 'Tanggal', 'Jenis', 'Juz', 'Surah', 'Ayat', 'Kelancaran', 'Kesalahan', 'Nilai', 'Status', 'Penguji', 'Catatan'];
+  const detailRows = [];
+  const buildBranchTables = (b, cabangLabel) => {
+    const hRows = [];
+    const sRows = [];
+    const dRows = [];
+    b.groups.forEach(g => {
+      hRows.push([cabangLabel, g.nama, g.pembimbing, g.santriCount, g.count, g.lulus, g.ulang, g.avg === null ? '' : g.avg]);
+      g.santri.forEach(sr => {
+        sRows.push([cabangLabel, sr.nis, sr.nama, sr.kelas || '', g.nama, sr.count, sr.lulus, sr.ulang,
+          sr.avg === null ? '' : sr.avg, sr.max === null ? '' : sr.max, sr.min === null ? '' : sr.min, sr.juzTertinggi === null ? '' : sr.juzTertinggi]);
+        sr.records.forEach(r => {
+          const d = tasmiRekapRecordRow(r, b.data);
+          dRows.push([cabangLabel, sr.nis, sr.nama, g.nama, d.tanggal, d.jenis, d.juz, d.surah, d.ayat,
+            d.kelancaran, d.kesalahan, d.nilai, d.status, d.penguji, d.catatan]);
+        });
+      });
+    });
+    return { hRows, sRows, dRows };
+  };
+  rk.cabangList.forEach(b => {
+    const label = (b.branch && b.branch.nama ? b.branch.nama : '—') + (b.branch && b.branch.kode ? ' (' + b.branch.kode + ')' : '');
+    const t = buildBranchTables(b, label);
+    t.hRows.forEach(r => halaqahRows.push(r));
+    t.sRows.forEach(r => santriRows.push(r));
+    t.dRows.forEach(r => detailRows.push(r));
+  });
+  const sheets = [
+    { name: 'Ringkasan', headers: ringkasanHeaders, rows: ringkasanRows, colWidths: [34, 14, 15, 9, 9, 14] },
+    { name: 'Per Halaqah', headers: halaqahHeaders, rows: halaqahRows, colWidths: [30, 28, 26, 13, 14, 8, 8, 14] },
+    { name: 'Detail Santri', headers: detailHeaders, rows: detailRows, colWidths: [26, 10, 24, 24, 12, 24, 6, 14, 10, 11, 10, 8, 9, 24, 30], dateCols: [4] },
+    { name: 'Rekap Santri', headers: santriHeaders, rows: santriRows, colWidths: [26, 10, 24, 12, 24, 13, 8, 8, 12, 13, 13, 12] }
+  ];
+  if (multi) {
+    rk.cabangList.forEach((b, bi) => {
+      const kode = String((b.branch && b.branch.kode) || ('CAB' + (bi + 1))).replace(/[^A-Za-z0-9]/g, '').slice(0, 8) || ('CAB' + (bi + 1));
+      const label = (b.branch && b.branch.nama ? b.branch.nama : '—') + (b.branch && b.branch.kode ? ' (' + b.branch.kode + ')' : '');
+      const t = buildBranchTables(b, label);
+      sheets.push({ name: (kode + ' Per Halaqah').slice(0, 31), headers: halaqahHeaders, rows: t.hRows, colWidths: [30, 28, 26, 13, 14, 8, 8, 14] });
+      sheets.push({ name: (kode + ' Detail Santri').slice(0, 31), headers: detailHeaders, rows: t.dRows, colWidths: [26, 10, 24, 24, 12, 24, 6, 14, 10, 11, 10, 8, 9, 24, 30], dateCols: [4] });
+      sheets.push({ name: (kode + ' Rekap Santri').slice(0, 31), headers: santriHeaders, rows: t.sRows, colWidths: [26, 10, 24, 12, 24, 13, 8, 8, 12, 13, 13, 12] });
+    });
+  }
+  return sheets;
+}
+function unduhRekapTasmiExcel(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const rk = tasmiRekapBuild(kat);
+  const sheets = tasmiRekapXlsxSheets(rk);
+  const bytes = buildXlsxMultiSheetBytes(sheets);
+  const fname = `${kat === 'ujian' ? 'rekap-ujian-tahfidz' : 'rekap-tasmi'}-${todayISO()}.xlsx`;
+  downloadBlobBytes(fname, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  toast(`Rekap lengkap ${kat === 'ujian' ? 'Ujian Tahfidz' : "Tasmi'"} (${rk.santriCount} santri, ${rk.count} catatan) berhasil diunduh ke Excel (.xlsx).`);
+  return true;
+}
+function tasmiKopForBranch(branch, lembaga, judul) {
+  const lem = lembaga || {};
+  const kontak = [lem.telepon, lem.email].filter(Boolean).join(' · ');
+  return `<div class="rp-kop">
+      <div class="rp-logo"><img src="${LOGO_DATA_URI}" alt="Logo Askar Kauny"></div>
+      <div class="rp-kop-text">
+        <div class="rp-inst">${esc(branch && branch.nama ? branch.nama : (lem.nama || '—'))}</div>
+        <div class="rp-addr">${esc((branch && branch.alamat) || lem.alamat || '—')}${kontak ? ` · ${esc(kontak)}` : ''}</div>
+        <div class="rp-title">${esc(judul)}</div>
+        <div class="rp-year">${esc(ACADEMIC_YEAR)} · Askar Kauny Pesantren</div>
+      </div>
+    </div>`;
+}
+function tasmiRekapBranchHTML(b, rk) {
+  const branch = b.branch || {};
+  const lembaga = b.lembaga || {};
+  const kop = tasmiKopForBranch(branch, lembaga, rk.judul);
+  const ident = `<div class="rp-ident">
+      <div>
+        <div class="rp-id-row"><span class="k">Lembaga</span><span>:</span><span class="v">${esc(lembaga.nama || branch.nama || '—')}</span></div>
+        <div class="rp-id-row"><span class="k">Cabang</span><span>:</span><span class="v">${esc((branch.nama || '—') + (branch.kode ? ' (' + branch.kode + ')' : ''))}</span></div>
+        <div class="rp-id-row"><span class="k">Tahun Ajaran / Semester</span><span>:</span><span class="v">${esc(ACADEMIC_YEAR)}</span></div>
+      </div>
+      <div>
+        <div class="rp-id-row"><span class="k">Jumlah Santri</span><span>:</span><span class="v">${b.santriCount} santri</span></div>
+        <div class="rp-id-row"><span class="k">Jumlah Catatan</span><span>:</span><span class="v">${b.count} catatan</span></div>
+        <div class="rp-id-row"><span class="k">Tanggal Cetak</span><span>:</span><span class="v">${esc(formatDateLong(todayISO()))}</span></div>
+      </div>
+    </div>`;
+  const summary = `<div class="rp-section">
+      <h4 class="rp-section-title">Ringkasan Keseluruhan</h4>
+      <table class="rp-table tr-summary">
+        <thead><tr><th>Jumlah Santri</th><th>Jumlah Catatan</th><th>Lulus</th><th>Ulang</th><th>Rata-rata Nilai</th></tr></thead>
+        <tbody><tr>
+          <td class="c"><b>${b.santriCount}</b></td><td class="c"><b>${b.count}</b></td>
+          <td class="c"><b>${b.lulus}</b></td><td class="c"><b>${b.ulang}</b></td>
+          <td class="c"><b>${b.avg === null ? '—' : fmtAngka(b.avg)}</b></td>
+        </tr></tbody>
+      </table>
+    </div>`;
+  const groupsHtml = b.groups.map(g => {
+    const santriSummary = g.santri.length ? `<table class="rp-table tr-table">
+        <thead><tr><th class="c">No</th><th>NIS</th><th>Nama Santri</th><th>Kelas</th><th class="c">Jml Catatan</th><th class="c">Lulus</th><th class="c">Ulang</th><th class="c">Rata-rata</th><th class="c">Tertinggi</th><th class="c">Terendah</th><th class="c">Juz Tertinggi</th></tr></thead>
+        <tbody>${g.santri.map((sr, i) => `<tr>
+          <td class="c">${i + 1}</td><td>${esc(sr.nis)}</td><td><b>${esc(sr.nama)}</b></td><td>${esc(sr.kelas || '—')}</td>
+          <td class="c">${sr.count}</td><td class="c">${sr.lulus}</td><td class="c">${sr.ulang}</td>
+          <td class="c">${sr.avg === null ? '—' : fmtAngka(sr.avg)}</td>
+          <td class="c">${sr.max === null ? '—' : fmtAngka(sr.max)}</td>
+          <td class="c">${sr.min === null ? '—' : fmtAngka(sr.min)}</td>
+          <td class="c">${sr.juzTertinggi === null ? '—' : sr.juzTertinggi}</td>
+        </tr>`).join('')}</tbody>
+      </table>` : `<div class="tr-empty">Belum ada santri pada halaqah ini.</div>`;
+    const detailHtml = g.santri.map(sr => {
+      if (!sr.records.length) {
+        return `<div class="tr-santri-detail">
+          <div class="tr-santri-head"><b>${esc(sr.nama)}</b> · NIS ${esc(sr.nis || '—')} · ${esc(sr.kelas || '—')} <span>Belum ada catatan ${rk.kategori === 'ujian' ? 'ujian' : "tasmi'"} (0 catatan)</span></div>
+        </div>`;
+      }
+      return `<div class="tr-santri-detail">
+        <div class="tr-santri-head"><b>${esc(sr.nama)}</b> · NIS ${esc(sr.nis || '—')} · ${esc(sr.kelas || '—')} <span>${sr.count} catatan · ${sr.lulus} lulus · ${sr.ulang} ulang · rata-rata ${sr.avg === null ? '—' : fmtAngka(sr.avg)}</span></div>
+        <table class="rp-table tr-table tr-detail-table">
+          <thead><tr><th>Tanggal</th><th>Jenis</th><th class="c">Juz</th><th>Surah</th><th class="c">Ayat</th><th class="c">Kelancaran</th><th class="c">Kesalahan</th><th class="c">Nilai</th><th class="c">Status</th><th>Penguji</th><th>Catatan</th></tr></thead>
+          <tbody>${sr.records.map(r => {
+            const d = tasmiRekapRecordRow(r, b.data);
+            return `<tr>
+              <td class="nowrap">${esc(formatDate(d.tanggal))}</td><td>${esc(d.jenis)}</td><td class="c">${esc(d.juz)}</td>
+              <td>${esc(d.surah)}</td><td class="c">${esc(d.ayat)}</td><td class="c">${esc(d.kelancaran)}</td>
+              <td class="c">${esc(d.kesalahan)}</td><td class="c"><b>${esc(d.nilai)}</b></td><td class="c">${esc(d.status)}</td>
+              <td>${esc(d.penguji)}</td><td>${esc(d.catatan || '—')}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>`;
+    }).join('');
+    return `<div class="tr-halaqah">
+      <h4 class="rp-section-title">${esc(g.nama)} — Pembimbing: ${esc(g.pembimbing)}</h4>
+      <div class="tr-halaqah-sum">Jumlah santri: <b>${g.santriCount}</b> · Catatan: <b>${g.count}</b> · Lulus: <b>${g.lulus}</b> · Ulang: <b>${g.ulang}</b> · Rata-rata: <b>${g.avg === null ? '—' : fmtAngka(g.avg)}</b></div>
+      ${santriSummary}
+      <div class="tr-detail-list">${detailHtml}</div>
+    </div>`;
+  }).join('');
+  const ttd = `<div class="rp-sign">
+      <div><div class="role">Mengetahui,<br>Kepala Madrasah</div><div class="rp-sign-space"></div><div class="name">${esc((branch && branch.kepala) || lembaga.kepala || '—')}</div></div>
+      <div><div class="role">Koordinator Tahfidz</div><div class="rp-sign-space"></div><div class="name">( ........................................ )</div></div>
+      <div><div class="role">Dicetak pada ${esc(formatDateLong(todayISO()))}<br>Petugas / Admin</div><div class="rp-sign-space"></div><div class="name">( ........................................ )</div></div>
+    </div>`;
+  return `<article class="rapor-doc rekap-report tasmi-rekap-doc tr-branch" aria-label="${esc(rk.judul)} ${esc(branch.nama || '')}">
+    ${kop}${ident}${summary}
+    <div class="rp-section">
+      <h4 class="rp-section-title">Rincian per Halaqah, Santri, dan Semua Catatan</h4>
+      ${groupsHtml || '<div class="tr-empty">Belum ada data halaqah / santri pada cabang ini.</div>'}
+    </div>
+    ${ttd}
+    <div class="rp-foot"><span>${esc(APP_NAME)} · ${esc(lembaga.nama || branch.nama || '')}</span><span>${esc(rk.judul)}</span></div>
+  </article>`;
+}
+function tasmiRekapPrintHTML(rk) {
+  const style = `<style>
+    .tr-branch{page-break-before:always}
+    .tr-branch:first-of-type{page-break-before:auto}
+    .tr-halaqah{margin-top:10px}
+    .tr-halaqah-sum{font-size:8.6pt;color:#42584e;margin:2px 0 5px}
+    .tr-santri-detail{margin:6px 0 8px;page-break-inside:avoid}
+    .tr-santri-head{font-size:8.4pt;margin:0 0 2px;color:#0b3d2e}
+    .tr-santri-head span{font-weight:400;color:#52665d;font-size:7.6pt}
+    .tr-empty{font-size:8.4pt;color:#64748b;padding:4px 0}
+    .tr-detail-table td,.tr-detail-table th{font-size:7pt !important}
+    @media print{
+      @page{size:A4 landscape;margin:9mm}
+      #printRoot .tasmi-rekap-doc{font-size:8pt !important}
+      #printRoot .tasmi-rekap-doc .rp-table th{font-size:6.6pt !important;padding:2px 3px !important}
+      #printRoot .tasmi-rekap-doc .rp-table td{font-size:7pt !important;padding:1.5px 3px !important}
+      #printRoot .tasmi-rekap-doc .tr-detail-table td,#printRoot .tasmi-rekap-doc .tr-detail-table th{font-size:6.4pt !important;padding:1.2px 2.5px !important}
+      #printRoot .tasmi-rekap-doc thead{display:table-header-group}
+      #printRoot .tasmi-rekap-doc tr{page-break-inside:avoid}
+      #printRoot .tasmi-rekap-doc .tr-halaqah{page-break-inside:auto}
+      #printRoot .tasmi-rekap-doc .tr-santri-detail{page-break-inside:avoid}
+    }
+  </style>`;
+  const articles = rk.cabangList.map(b => tasmiRekapBranchHTML(b, rk)).join('');
+  return style + (articles || `<article class="rapor-doc rekap-report tasmi-rekap-doc"><div class="tr-empty">Belum ada data untuk direkap.</div></article>`);
+}
+function cetakRekapTasmi(kategori) {
+  const kat = kategori === 'ujian' ? 'ujian' : 'tasmi';
+  const rk = tasmiRekapBuild(kat);
+  const root = document.getElementById('printRoot');
+  if (!root) return false;
+  root.innerHTML = tasmiRekapPrintHTML(rk);
+  const prevTitle = document.title;
+  document.title = `${rk.judul} ${todayISO()}`;
+  try { window.print(); } finally { document.title = prevTitle; }
+  return true;
+}
+
+function tasmiFormHTML(kategori, firstSantri, defPenguji) {
+  const meta = tasmiPageMeta(kategori);
+  const p = meta.prefix;
+  return `<form id="${p}Form" novalidate autocomplete="off" data-kategori="${meta.kategori}">
+          <div class="form-body">
+            <div><label class="label" for="${p}Santri">Santri <span class="req">*</span></label><select class="select" id="${p}Santri" name="santriId" required onchange="onTasmiSantriChange(this.value, '${meta.kategori}')">${santriOptions(firstSantri)}</select></div>
+            <div class="form-grid">
+              <div><label class="label" for="${p}Tanggal">Tanggal <span class="req">*</span></label><input class="input" id="${p}Tanggal" name="tanggal" type="date" required value="${todayISO()}"></div>
+              <div><label class="label" for="${p}Penguji">Penguji / Pembimbing <span class="req">*</span></label><select class="select" id="${p}Penguji" name="pengujiId" required>${pengajarOptions(defPenguji)}</select></div>
+            </div>
+            <div class="form-grid">
+              <div><label class="label" for="${p}Jenis">${meta.jenisLabel} <span class="req">*</span></label><select class="select" id="${p}Jenis" name="jenis" required onchange="onTasmiJenisChange(this.value, '${meta.kategori}')">${meta.jenisOptions.map(j => `<option value="${esc(j)}">${esc(j)}</option>`).join('')}</select></div>
+              <div><label class="label" for="${p}Juz">Juz <span class="req">*</span></label><select class="select" id="${p}Juz" name="juz" required>${JUZ_DATA.map(j => `<option value="${j.juz}"${j.juz === 30 ? ' selected' : ''}>Juz ${j.juz}</option>`).join('')}</select></div>
+            </div>
+            <div><label class="label" for="${p}Surah">Surah <span class="req">*</span></label><input class="input" id="${p}Surah" name="surah" type="text" list="surahList" required maxlength="40" value="An-Naba" placeholder="Contoh: An-Naba"></div>
+            <div class="form-grid">
+              <div><label class="label" for="${p}AyatStart">Ayat Awal <span class="req">*</span></label><input class="input" id="${p}AyatStart" name="ayatStart" type="number" required min="1" max="286" step="1" value="1"></div>
+              <div><label class="label" for="${p}AyatEnd">Ayat Akhir <span class="req">*</span></label><input class="input" id="${p}AyatEnd" name="ayatEnd" type="number" required min="1" max="286" step="1" value="20"></div>
+            </div>
+            <div class="form-grid">
+              <div><label class="label" for="${p}Kelancaran">Kelancaran (0–100) <span class="req">*</span></label><input class="input" id="${p}Kelancaran" name="kelancaran" type="number" required min="0" max="100" step="1" value="90"></div>
+              <div><label class="label" for="${p}Kesalahan">Jumlah Kesalahan <span class="req">*</span></label><input class="input" id="${p}Kesalahan" name="kesalahan" type="number" required min="0" max="100" step="1" value="1"></div>
+            </div>
+            <div class="predikat-box" id="${p}Preview">${tasmiPreviewHTML(90, 1, meta.kategori)}</div>
+            <div class="form-grid">
+              <div><label class="label" for="${p}Status">Status <span class="req">*</span></label><select class="select" id="${p}Status" name="status" required><option value="Lulus">Lulus</option><option value="Ulang">Ulang</option></select></div>
+              <div><label class="label" for="${p}Catatan">Catatan Penguji</label><input class="input" id="${p}Catatan" name="catatan" type="text" maxlength="160" placeholder="Opsional"></div>
+            </div>
+            <div class="form-actions"><button type="submit" class="btn primary lg block">${icon('save', 16)} Simpan ${meta.title}</button></div>
+          </div>
+        </form>`;
+}
+function tasmiPageRender(kategori) {
+  const meta = tasmiPageMeta(kategori);
+  const p = meta.prefix;
+  const firstSantri = guruScopedSantri()[0] ? guruScopedSantri()[0].id : '';
+  const defPenguji = defaultPengajarForSantri(firstSantri);
+  const recs = tasmiRecordsFor(meta.kategori);
+  const total = recs.length;
+  const lulus = recs.filter(r => r.status === 'Lulus').length;
+  const ulang = recs.filter(r => r.status === 'Ulang').length;
+  const avg = total ? Math.round(recs.reduce((a, r) => a + Number(r.nilaiAkhir || 0), 0) / total * 10) / 10 : 0;
+  const formHTML = guruScopedSantri().length && state.pengajar.length
+    ? tasmiFormHTML(meta.kategori, firstSantri, defPenguji)
+    : emptyState('alert', 'Data belum lengkap', `Tambahkan minimal satu santri dan satu pengajar sebelum mencatat ${meta.kategori === 'ujian' ? 'ujian tahfidz' : "tasmi'"}.`, `<button type="button" class="btn primary sm" onclick="navigate('santri')">Tambah Santri</button>`, true);
+  const searchVal = esc(ui[meta.searchKey] || '');
+  return `${pageHead(meta.title, meta.subtitle,
+      `<button type="button" class="btn outline" onclick="unduhRekapTasmiExcel('${meta.kategori}')">${icon('download', 15)} Unduh Rekap Excel</button><button type="button" class="btn soft" onclick="cetakRekapTasmi('${meta.kategori}')">${icon('print', 15)} Cetak / PDF</button><button type="button" class="btn ghost" onclick="navigate('murojaah')">${icon('refresh', 15)} Murojaah</button>`)}
       <div class="split wide-left">
         <div class="card form-card sticky-col">
-          <div class="card-head"><div><h3 class="card-title">${icon('plus', 17)} Catat Tasmi' / Ujian</h3><p class="card-sub">Isian bertanda * wajib dilengkapi.</p></div></div>
+          <div class="card-head"><div><h3 class="card-title">${icon('plus', 17)} ${meta.formTitle}</h3><p class="card-sub">Isian bertanda * wajib dilengkapi.</p></div></div>
           ${formHTML}
         </div>
         <div>
           <div class="mini-stats three">
-            <div class="mini-stat"><div class="mini-stat-icon">${icon('award', 17)}</div><div><div class="k">Total Catatan</div><div class="v">${total}</div></div></div>
+            <div class="mini-stat"><div class="mini-stat-icon">${icon(meta.emptyIcon, 17)}</div><div><div class="k">Total Catatan</div><div class="v">${total}</div></div></div>
             <div class="mini-stat"><div class="mini-stat-icon blue">${icon('check', 17)}</div><div><div class="k">Lulus</div><div class="v">${lulus} <small>dari ${total}</small></div></div></div>
             <div class="mini-stat"><div class="mini-stat-icon amber">${icon('chart', 17)}</div><div><div class="k">Rata-rata Nilai</div><div class="v">${fmtAngka(avg)}</div></div></div>
           </div>
           <div class="card">
             <div class="history-head">
               <div class="card-head" style="padding:0 0 11px">
-                <div><h3 class="card-title">${icon('award', 17)} Riwayat Tasmi' &amp; Ujian <span class="history-count" id="tasmiHistoryCount">${filteredTasmi().length} dari ${state.tasmi.length} catatan</span></h3><p class="card-sub">Evaluasi hafalan di hadapan penguji atau pembimbing.</p></div>
+                <div><h3 class="card-title">${icon(meta.emptyIcon, 17)} ${meta.historyTitle} <span class="history-count" id="${p}HistoryCount">${filteredTasmi(meta.kategori).length} dari ${total} catatan</span></h3><p class="card-sub">${meta.historySub}</p></div>
               </div>
-              <div class="search-box" style="max-width:none;margin-bottom:11px">${icon('search', 15)}<input class="input" id="tasmiSearch" type="search" placeholder="Cari santri, jenis, surah, juz, atau status..." value="${esc(ui.tasmiSearch)}" oninput="onTasmiSearch(this.value)" aria-label="Cari riwayat tasmi"></div>
+              <div class="search-box" style="max-width:none;margin-bottom:11px">${icon('search', 15)}<input class="input" id="${p}Search" type="search" placeholder="Cari santri, jenis, surah, juz, atau status..." value="${searchVal}" oninput="onTasmiSearch(this.value, '${meta.kategori}')" aria-label="Cari riwayat ${meta.kategori}"></div>
             </div>
             <div class="history-body">
-              <div class="table-wrap table-scroll" id="tasmiHistoryWrap">${tasmiHistoryHTML()}</div>
+              <div class="table-wrap table-scroll" id="${p}HistoryWrap">${tasmiHistoryHTML(meta.kategori)}</div>
             </div>
           </div>
         </div>
       </div>`;
-  },
-  bind() {
-    const form = document.getElementById('tasmiForm');
-    if (!form) return;
-    const k = document.getElementById('tasmiKelancaran');
-    const e = document.getElementById('tasmiKesalahan');
-    const statusSel = document.getElementById('tasmiStatus');
-    const update = () => {
-      const box = document.getElementById('tasmiPreview');
-      const kv = k ? k.value : '';
-      const evv = e ? e.value : '';
-      if (box) box.innerHTML = tasmiPreviewHTML(kv, evv);
-      const n = murojaahNilai(kv, evv);
-      if (statusSel && n !== null) statusSel.value = n >= 70 ? 'Lulus' : 'Ulang';
-    };
-    if (k) k.addEventListener('input', update);
-    if (e) e.addEventListener('input', update);
-    form.addEventListener('submit', ev => {
-      ev.preventDefault();
-      if (!requireStaff()) return;
-      if (!form.checkValidity()) { form.reportValidity(); return; }
-      try {
-        const fd = new FormData(form);
-        const santriId = String(fd.get('santriId') || '');
-        const pengujiId = String(fd.get('pengujiId') || '');
-        const tanggal = String(fd.get('tanggal') || '');
-        const jenis = String(fd.get('jenis') || '');
-        const juz = Number(fd.get('juz'));
-        const surah = String(fd.get('surah') || '').trim();
-        const ayatStart = Number(fd.get('ayatStart'));
-        const ayatEnd = Number(fd.get('ayatEnd'));
-        const kelancaran = Number(fd.get('kelancaran'));
-        const kesalahan = Number(fd.get('kesalahan'));
-        const status = String(fd.get('status') || 'Lulus');
-        if (!getSantri(santriId)) throw new Error('Pilih santri yang tersedia.');
-        if (!getPengajar(pengujiId)) throw new Error('Pilih penguji yang tersedia.');
-        if (!tanggal) throw new Error('Tanggal tasmi\' / ujian wajib diisi.');
-        if (!jenis) throw new Error('Jenis tasmi\' / ujian wajib dipilih.');
-        if (!surah) throw new Error('Nama surah wajib diisi.');
-        if (!Number.isInteger(ayatStart) || ayatStart < 1 || !Number.isInteger(ayatEnd) || ayatEnd < 1) throw new Error('Nomor ayat harus berupa angka bulat positif.');
-        if (ayatEnd < ayatStart) throw new Error('Ayat akhir tidak boleh lebih kecil dari ayat awal.');
-        if (!Number.isFinite(kelancaran) || kelancaran < 0 || kelancaran > 100) throw new Error('Nilai kelancaran harus 0–100.');
-        if (!Number.isInteger(kesalahan) || kesalahan < 0) throw new Error('Jumlah kesalahan harus berupa angka bulat 0 atau lebih.');
-        if (!['Lulus', 'Ulang'].includes(status)) throw new Error('Status tidak valid.');
-        const nilaiAkhir = murojaahNilai(kelancaran, kesalahan);
-        state.tasmi.push({
-          id: uid('tas'), santriId, tanggal, pengujiId, jenis, juz, surah, ayatStart, ayatEnd,
-          kelancaran, kesalahan, nilaiAkhir, status, catatan: String(fd.get('catatan') || '').trim()
-        });
-        saveState();
-        const s = getSantri(santriId);
-        renderApp();
-        toast(`Tasmi' / ujian ${s ? s.nama : 'santri'} tersimpan: ${fmtAngka(nilaiAkhir)} (${status}).`);
-      } catch (err) {
-        toast(err.message || 'Tasmi\' / ujian gagal disimpan.', 'error');
-      }
-    });
-  }
+}
+function tasmiPageBind(kategori) {
+  const meta = tasmiPageMeta(kategori);
+  const p = meta.prefix;
+  const form = document.getElementById(p + 'Form');
+  if (!form) return;
+  const k = document.getElementById(p + 'Kelancaran');
+  const e = document.getElementById(p + 'Kesalahan');
+  const statusSel = document.getElementById(p + 'Status');
+  const update = () => {
+    const box = document.getElementById(p + 'Preview');
+    const kv = k ? k.value : '';
+    const evv = e ? e.value : '';
+    if (box) box.innerHTML = tasmiPreviewHTML(kv, evv, meta.kategori);
+    const n = murojaahNilai(kv, evv);
+    if (statusSel && n !== null) statusSel.value = n >= 70 ? 'Lulus' : 'Ulang';
+  };
+  if (k) k.addEventListener('input', update);
+  if (e) e.addEventListener('input', update);
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!requireStaff()) return;
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    try {
+      const fd = new FormData(form);
+      const santriId = String(fd.get('santriId') || '');
+      const pengujiId = String(fd.get('pengujiId') || '');
+      const tanggal = String(fd.get('tanggal') || '');
+      let jenis = String(fd.get('jenis') || '').trim();
+      const juz = Number(fd.get('juz'));
+      const surah = String(fd.get('surah') || '').trim();
+      const ayatStart = Number(fd.get('ayatStart'));
+      const ayatEnd = Number(fd.get('ayatEnd'));
+      const kelancaran = Number(fd.get('kelancaran'));
+      const kesalahan = Number(fd.get('kesalahan'));
+      const status = String(fd.get('status') || 'Lulus');
+      if (!getSantri(santriId)) throw new Error('Pilih santri yang tersedia.');
+      if (!getPengajar(pengujiId)) throw new Error('Pilih penguji yang tersedia.');
+      if (!tanggal) throw new Error(`Tanggal ${meta.kategori === 'ujian' ? 'ujian' : "tasmi'"} wajib diisi.`);
+      if (!jenis) throw new Error(`Jenis ${meta.kategori === 'ujian' ? 'ujian' : "tasmi'"} wajib dipilih.`);
+      if (meta.kategori === 'ujian' && !/^ujian\b/i.test(jenis)) jenis = 'Ujian ' + jenis;
+      if (meta.kategori === 'tasmi' && !/^tasmi/i.test(jenis)) jenis = 'Tasmi\' ' + jenis;
+      if (!surah) throw new Error('Nama surah wajib diisi.');
+      if (!Number.isInteger(ayatStart) || ayatStart < 1 || !Number.isInteger(ayatEnd) || ayatEnd < 1) throw new Error('Nomor ayat harus berupa angka bulat positif.');
+      if (ayatEnd < ayatStart) throw new Error('Ayat akhir tidak boleh lebih kecil dari ayat awal.');
+      if (!Number.isFinite(kelancaran) || kelancaran < 0 || kelancaran > 100) throw new Error('Nilai kelancaran harus 0–100.');
+      if (!Number.isInteger(kesalahan) || kesalahan < 0) throw new Error('Jumlah kesalahan harus berupa angka bulat 0 atau lebih.');
+      if (!['Lulus', 'Ulang'].includes(status)) throw new Error('Status tidak valid.');
+      const nilaiAkhir = murojaahNilai(kelancaran, kesalahan);
+      state.tasmi.push({
+        id: uid('tas'), santriId, tanggal, pengujiId, jenis, juz, surah, ayatStart, ayatEnd,
+        kelancaran, kesalahan, nilaiAkhir, status, catatan: String(fd.get('catatan') || '').trim()
+      });
+      saveState();
+      const s = getSantri(santriId);
+      renderApp();
+      toast(`${meta.kategori === 'ujian' ? 'Ujian tahfidz' : "Tasmi'"} ${s ? s.nama : 'santri'} tersimpan: ${fmtAngka(nilaiAkhir)} (${status}).`);
+    } catch (err) {
+      toast(err.message || `${meta.kategori === 'ujian' ? 'Ujian tahfidz' : "Tasmi'"} gagal disimpan.`, 'error');
+    }
+  });
+}
+
+PAGES.tasmi = {
+  render() { return tasmiPageRender('tasmi'); },
+  bind() { tasmiPageBind('tasmi'); }
+};
+PAGES.ujian = {
+  render() { return tasmiPageRender('ujian'); },
+  bind() { tasmiPageBind('ujian'); }
 };
 
 
@@ -9280,6 +9684,84 @@ function buildXlsxBytes(sheetName, headers, rows, colWidths, dateCols) {
     { name: 'xl/styles.xml', data: xlsxUtf8(stylesXml) },
     { name: 'xl/worksheets/sheet1.xml', data: xlsxUtf8(sheetXml) }
   ]);
+}
+/* Buat file .xlsx multi-sheet (OOXML SpreadsheetML, ZIP stored). Setiap sheet: { name, headers, rows, colWidths, dateCols }. */
+function buildXlsxMultiSheetBytes(sheets) {
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF15803D"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB9C8C0"/></left><right style="thin"><color rgb="FFB9C8C0"/></right><top style="thin"><color rgb="FFB9C8C0"/></top><bottom style="thin"><color rgb="FFB9C8C0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const usedNames = new Set();
+  const items = (Array.isArray(sheets) && sheets.length ? sheets : [{ name: 'Data', headers: [], rows: [] }]).map((sh, si) => {
+    let nm = String(sh.name || ('Sheet' + (si + 1))).replace(/[\[\]\*\?\/\\:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || ('Sheet' + (si + 1));
+    let base = nm, n = 2;
+    while (usedNames.has(nm.toLowerCase())) { nm = (base.slice(0, 28) + ' ' + n).slice(0, 31); n++; }
+    usedNames.add(nm.toLowerCase());
+    const headers = Array.isArray(sh.headers) ? sh.headers : [];
+    const rows = Array.isArray(sh.rows) ? sh.rows : [];
+    const colWidths = sh.colWidths || [];
+    const dateSet = new Set(sh.dateCols || []);
+    const allRows = [headers].concat(rows);
+    const colCount = Math.max(headers.length, ...rows.map(r => (r && r.length) || 0), 1);
+    const widths = [];
+    for (let c = 0; c < colCount; c++) {
+      let w = Number(colWidths[c]) || 0;
+      if (!w) {
+        let maxLen = String(headers[c] === undefined ? '' : headers[c]).length;
+        rows.forEach(r => { const v = r ? r[c] : ''; maxLen = Math.max(maxLen, String(v === undefined || v === null ? '' : v).length); });
+        w = Math.min(48, Math.max(10, maxLen + 3));
+      }
+      widths.push(w);
+    }
+    let sheetRows = '';
+    allRows.forEach((row, ri) => {
+      const rowNo = ri + 1;
+      const arr = Array.isArray(row) ? row : [];
+      let cells = '';
+      for (let ci = 0; ci < colCount; ci++) {
+        let val = arr[ci];
+        if (val === undefined || val === null || val === '') continue;
+        const ref = xlsxColName(ci) + rowNo;
+        if (ri === 0) {
+          cells += `<c r="${ref}" s="1" t="inlineStr"><is><t xml:space="preserve">${xlsxEscXml(val)}</t></is></c>`;
+        } else {
+          if (dateSet.has(ci)) val = xlsxFormatDateDisplay(val);
+          if (typeof val === 'number' && Number.isFinite(val)) {
+            cells += `<c r="${ref}" s="0"><v>${val}</v></c>`;
+          } else {
+            cells += `<c r="${ref}" s="0" t="inlineStr"><is><t xml:space="preserve">${xlsxEscXml(val)}</t></is></c>`;
+          }
+        }
+      }
+      sheetRows += `<row r="${rowNo}">${cells}</row>`;
+    });
+    const colsXml = `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${colsXml}<sheetData>${sheetRows}</sheetData></worksheet>`;
+    return { name: nm, sheetXml };
+  });
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${items.map((it, i) => `<sheet name="${xlsxEscXml(it.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`;
+  const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.map((it, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${items.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`;
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${items.map((it, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`;
+  const nowIso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const coreXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>${xlsxEscXml(APP_NAME)}</dc:creator><cp:lastModifiedBy>${xlsxEscXml(APP_NAME)}</cp:lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:modified></cp:coreProperties>`;
+  const appXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>${xlsxEscXml(APP_NAME)}</Application></Properties>`;
+  const files = [
+    { name: '[Content_Types].xml', data: xlsxUtf8(contentTypes) },
+    { name: '_rels/.rels', data: xlsxUtf8(rootRels) },
+    { name: 'docProps/core.xml', data: xlsxUtf8(coreXml) },
+    { name: 'docProps/app.xml', data: xlsxUtf8(appXml) },
+    { name: 'xl/workbook.xml', data: xlsxUtf8(workbookXml) },
+    { name: 'xl/_rels/workbook.xml.rels', data: xlsxUtf8(workbookRels) },
+    { name: 'xl/styles.xml', data: xlsxUtf8(stylesXml) }
+  ];
+  items.forEach((it, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: xlsxUtf8(it.sheetXml) }));
+  return xlsxZipStore(files);
 }
 function downloadXLSX(filename, sheetName, headers, rows, colWidths, dateCols) {
   const bytes = buildXlsxBytes(sheetName, headers, rows, colWidths, dateCols);
@@ -14307,6 +14789,7 @@ function switchBranch(branchId) {
   ui.setoranSearch = '';
   ui.murojaahSearch = '';
   ui.tasmiSearch = '';
+  ui.ujianSearch = '';
   ui.penilaianSearch = '';
   ui.targetSearch = '';
   ui.absenTanggal = todayISO();
@@ -14649,20 +15132,13 @@ PAGES.w_tasmi = {
     const { child } = waliContext();
     if (!child) return pageHead('Tasmi\' & Ujian', 'Riwayat tasmi\' dan ujian ananda.', '') + waliNoChildState();
     const c = waliChildSummary(child);
+    const tasmiRows = c.tasmi.filter(r => tasmiKategori(r) === 'tasmi');
+    const ujianRows = c.tasmi.filter(r => tasmiKategori(r) === 'ujian');
     const lulus = c.tasmi.filter(r => r.status === 'Lulus').length;
     const avg = c.tasmi.length ? Math.round(c.tasmi.reduce((a, r) => a + Number(r.nilaiAkhir || 0), 0) / c.tasmi.length * 10) / 10 : 0;
-    return `${pageHead('Tasmi\' & Ujian', `Catatan tasmi' hafalan dan ujian tahfidz ${esc(child.nama)}. Tampilan baca-saja.`, `<span class="portal-readonly">${icon('lock', 12)} Baca-Saja</span>`)}
-      <div class="mini-stats three">
-        <div class="mini-stat"><div class="mini-stat-icon">${icon('award', 17)}</div><div><div class="k">Total Catatan</div><div class="v">${c.tasmi.length}</div></div></div>
-        <div class="mini-stat"><div class="mini-stat-icon blue">${icon('check', 17)}</div><div><div class="k">Lulus</div><div class="v">${lulus} <small>dari ${c.tasmi.length}</small></div></div></div>
-        <div class="mini-stat"><div class="mini-stat-icon amber">${icon('chart', 17)}</div><div><div class="k">Rata-rata Nilai</div><div class="v">${fmtAngka(avg)}</div></div></div>
-      </div>
-      <div class="card">
-        <div class="card-head"><div><h3 class="card-title">${icon('award', 17)} Riwayat Tasmi' &amp; Ujian</h3><p class="card-sub">Evaluasi hafalan di hadapan penguji atau pembimbing.</p></div></div>
-        <div class="card-body">
-          ${c.tasmi.length ? `<div class="table-wrap table-scroll" style="max-height:600px"><table class="table compact" style="min-width:760px">
+    const tableFor = (rows, emptyIcon, emptyTitle, emptyDesc) => rows.length ? `<div class="table-wrap table-scroll" style="max-height:420px"><table class="table compact" style="min-width:760px">
             <thead><tr><th>Tanggal</th><th>Jenis</th><th>Juz &amp; Surah/Ayat</th><th>Nilai</th><th>Status</th><th>Penguji</th><th>Catatan</th></tr></thead>
-            <tbody>${c.tasmi.map(r => {
+            <tbody>${rows.map(r => {
               const p = getPengajar(r.pengujiId);
               return `<tr>
                 <td class="nowrap">${esc(formatDate(r.tanggal))}</td>
@@ -14674,7 +15150,23 @@ PAGES.w_tasmi = {
                 <td>${esc(r.catatan || '—')}</td>
               </tr>`;
             }).join('')}</tbody>
-          </table></div>` : emptyState('award', 'Belum ada catatan tasmi\'', 'Catatan tasmi\' dan ujian ananda akan tampil di sini.', '', true)}
+          </table></div>` : emptyState(emptyIcon, emptyTitle, emptyDesc, '', true);
+    return `${pageHead('Tasmi\' & Ujian', `Catatan tasmi' hafalan dan ujian tahfidz ${esc(child.nama)}. Tampilan baca-saja.`, `<span class="portal-readonly">${icon('lock', 12)} Baca-Saja</span>`)}
+      <div class="mini-stats three">
+        <div class="mini-stat"><div class="mini-stat-icon">${icon('award', 17)}</div><div><div class="k">Total Catatan</div><div class="v">${c.tasmi.length}</div></div></div>
+        <div class="mini-stat"><div class="mini-stat-icon blue">${icon('check', 17)}</div><div><div class="k">Lulus</div><div class="v">${lulus} <small>dari ${c.tasmi.length}</small></div></div></div>
+        <div class="mini-stat"><div class="mini-stat-icon amber">${icon('chart', 17)}</div><div><div class="k">Rata-rata Nilai</div><div class="v">${fmtAngka(avg)}</div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3 class="card-title">${icon('award', 17)} Riwayat Tasmi' Al-Qur'an <span class="history-count">${tasmiRows.length} catatan</span></h3><p class="card-sub">Santri membacakan hafalan di hadapan penguji atau pembimbing.</p></div></div>
+        <div class="card-body">
+          ${tableFor(tasmiRows, 'award', 'Belum ada catatan tasmi\'', 'Catatan tasmi\' ananda akan tampil di sini.')}
+        </div>
+      </div>
+      <div class="card section-gap">
+        <div class="card-head"><div><h3 class="card-title">${icon('clipboard', 17)} Riwayat Ujian Tahfidz <span class="history-count">${ujianRows.length} catatan</span></h3><p class="card-sub">Penilaian resmi kenaikan juz / kelulusan ananda.</p></div></div>
+        <div class="card-body">
+          ${tableFor(ujianRows, 'clipboard', 'Belum ada catatan ujian tahfidz', 'Catatan ujian tahfidz ananda akan tampil di sini.')}
         </div>
       </div>`;
   }
