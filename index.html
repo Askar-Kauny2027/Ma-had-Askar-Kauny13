@@ -2447,7 +2447,7 @@ function buatIdKomponen(nama) {
 }
 
 function normalizeState(s) {
-  const arrays = ['lembaga', 'pengajar', 'halaqah', 'wali', 'wakif', 'santri', 'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi', 'penilaian', 'raporSnapshots', 'riwayatLevel', 'hakAkses', 'auditLog', 'guruProfil', 'guruKompetensi', 'guruJadwal', 'guruJurnal', 'guruSupervisi', 'guruKpi', 'guruPelatihan', 'guruSertifikasi', 'guruKesejahteraan', 'invKategori', 'invLokasi', 'invBarang', 'invMutasi', 'invPemeliharaan', 'invPengadaan', 'invPengadaanItem', 'kpJenis', 'kpKegiatan', 'kpPeserta', 'kpPanitia', 'kpRundown', 'kpBiaya', 'mqKpiIndikator', 'mqKpiCapaian', 'mqStandarMutu', 'mqEvaluasiMutu', 'mqSop', 'mqSopKepatuhan', 'mqEvaluasiKepala', 'mqAudit', 'mqAuditTemuan', 'mqRtl', 'ppKalender', 'ppSilabus', 'ppRpp', 'ppMateri', 'ppJadwal', 'ppKarakter', 'ppQuran', 'ppSosial', 'ppPengetahuan', 'ppPembinaan', 'ppPortofolio', 'ppPrestasi', 'ppKaldikFile', 'ppdbPendaftar', 'ppdbSeleksi', 'ppdbDaftarUlang', 'ksPelanggaran', 'ksKonseling', 'ksIzin', 'ksMutasi', 'libBuku', 'libPeminjaman', 'arsSurat', 'arsDokumen', 'asramaKamar', 'asramaPenghuni', 'asramaAbsensi', 'diniyahMapel', 'diniyahSetoran', 'diniyahUjian', 'mutabaahIbadah'];
+  const arrays = ['lembaga', 'pengajar', 'halaqah', 'wali', 'wakif', 'santri', 'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi', 'absensiGuru', 'penilaian', 'raporSnapshots', 'riwayatLevel', 'hakAkses', 'auditLog', 'guruProfil', 'guruKompetensi', 'guruJadwal', 'guruJurnal', 'guruSupervisi', 'guruKpi', 'guruPelatihan', 'guruSertifikasi', 'guruKesejahteraan', 'invKategori', 'invLokasi', 'invBarang', 'invMutasi', 'invPemeliharaan', 'invPengadaan', 'invPengadaanItem', 'kpJenis', 'kpKegiatan', 'kpPeserta', 'kpPanitia', 'kpRundown', 'kpBiaya', 'mqKpiIndikator', 'mqKpiCapaian', 'mqStandarMutu', 'mqEvaluasiMutu', 'mqSop', 'mqSopKepatuhan', 'mqEvaluasiKepala', 'mqAudit', 'mqAuditTemuan', 'mqRtl', 'ppKalender', 'ppSilabus', 'ppRpp', 'ppMateri', 'ppJadwal', 'ppKarakter', 'ppQuran', 'ppSosial', 'ppPengetahuan', 'ppPembinaan', 'ppPortofolio', 'ppPrestasi', 'ppKaldikFile', 'ppdbPendaftar', 'ppdbSeleksi', 'ppdbDaftarUlang', 'ksPelanggaran', 'ksKonseling', 'ksIzin', 'ksMutasi', 'libBuku', 'libPeminjaman', 'arsSurat', 'arsDokumen', 'asramaKamar', 'asramaPenghuni', 'asramaAbsensi', 'diniyahMapel', 'diniyahSetoran', 'diniyahUjian', 'mutabaahIbadah'];
   arrays.forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
   if (!s.invKategori.length) s.invKategori = INV_KATEGORI_DEFAULT.map(k => ({ ...k }));
   if (!s.invLokasi.length) s.invLokasi = INV_LOKASI_DEFAULT.map(l => ({ ...l }));
@@ -2644,6 +2644,7 @@ function normalizeState(s) {
   s.kkm = computeKkm(s.predikat);
   /* Modul Pesantren (asrama, diniyah, mutaba'ah ibadah). */
   if (typeof psNormalizeState === 'function') s = psNormalizeState(s);
+  if (typeof abgNormalizeState === 'function') s = abgNormalizeState(s);
   s.version = DATA_VERSION;
   if (!s.activeLembagaId || !s.lembaga.some(l => l.id === s.activeLembagaId)) {
     s.activeLembagaId = s.lembaga[0] ? s.lembaga[0].id : '';
@@ -2736,7 +2737,7 @@ function buildAllBranchView() {
   if (!src.length) return null;
   const first = src[0];
   const base = JSON.parse(JSON.stringify(first.data || emptyBranchData()));
-  const arrays = ['santri','pengajar','halaqah','wali','wakif','setoran','murojaah','tasmi','tilawah','absensi','penilaian','raporSnapshots','guruProfil','guruKompetensi','guruJadwal','guruJurnal','guruSupervisi','guruKpi','guruPelatihan','guruSertifikasi','guruKesejahteraan','kpJenis','kpKegiatan','kpPeserta','kpPanitia','kpRundown','kpBiaya','mqKpiIndikator','mqKpiCapaian','mqStandarMutu','mqEvaluasiMutu','mqSop','mqSopKepatuhan','mqEvaluasiKepala','mqAudit','mqAuditTemuan','mqRtl','ppKalender','ppSilabus','ppRpp','ppMateri','ppJadwal','ppKarakter','ppQuran','ppSosial','ppPengetahuan','ppPembinaan','ppPortofolio','ppPrestasi','ppKaldikFile','ppdbPendaftar','ppdbSeleksi','ppdbDaftarUlang','ksPelanggaran','ksKonseling','ksIzin','ksMutasi','libBuku','libPeminjaman','arsSurat','arsDokumen'];
+  const arrays = ['santri','pengajar','halaqah','wali','wakif','setoran','murojaah','tasmi','tilawah','absensi','absensiGuru','penilaian','raporSnapshots','guruProfil','guruKompetensi','guruJadwal','guruJurnal','guruSupervisi','guruKpi','guruPelatihan','guruSertifikasi','guruKesejahteraan','kpJenis','kpKegiatan','kpPeserta','kpPanitia','kpRundown','kpBiaya','mqKpiIndikator','mqKpiCapaian','mqStandarMutu','mqEvaluasiMutu','mqSop','mqSopKepatuhan','mqEvaluasiKepala','mqAudit','mqAuditTemuan','mqRtl','ppKalender','ppSilabus','ppRpp','ppMateri','ppJadwal','ppKarakter','ppQuran','ppSosial','ppPengetahuan','ppPembinaan','ppPortofolio','ppPrestasi','ppKaldikFile','ppdbPendaftar','ppdbSeleksi','ppdbDaftarUlang','ksPelanggaran','ksKonseling','ksIzin','ksMutasi','libBuku','libPeminjaman','arsSurat','arsDokumen'];
   arrays.forEach(k => { base[k] = []; });
   const kategori = [];
   const transaksi = [];
@@ -3584,6 +3585,7 @@ function buildBranch(seed) {
     data = buildBranchDataset(seed);
   }
   if (typeof psSeedContoh === 'function') psSeedContoh(data, seed.id);
+  if (typeof abgSeedContoh === 'function') abgSeedContoh(data, seed.id);
   return {
     id: seed.id, kode: seed.kode, nama: seed.nama, alamat: seed.alamat, kepala: seed.kepala, data
   };
@@ -3989,6 +3991,9 @@ const ui = {
   murojaahSearch: '',
   tasmiSearch: '',
   ujianSearch: '',
+  abgGuru: { histMonth: '', histDate: '' },
+  abgStaff: { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all' },
+  abgRekap: { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all', expanded: {} },
   penilaianSearch: '',
   penilaianSantriId: null,
   raporSantriId: null,
@@ -4066,6 +4071,8 @@ function resetUiAfterSeed() {
   ui.murojaahSearch = '';
   ui.tasmiSearch = '';
   ui.ujianSearch = '';
+  ui.abgStaff = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all' };
+  ui.abgRekap = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all', expanded: {} };
   ui.penilaianSearch = '';
   ui.penilaianSantriId = null;
   ui.raporSantriId = null;
@@ -4228,7 +4235,7 @@ const NAV_GROUPS = [
   { label: 'PPDB', items: [['ppdb_dashboard', 'Dashboard PPDB', 'chart'], ['ppdb_pendaftar', 'Pendaftar PPDB', 'users'], ['ppdb_seleksi', 'Seleksi & Tes', 'clipboard'], ['ppdb_daftarulang', 'Daftar Ulang', 'userCheck']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
   { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'], ['ujian', 'Ujian Tahfidz', 'clipboard'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
-  { label: 'Administrasi', items: [['absensi', 'Absensi', 'calendar'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['portal', 'Portal Wali Santri', 'eye']] },
+  { label: 'Administrasi', items: [['absensi', 'Absensi', 'calendar'], ['absensi_guru', 'Absensi Guru', 'clock'], ['rekap_absensi_guru', 'Rekap Absensi Guru', 'file'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['portal', 'Portal Wali Santri', 'eye']] },
   { label: 'Keuangan', items: [['keuangan', 'Keuangan', 'wallet'], ['tabungan_santri', 'Rekap Tabungan Santri', 'save'], ['keuangan_laporan', 'Laporan Keuangan', 'file'], ['keuangan_rekap', 'Rekap Keuangan Cabang', 'chart']] },
   { label: 'Monitoring', items: [['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
   { label: 'Manajemen Guru', items: [['mg_dashboard', 'Dashboard Kinerja Guru', 'chart'], ['mg_profil', 'Profil & Data Guru', 'teacher'], ['mg_kompetensi', 'Kompetensi Guru', 'award'], ['mg_jadwal', 'Jadwal & Beban Mengajar', 'calendar'], ['mg_jurnal', 'Jurnal Mengajar', 'bookOpen'], ['mg_supervisi', 'Supervisi & Evaluasi', 'clipboard'], ['mg_kpi', 'KPI & Kinerja Guru', 'target'], ['mg_pelatihan', 'Pelatihan & Pengembangan', 'star'], ['mg_sertifikasi', 'Sertifikasi & Kualifikasi', 'shield'], ['mg_kesejahteraan', 'Kesejahteraan & Honor', 'wallet']] },
@@ -4246,7 +4253,7 @@ const GURU_NAV_GROUPS = [
   { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
   { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'], ['ujian', 'Ujian Tahfidz', 'clipboard'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
-  { label: 'Kelas & Santri', items: [['santri', 'Data Santri', 'users'], ['alumni', 'Alumni & Santri Nonaktif', 'userCheck'], ['halaqah', 'Halaqah / Kelas', 'layers'], ['absensi', 'Absensi', 'calendar'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
+  { label: 'Kelas & Santri', items: [['santri', 'Data Santri', 'users'], ['alumni', 'Alumni & Santri Nonaktif', 'userCheck'], ['halaqah', 'Halaqah / Kelas', 'layers'], ['absensi', 'Absensi', 'calendar'], ['absensi_guru', 'Absensi Guru', 'clock'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
   { label: 'Keuangan', items: [['tabungan_santri', 'Rekap Tabungan Santri', 'save']] },
   { label: 'Manajemen Guru', items: [['mg_dashboard', 'Dashboard Kinerja Guru', 'chart'], ['mg_profil', 'Profil Guru', 'teacher'], ['mg_jadwal', 'Jadwal Mengajar', 'calendar'], ['mg_jurnal', 'Jurnal Mengajar', 'bookOpen'], ['mg_kpi', 'KPI Saya', 'target'], ['mg_pelatihan', 'Riwayat Pelatihan', 'star']] },
   { label: 'Inventaris', items: [['inv_dashboard', 'Dashboard Inventaris', 'chart'], ['inv_barang', 'Data Barang Inventaris', 'layers'], ['inv_kategori', 'Kategori & Lokasi', 'building'], ['inv_pengadaan', 'Pengadaan Barang', 'clipboard'], ['inv_laporan', 'Laporan Inventaris', 'file']] },
@@ -4264,7 +4271,7 @@ const ADMIN_CABANG_NAV_GROUPS = [
   { label: 'PPDB', items: [['ppdb_dashboard', 'Dashboard PPDB', 'chart'], ['ppdb_pendaftar', 'Pendaftar PPDB', 'users'], ['ppdb_seleksi', 'Seleksi & Tes', 'clipboard'], ['ppdb_daftarulang', 'Daftar Ulang', 'userCheck']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
   { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'], ['ujian', 'Ujian Tahfidz', 'clipboard'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
-  { label: 'Administrasi', items: [['absensi', 'Absensi', 'calendar'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['portal', 'Portal Wali Santri', 'eye']] },
+  { label: 'Administrasi', items: [['absensi', 'Absensi', 'calendar'], ['absensi_guru', 'Absensi Guru', 'clock'], ['rekap_absensi_guru', 'Rekap Absensi Guru', 'file'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['portal', 'Portal Wali Santri', 'eye']] },
   { label: 'Keuangan', items: [['keuangan', 'Keuangan', 'wallet'], ['tabungan_santri', 'Rekap Tabungan Santri', 'save'], ['keuangan_laporan', 'Laporan Keuangan', 'file']] },
   { label: 'Monitoring', items: [['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
   { label: 'Manajemen Guru', items: [['mg_dashboard', 'Dashboard Kinerja Guru', 'chart'], ['mg_profil', 'Profil & Data Guru', 'teacher'], ['mg_kompetensi', 'Kompetensi Guru', 'award'], ['mg_jadwal', 'Jadwal & Beban Mengajar', 'calendar'], ['mg_jurnal', 'Jurnal Mengajar', 'bookOpen'], ['mg_supervisi', 'Supervisi & Evaluasi', 'clipboard'], ['mg_kpi', 'KPI & Kinerja Guru', 'target'], ['mg_pelatihan', 'Pelatihan & Pengembangan', 'star'], ['mg_sertifikasi', 'Sertifikasi & Kualifikasi', 'shield'], ['mg_kesejahteraan', 'Kesejahteraan & Honor', 'wallet']] },
@@ -4317,14 +4324,14 @@ const ROLE_PERMS = {
   },
   admincabang: {
     label: 'Admin Cabang',
-    pages: ['dashboard', 'lembaga', 'santri', 'alumni', 'kenaikan_level', 'pengajar', 'wali', 'wakif', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'audit_trail', 'portal', 'keuangan', 'tabungan_santri', 'keuangan_laporan', 'impor', 'mg_dashboard', 'mg_profil', 'mg_kompetensi', 'mg_jadwal', 'mg_jurnal', 'mg_supervisi', 'mg_kpi', 'mg_pelatihan', 'mg_sertifikasi', 'mg_kesejahteraan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_biaya', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ppdb_dashboard', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftarulang', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'wa_pusat', 'pesantren'],
+    pages: ['dashboard', 'lembaga', 'santri', 'alumni', 'kenaikan_level', 'pengajar', 'wali', 'wakif', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'absensi_guru', 'rekap_absensi_guru', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'audit_trail', 'portal', 'keuangan', 'tabungan_santri', 'keuangan_laporan', 'impor', 'mg_dashboard', 'mg_profil', 'mg_kompetensi', 'mg_jadwal', 'mg_jurnal', 'mg_supervisi', 'mg_kpi', 'mg_pelatihan', 'mg_sertifikasi', 'mg_kesejahteraan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_biaya', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ppdb_dashboard', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftarulang', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'wa_pusat', 'pesantren'],
     manage_branches: false, manage_lembaga: true, manage_pengajar: true, manage_wali: true, manage_codes: true,
     manage_weights: true, import_export: true, reset: true, publish_rapor: true, portal_preview: true,
     manage_santri: true, manage_halaqah: true, manage_tahfidz: true, manage_absensi: true, manage_penilaian: true,
     manage_keuangan: true, view_keuangan: true, rekap_keuangan: false, manage_wakif: true, manage_admincabang: false, manage_inventaris: true, manage_kegiatan: true, manage_mutu_cabang: true, manage_pengembangan_santri: true, manage_ppdb: true, manage_kesiswaan: true, manage_perpustakaan: true, manage_persuratan: true, manage_whatsapp: true, manage_pesantren: true, view_pesantren: true
   },
   guru: {
-    label: 'Guru', pages: ['dashboard', 'pesantren', 'santri', 'alumni', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'tabungan_santri', 'mg_dashboard', 'mg_profil', 'mg_jadwal', 'mg_jurnal', 'mg_kpi', 'mg_pelatihan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen'],
+    label: 'Guru', pages: ['dashboard', 'pesantren', 'santri', 'alumni', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'absensi_guru', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'tabungan_santri', 'mg_dashboard', 'mg_profil', 'mg_jadwal', 'mg_jurnal', 'mg_kpi', 'mg_pelatihan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen'],
     manage_branches: false, manage_lembaga: false, manage_pengajar: false, manage_wali: false, manage_codes: false,
     manage_weights: false, import_export: false, reset: false, publish_rapor: false, portal_preview: false,
     manage_santri: false, manage_halaqah: false, manage_tahfidz: true, manage_absensi: true, manage_penilaian: true,
@@ -4353,7 +4360,7 @@ const WAKIF_PAGES = WAKIF_NAV_GROUPS.reduce((acc, g) => acc.concat(g.items.map(i
 const PAGE_TITLES = {
   dashboard: 'Dashboard', lembaga: 'Data Lembaga', santri: 'Data Santri', pengajar: 'Data Pengajar', wali: 'Data Wali Santri', wakif: 'Data Wakif',
   halaqah: 'Halaqah / Kelas', kurikulum: 'Kurikulum & Master Al-Qur\'an', target: 'Target Hafalan', setoran: 'Setoran Hafalan',
-  murojaah: 'Murojaah', tasmi: 'Tasmi\' Al-Qur\'an', ujian: 'Ujian Tahfidz', tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', absensi: 'Absensi / Kehadiran', penilaian: 'Penilaian', rapor: 'Rapor Digital', portal: 'Portal Wali Santri',
+  murojaah: 'Murojaah', tasmi: 'Tasmi\' Al-Qur\'an', ujian: 'Ujian Tahfidz', tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', absensi: 'Absensi / Kehadiran', absensi_guru: 'Absensi Guru', rekap_absensi_guru: 'Rekap Absensi Guru', penilaian: 'Penilaian', rapor: 'Rapor Digital', portal: 'Portal Wali Santri',
   impor: 'Import / Ekspor Data', cabang: 'Manajemen Cabang', rekap_santri: 'Rekap Keseluruhan Santri', alumni: 'Alumni & Santri Nonaktif', kenaikan_level: 'Kenaikan Level & Tahun Ajaran Baru', monitoring: 'Monitoring Progres Cabang', hak_akses: 'Pengaturan Hak Akses (CRUD) per Role', audit_trail: 'Audit Trail Aktivitas Sensitif',
   keuangan: 'Keuangan', tabungan_santri: 'Rekap Tabungan Santri', keuangan_laporan: 'Laporan Keuangan', keuangan_rekap: 'Rekap Keuangan Cabang',
   w_dashboard: 'Dashboard Wali', w_notifikasi: 'Notifikasi WA', w_hafalan: 'Perkembangan Hafalan', w_setoran: 'Riwayat Setoran', w_tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', w_murojaah: 'Murojaah',
@@ -4395,6 +4402,7 @@ const MODUL_HAK_AKSES = [
   { key: 'tasmi', label: 'Tasmi\' & Ujian Tahfidz', grup: 'Tahfidz', halaman: ['tasmi', 'ujian'], perm: ['manage_tahfidz'] },
   { key: 'tilawah', label: 'Tilawah (Iqro\' & Al-Qur\'an)', grup: 'Tahfidz', halaman: ['tilawah'], perm: ['manage_tahfidz'] },
   { key: 'absensi', label: 'Absensi / Kehadiran', grup: 'Administrasi', halaman: ['absensi'], perm: ['manage_absensi'] },
+  { key: 'absensi_guru', label: 'Absensi Guru (GPS & Foto)', grup: 'Administrasi', halaman: ['absensi_guru', 'rekap_absensi_guru'], perm: ['manage_absensi'] },
   { key: 'penilaian', label: 'Penilaian', grup: 'Administrasi', halaman: ['penilaian'], perm: ['manage_penilaian'] },
   { key: 'rapor', label: 'Rapor Digital & Arsip', grup: 'Administrasi', halaman: ['rapor'], perm: ['publish_rapor'] },
   { key: 'rekap_santri', label: 'Rekap Keseluruhan Santri', grup: 'Administrasi', halaman: ['rekap_santri'], perm: [] },
@@ -5023,7 +5031,8 @@ function renderApp() {
     content.insertAdjacentHTML('afterbegin', `<div class="form-note warn" style="margin-bottom:12px">${icon('alert', 15)}<div><b>Perubahan terakhir gagal disimpan ke Supabase.</b> ${esc(_cloudSyncError)}<br><span style="font-size:11.5px">Data di layar bisa kembali ke versi lama setelah halaman dimuat ulang. Periksa pesan di atas (mis. kolom/tabel belum ada di database) lalu simpan ulang setelah diperbaiki.</span></div></div>`);
   } else if (_cloudSchemaNotes.length) {
     const onlyPsTables = _cloudSchemaNotes.every(n => n === PS_MISSING_NOTE);
-    content.insertAdjacentHTML('afterbegin', `<div class="form-note warn" style="margin-bottom:12px">${icon('alert', 15)}<div><b>${onlyPsTables ? 'Tabel modul pesantren belum tersedia di Supabase.' : 'Sebagian kolom/tabel baru belum ada di database.'}</b> ${esc(_cloudSchemaNotes.join(' '))} ${onlyPsTables ? 'Data modul pesantren belum tersimpan ke server hingga SQL dijalankan.' : 'Data tetap tersimpan pada kolom yang tersedia.'}</div></div>`);
+    const onlyAbgTables = _cloudSchemaNotes.every(n => n === ABG_MISSING_NOTE);
+    content.insertAdjacentHTML('afterbegin', `<div class="form-note warn" style="margin-bottom:12px">${icon('alert', 15)}<div><b>${onlyPsTables ? 'Tabel modul pesantren belum tersedia di Supabase.' : onlyAbgTables ? 'Tabel absensi guru belum tersedia di Supabase.' : 'Sebagian kolom/tabel baru belum ada di database.'}</b> ${esc(_cloudSchemaNotes.join(' '))} ${onlyPsTables ? 'Data modul pesantren belum tersimpan ke server hingga SQL dijalankan.' : onlyAbgTables ? 'Data absensi guru belum tersimpan ke server hingga SQL dijalankan.' : 'Data tetap tersimpan pada kolom yang tersedia.'}</div></div>`);
   }
   if (typeof page.bind === 'function') page.bind();
   renderFooter();
@@ -14790,6 +14799,8 @@ function switchBranch(branchId) {
   ui.murojaahSearch = '';
   ui.tasmiSearch = '';
   ui.ujianSearch = '';
+  ui.abgStaff = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all' };
+  ui.abgRekap = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all', expanded: {} };
   ui.penilaianSearch = '';
   ui.targetSearch = '';
   ui.absenTanggal = todayISO();
@@ -23380,6 +23391,1156 @@ PAGES.wakif_keuangan_laporan = {
 };
 
 
+/* ==========================================================================
+   MODUL ABSENSI GURU — GPS, foto kamera terkompresi <= 50 KB, detail & rekap.
+   Tabel Supabase: absensi_guru (lihat database-schema-absensi-guru.sql).
+   Akses: Pusat & Admin Cabang (daftar/detail/rekap), Guru (absen diri sendiri).
+   ========================================================================== */
+const ABG_STATUS = ['Hadir', 'Izin', 'Sakit', 'Dinas Luar'];
+const ABG_FOTO_MAX_BYTES = 50 * 1024;
+const ABG_TABLE = 'absensi_guru';
+const ABG_MISSING_NOTE = 'Tabel absensi_guru belum ada di Supabase — jalankan database-schema-absensi-guru.sql di SQL Editor.';
+let _abgDraft = null;
+
+function abgNoteMissingTable() {
+  if (!_cloudSchemaNotes.includes(ABG_MISSING_NOTE)) _cloudSchemaNotes.push(ABG_MISSING_NOTE);
+}
+function abgNormalizeState(s) {
+  if (!s || typeof s !== 'object') return s;
+  const str = v => (v === null || v === undefined) ? '' : String(v);
+  s.absensiGuru = (Array.isArray(s.absensiGuru) ? s.absensiGuru : []).filter(x => x && typeof x === 'object').map(r => ({
+    id: str(r.id) || uid('abg'),
+    pengajarId: str(r.pengajarId || r.pengajar_id),
+    tanggal: /^\d{4}-\d{2}-\d{2}$/.test(str(r.tanggal)) ? str(r.tanggal) : todayISO(),
+    jam: str(r.jam),
+    waktuIso: str(r.waktuIso || r.waktu_iso),
+    status: ABG_STATUS.includes(r.status) ? r.status : 'Hadir',
+    lat: str(r.lat), lng: str(r.lng), lokasi: str(r.lokasi), akurasi: str(r.akurasi),
+    foto: str(r.foto), catatan: str(r.catatan), createdAt: str(r.createdAt || r.created_at)
+  }));
+  return s;
+}
+function abgDefaultRange() {
+  const d = new Date();
+  return { dari: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`, sampai: todayISO() };
+}
+function abgEnsureUi() {
+  const def = abgDefaultRange();
+  if (!ui.abgGuru || typeof ui.abgGuru !== 'object') ui.abgGuru = {};
+  if (!ui.abgGuru.histMonth) ui.abgGuru.histMonth = todayISO().slice(0, 7);
+  if (ui.abgGuru.histDate === undefined) ui.abgGuru.histDate = '';
+  ['abgStaff', 'abgRekap'].forEach(k => {
+    const f = (ui[k] && typeof ui[k] === 'object') ? ui[k] : {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.dari || ''))) f.dari = def.dari;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.sampai || ''))) f.sampai = def.sampai;
+    if (!f.cabang) f.cabang = 'all';
+    if (!f.guru) f.guru = 'all';
+    if (!f.status) f.status = 'all';
+    if (k === 'abgRekap' && (!f.expanded || typeof f.expanded !== 'object')) f.expanded = {};
+    ui[k] = f;
+  });
+}
+function abgCurrentGuruId() {
+  if (!isGuruSession()) return '';
+  return resolveGuruPengajarId(state || {}, session.pengajarId);
+}
+function abgBranchDataList() {
+  if (session && session.role === 'guru') {
+    const b = getActiveBranch();
+    return b ? [{ branch: b, data: state || b.data || emptyBranchData() }] : [];
+  }
+  if (session && (session.role === 'pusat' || session.role === 'custom') && db && Array.isArray(db.branches) && db.branches.length) {
+    return db.branches.map(b => ({ branch: b, data: b.data || emptyBranchData() }));
+  }
+  const b = getActiveBranch();
+  if (!b) return [];
+  return [{ branch: b, data: b.data || emptyBranchData() }];
+}
+function abgPengajarIn(data, id) {
+  const list = (data && Array.isArray(data.pengajar)) ? data.pengajar : [];
+  return list.find(p => p && String(p.id) === String(id)) || null;
+}
+function abgSortRecords(a, b) {
+  const d = String(b.tanggal || '').localeCompare(String(a.tanggal || ''));
+  if (d !== 0) return d;
+  return String(b.jam || '').localeCompare(String(a.jam || ''));
+}
+function abgAllRows() {
+  const out = [];
+  abgBranchDataList().forEach(({ branch, data }) => {
+    (data.absensiGuru || []).forEach(r => {
+      if (!r) return;
+      if (isGuruSession() && String(r.pengajarId) !== String(abgCurrentGuruId())) return;
+      const p = abgPengajarIn(data, r.pengajarId);
+      out.push({
+        ...r, branchId: branch.id, branchNama: branch.nama || '', branchKode: branch.kode || '',
+        guruNama: p ? p.nama : 'Guru dihapus', kodeGuru: p ? (p.kodeGuru || '') : ''
+      });
+    });
+  });
+  return out;
+}
+function abgFilterRows(filter) {
+  abgEnsureUi();
+  const f = filter || {};
+  const activeB = getActiveBranch();
+  let cabang = f.cabang || 'all';
+  if (isGuruSession()) cabang = activeB ? activeB.id : 'all';
+  if (isAdminCabangSession()) cabang = activeB ? activeB.id : 'all';
+  let guru = f.guru || 'all';
+  if (isGuruSession()) guru = abgCurrentGuruId();
+  const dari = f.dari || '';
+  const sampai = f.sampai || '';
+  return abgAllRows().filter(r => {
+    if (cabang !== 'all' && r.branchId !== cabang) return false;
+    if (guru !== 'all' && String(r.pengajarId) !== String(guru)) return false;
+    if (f.status && f.status !== 'all' && r.status !== f.status) return false;
+    if (!inTanggalRange(r.tanggal, dari, sampai)) return false;
+    return true;
+  }).sort(abgSortRecords);
+}
+function abgScopeBranches(cabang) {
+  const activeB = getActiveBranch();
+  if (isAdminCabangSession()) return activeB ? [{ branch: activeB, data: activeB.data || emptyBranchData() }] : [];
+  if (isGuruSession()) return activeB ? [{ branch: activeB, data: state || activeB.data }] : [];
+  if (cabang && cabang !== 'all') {
+    const b = getBranchById(cabang);
+    return b ? [{ branch: b, data: b.data || emptyBranchData() }] : [];
+  }
+  return (db && Array.isArray(db.branches)) ? db.branches.map(b => ({ branch: b, data: b.data || emptyBranchData() })) : [];
+}
+function abgBelumAbsenToday(cabang, today) {
+  let belum = 0, total = 0;
+  abgScopeBranches(cabang).forEach(({ data }) => {
+    const aktif = (data.pengajar || []).filter(p => p && (p.status || 'Aktif') !== 'Nonaktif');
+    const sudah = new Set((data.absensiGuru || []).filter(r => r && r.tanggal === today).map(r => String(r.pengajarId)));
+    total += aktif.length;
+    aktif.forEach(p => { if (!sudah.has(String(p.id))) belum++; });
+  });
+  return { belum, total };
+}
+function abgPengajarFilterOptions(cabang, selected) {
+  const seen = new Set();
+  const opts = [];
+  abgScopeBranches(cabang).forEach(({ branch, data }) => {
+    (data.pengajar || []).forEach(p => {
+      if (!p || !p.id || seen.has(String(p.id))) return;
+      seen.add(String(p.id));
+      opts.push({ id: p.id, label: `${p.nama || 'Guru'} — ${branch.nama || ''}` });
+    });
+  });
+  if (selected && selected !== 'all' && !seen.has(String(selected))) {
+    // pertahankan pilihan lama agar tidak hilang diam-diam
+    opts.unshift({ id: selected, label: 'Guru terpilih' });
+  }
+  return opts;
+}
+function abgBranchOptions(selected) {
+  return ((db && db.branches) ? db.branches : []).map(b =>
+    `<option value="${esc(b.id)}"${String(selected) === String(b.id) ? ' selected' : ''}>${esc(b.nama)} (${esc(b.kode || '')})</option>`
+  ).join('');
+}
+
+/* ---------- Kompresi foto di perangkat (canvas JPEG <= 50 KB) ---------- */
+function abgDataUrlSize(dataUrl) {
+  return String(dataUrl || '').length;
+}
+function abgEncodeJpegUnder(canvas, maxBytes) {
+  let q = 0.82;
+  let dataUrl = canvas.toDataURL('image/jpeg', q);
+  while (abgDataUrlSize(dataUrl) > maxBytes && q > 0.05) {
+    q = Math.max(0.05, q - 0.07);
+    dataUrl = canvas.toDataURL('image/jpeg', q);
+  }
+  return dataUrl;
+}
+function abgCompressImageDataUrl(src, opts) {
+  const o = opts || {};
+  const maxBytes = Number(o.maxBytes) || ABG_FOTO_MAX_BYTES;
+  const maxSide = Number(o.maxSide) || 640;
+  return new Promise((resolve, reject) => {
+    let img;
+    try { img = new Image(); } catch (e) { reject(new Error('Gambar tidak dapat dimuat.')); return; }
+    img.onload = () => {
+      let w = Number(img.naturalWidth || img.width) || 0;
+      let h = Number(img.naturalHeight || img.height) || 0;
+      if (!w || !h) { reject(new Error('Ukuran gambar tidak terbaca.')); return; }
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      let last = '';
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { reject(new Error('Canvas tidak tersedia pada perangkat ini.')); return; }
+        try {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          last = abgEncodeJpegUnder(canvas, maxBytes);
+        } catch (err) {
+          reject(new Error('Foto gagal diproses: ' + (err && err.message ? err.message : 'kesalahan canvas')));
+          return;
+        }
+        if (/^data:image\/jpeg/.test(last) && abgDataUrlSize(last) <= maxBytes) { resolve(last); return; }
+        if (w <= 40 && h <= 40) break;
+        w = Math.max(40, Math.round(w * 0.75));
+        h = Math.max(40, Math.round(h * 0.75));
+      }
+      if (/^data:image\/jpeg/.test(last) && abgDataUrlSize(last) <= maxBytes) { resolve(last); return; }
+      reject(new Error('Foto masih melebihi 50 KB setelah dikompres. Coba ambil foto lain.'));
+    };
+    img.onerror = () => reject(new Error('File gambar tidak dapat dibaca.'));
+    img.src = src;
+  });
+}
+function abgFormatKb(dataUrl) {
+  const n = abgDataUrlSize(dataUrl);
+  if (!n) return '0 KB';
+  return `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+function abgReadFotoFile(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const type = String(file.type || '');
+  const name = String(file.name || '');
+  if (!/^image\//i.test(type) && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(name)) {
+    toast('File yang dipilih bukan gambar. Gunakan foto JPG/PNG dari kamera atau galeri.', 'error');
+    try { input.value = ''; } catch (e) { /* abaikan */ }
+    return;
+  }
+  const d = abgEnsureDraft();
+  const reader = new FileReader();
+  reader.onload = function () {
+    abgCompressImageDataUrl(String(reader.result || '')).then(out => {
+      d.foto = out;
+      abgRenderFotoPreview();
+      toast(`Foto siap disimpan (${abgFormatKb(out)}).`, 'success');
+    }).catch(err => {
+      toast(err && err.message ? err.message : 'Foto gagal diproses.', 'error');
+      try { input.value = ''; } catch (e) { /* abaikan */ }
+    });
+  };
+  reader.onerror = function () { toast('File foto gagal dibaca.', 'error'); };
+  reader.readAsDataURL(file);
+}
+function abgRenderFotoPreview() {
+  const d = abgEnsureDraft();
+  const info = document.getElementById('abgFotoInfo');
+  const prev = document.getElementById('abgFotoPreview');
+  if (info) info.textContent = d.foto ? `Foto siap disimpan · ukuran ${abgFormatKb(d.foto)} (maks 50 KB)` : 'Belum ada foto. Ambil dari kamera atau pilih gambar.';
+  if (prev) prev.innerHTML = d.foto
+    ? `<img src="${esc(d.foto)}" alt="Pratinjau foto absensi" style="max-height:160px;max-width:100%;border-radius:10px;border:1px solid #d7e3dc"> <button type="button" class="btn outline sm" onclick="abgHapusFoto()">Hapus Foto</button>`
+    : '';
+}
+function abgHapusFoto() {
+  const d = abgEnsureDraft();
+  d.foto = '';
+  const input = document.getElementById('abgFotoInput');
+  if (input) { try { input.value = ''; } catch (e) { /* abaikan */ } }
+  abgRenderFotoPreview();
+}
+function abgTriggerKamera() {
+  const input = document.getElementById('abgFotoInput');
+  if (input) input.click();
+  else toast('Input kamera tidak tersedia pada halaman ini.', 'warn');
+}
+
+/* ---------- Draft absensi guru (hari ini) ---------- */
+function abgTodayRecord(pid, tanggal) {
+  return (state.absensiGuru || []).find(r => r && String(r.pengajarId) === String(pid) && r.tanggal === tanggal) || null;
+}
+function abgEnsureDraft() {
+  const pid = abgCurrentGuruId();
+  const today = todayISO();
+  if (_abgDraft && String(_abgDraft.pid) === String(pid) && _abgDraft.tanggal === today) return _abgDraft;
+  const existing = abgTodayRecord(pid, today);
+  _abgDraft = {
+    pid, tanggal: today,
+    status: existing ? existing.status : 'Hadir',
+    catatan: existing ? (existing.catatan || '') : '',
+    lat: existing ? (existing.lat || '') : '',
+    lng: existing ? (existing.lng || '') : '',
+    akurasi: existing ? (existing.akurasi || '') : '',
+    lokasi: existing ? (existing.lokasi || '') : '',
+    foto: existing ? (existing.foto || '') : '',
+    editingId: existing ? existing.id : ''
+  };
+  return _abgDraft;
+}
+function abgRenderLokasiFields() {
+  const d = abgEnsureDraft();
+  const latEl = document.getElementById('abgLatVal');
+  const lngEl = document.getElementById('abgLngVal');
+  const akEl = document.getElementById('abgAkurasiVal');
+  const statusEl = document.getElementById('abgLokasiStatus');
+  const textEl = document.getElementById('abgLokasiText');
+  if (latEl) latEl.textContent = d.lat || '—';
+  if (lngEl) lngEl.textContent = d.lng || '—';
+  if (akEl) akEl.textContent = d.akurasi ? `${d.akurasi} m` : '—';
+  if (statusEl) statusEl.textContent = (d.lat && d.lng) ? 'Lokasi GPS tersimpan.' : 'Lokasi belum diambil.';
+  if (textEl && d.lokasi && textEl.value !== d.lokasi) textEl.value = d.lokasi;
+}
+function abgAmbilLokasi() {
+  const d = abgEnsureDraft();
+  const statusEl = document.getElementById('abgLokasiStatus');
+  if (!navigator.geolocation) {
+    if (statusEl) statusEl.textContent = 'Perangkat/browser tidak mendukung GPS. Anda tetap dapat absen tanpa lokasi dengan mengisi catatan.';
+    toast('Perangkat tidak mendukung layanan lokasi. Absen tetap bisa dilakukan tanpa lokasi dengan catatan.', 'warn');
+    return;
+  }
+  if (statusEl) statusEl.textContent = 'Mengambil lokasi GPS... izinkan akses lokasi bila diminta.';
+  try {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const c = (pos && pos.coords) ? pos.coords : {};
+      if (!Number.isFinite(Number(c.latitude)) || !Number.isFinite(Number(c.longitude))) {
+        if (statusEl) statusEl.textContent = 'Koordinat lokasi tidak valid. Isi catatan bila absen tanpa lokasi.';
+        toast('Koordinat lokasi tidak valid.', 'warn');
+        return;
+      }
+      d.lat = Number(c.latitude).toFixed(6);
+      d.lng = Number(c.longitude).toFixed(6);
+      d.akurasi = c.accuracy ? String(Math.round(Number(c.accuracy))) : '';
+      if (!d.lokasi) d.lokasi = `Lat ${d.lat}, Lng ${d.lng}`;
+      abgRenderLokasiFields();
+      toast('Lokasi berhasil diambil.', 'success');
+    }, err => {
+      const code = err && err.code;
+      const msg = code === 1
+        ? 'Izin lokasi ditolak. Anda tetap dapat absen tanpa lokasi dengan mengisi catatan.'
+        : 'Lokasi tidak tersedia saat ini. Anda tetap dapat absen tanpa lokasi dengan mengisi catatan.';
+      if (statusEl) statusEl.textContent = msg;
+      toast(msg, 'warn');
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  } catch (e) {
+    if (statusEl) statusEl.textContent = 'Gagal mengakses layanan lokasi. Isi catatan bila absen tanpa lokasi.';
+    toast('Gagal mengakses layanan lokasi.', 'warn');
+  }
+}
+function abgHapusLokasi() {
+  const d = abgEnsureDraft();
+  d.lat = ''; d.lng = ''; d.akurasi = ''; d.lokasi = '';
+  const textEl = document.getElementById('abgLokasiText');
+  if (textEl) textEl.value = '';
+  abgRenderLokasiFields();
+}
+function abgSimpanAbsen(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (!isGuruSession()) { toast('Hanya guru yang dapat mengisi absensi diri sendiri.', 'error'); return false; }
+  if (isAllBranchMode()) { toast('Pilih cabang tertentu untuk menyimpan absensi.', 'warn'); return false; }
+  const pid = abgCurrentGuruId();
+  if (!pid) { toast('Data guru tidak ditemukan pada sesi ini.', 'error'); return false; }
+  const d = abgEnsureDraft();
+  const form = document.getElementById('abgAbsenForm');
+  const statusEl = form ? form.querySelector('[name="status"]') : null;
+  const catatanEl = form ? form.querySelector('[name="catatan"]') : null;
+  const lokasiEl = document.getElementById('abgLokasiText');
+  const status = ABG_STATUS.includes(statusEl ? statusEl.value : d.status) ? (statusEl ? statusEl.value : d.status) : 'Hadir';
+  const catatan = String(catatanEl ? catatanEl.value : d.catatan).trim();
+  const lokasi = String(lokasiEl ? lokasiEl.value : d.lokasi).trim();
+  const lat = String(d.lat || '').trim();
+  const lng = String(d.lng || '').trim();
+  if ((!lat || !lng) && !catatan) {
+    toast('Lokasi belum diambil. Tekan "Ambil Lokasi" atau tulis catatan alasan absen tanpa lokasi.', 'error');
+    return false;
+  }
+  const now = new Date();
+  const tanggal = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const jam = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+  const waktuIso = now.toISOString();
+  const list = Array.isArray(state.absensiGuru) ? state.absensiGuru : (state.absensiGuru = []);
+  let existing = list.find(r => r && String(r.pengajarId) === String(pid) && r.tanggal === tanggal);
+  const payload = {
+    pengajarId: pid, tanggal, jam, waktuIso, status,
+    lat: lat || '', lng: lng || '',
+    lokasi: lokasi || (lat && lng ? `Lat ${lat}, Lng ${lng}` : ''),
+    akurasi: d.akurasi || '', foto: d.foto || '', catatan
+  };
+  let updated = false;
+  if (existing) {
+    Object.assign(existing, payload);
+    updated = true;
+  } else {
+    list.push({ id: uid('abg'), ...payload, createdAt: now.toISOString() });
+  }
+  saveState();
+  _abgDraft = null;
+  renderApp();
+  toast(updated ? 'Absensi hari ini berhasil diperbarui.' : 'Absensi hari ini berhasil disimpan.', 'success');
+  return true;
+}
+
+/* ---------- Detail & hapus (Pusat / Admin Cabang) ---------- */
+function abgFindRecord(branchId, id) {
+  const b = getBranchById(branchId);
+  const data = (b && b.data) || (isGuruSession() ? state : null);
+  if (!data) return null;
+  return (data.absensiGuru || []).find(r => r && String(r.id) === String(id)) || null;
+}
+function abgGoogleMapsUrl(rec) {
+  if (!rec || !rec.lat || !rec.lng) return '';
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${rec.lat},${rec.lng}`)}`;
+}
+function abgOpenDetail(branchId, id) {
+  if (!(isPusatSession() || isAdminCabangSession() || isGuruSession())) { toast('Akses ditolak.', 'error'); return; }
+  const rec = abgFindRecord(branchId, id);
+  if (!rec) { toast('Data absensi tidak ditemukan.', 'error'); return; }
+  if (isGuruSession() && String(rec.pengajarId) !== String(abgCurrentGuruId())) { toast('Anda hanya dapat melihat absensi sendiri.', 'error'); return; }
+  const b = getBranchById(branchId) || {};
+  const data = b.data || {};
+  const p = abgPengajarIn(data, rec.pengajarId);
+  const fotoHtml = rec.foto
+    ? `<img src="${esc(rec.foto)}" alt="Foto absensi ${esc(p ? p.nama : 'guru')}" title="Klik untuk memperbesar" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid #d7e3dc;background:#f8fafc;cursor:zoom-in" onclick="abgZoomFoto('${esc(branchId)}','${esc(id)}')">`
+    : `<div style="padding:28px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:12px">Foto tidak tersedia</div>`;
+  const maps = abgGoogleMapsUrl(rec);
+  const posisiHtml = (rec.lat && rec.lng)
+    ? `<div class="rp-id-row"><span class="k">Latitude</span><span>:</span><span class="v">${esc(rec.lat)}</span></div>
+       <div class="rp-id-row"><span class="k">Longitude</span><span>:</span><span class="v">${esc(rec.lng)}</span></div>
+       <div class="rp-id-row"><span class="k">Akurasi</span><span>:</span><span class="v">${esc(rec.akurasi || '—')}${rec.akurasi ? ' m' : ''}</span></div>
+       <div class="rp-id-row"><span class="k">Lokasi</span><span>:</span><span class="v">${esc(rec.lokasi || '—')}</span></div>
+       <div style="margin-top:8px"><a class="btn soft sm" href="${esc(maps)}" target="_blank" rel="noopener">${icon('target', 14)} Buka di Google Maps</a></div>`
+    : `<div class="form-note warn" style="margin:0">${icon('alert', 15)}<div><b>Lokasi tidak tersedia.</b> Guru tidak mengirim koordinat GPS saat absen.</div></div>`;
+  const body = `<div style="display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);gap:16px" class="abg-detail-grid">
+      <div>
+        <div class="label" style="margin-bottom:6px">Foto Absensi</div>
+        ${fotoHtml}
+        <div class="field-hint" style="margin-top:6px">${rec.foto ? 'Klik foto untuk memperbesar · ukuran ' + abgFormatKb(rec.foto) : 'Tidak ada foto pada absensi ini.'}</div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:6px">Identitas &amp; Waktu</div>
+        <div class="rp-ident" style="margin:0 0 10px">
+          <div>
+            <div class="rp-id-row"><span class="k">Nama Guru</span><span>:</span><span class="v">${esc(p ? p.nama : 'Guru dihapus')}</span></div>
+            <div class="rp-id-row"><span class="k">Cabang</span><span>:</span><span class="v">${esc(b.nama || '—')}${b.kode ? ' (' + esc(b.kode) + ')' : ''}</span></div>
+            <div class="rp-id-row"><span class="k">Status</span><span>:</span><span class="v">${esc(rec.status)}</span></div>
+            <div class="rp-id-row"><span class="k">Tanggal</span><span>:</span><span class="v">${esc(formatDate(rec.tanggal))}</span></div>
+            <div class="rp-id-row"><span class="k">Jam</span><span>:</span><span class="v">${esc(rec.jam || '—')}</span></div>
+            <div class="rp-id-row"><span class="k">Waktu ISO</span><span>:</span><span class="v">${esc(rec.waktuIso || '—')}</span></div>
+          </div>
+        </div>
+        <div class="label" style="margin-bottom:6px">Posisi</div>
+        <div class="rp-ident" style="margin:0 0 10px"><div>${posisiHtml}</div></div>
+        <div class="label" style="margin-bottom:6px">Catatan</div>
+        <div class="form-note" style="margin:0">${icon('info', 15)}<div>${esc(rec.catatan || 'Tidak ada catatan.')}</div></div>
+      </div>
+    </div>`;
+  openModal({
+    title: `Detail Absensi Guru — ${p ? p.nama : 'Guru'}`,
+    subtitle: `${formatDate(rec.tanggal)} · ${rec.jam || '—'} · ${rec.status}`,
+    size: 'lg',
+    body,
+    hideSubmit: true,
+    cancelLabel: 'Tutup'
+  });
+}
+function abgZoomFoto(branchId, id) {
+  const rec = abgFindRecord(branchId, id);
+  if (!rec || !rec.foto) return;
+  openModal({
+    title: 'Foto Absensi (Diperbesar)',
+    size: 'lg',
+    body: `<div style="text-align:center"><img src="${esc(rec.foto)}" alt="Foto absensi" style="max-width:100%;max-height:75vh;border-radius:12px;border:1px solid #d7e3dc"></div>`,
+    hideSubmit: true,
+    cancelLabel: 'Tutup'
+  });
+}
+function abgPersistBranch(branch) {
+  if (!branch) return false;
+  if (branch.data && state && branch.id === getActiveBranchId() && !isAllBranchMode()) return saveState();
+  if (sbClient && session && isStaffSession()) { scheduleCloudSync([branch.id]); return true; }
+  return true;
+}
+function abgDeleteRecord(branchId, id) {
+  if (!(isPusatSession() || isAdminCabangSession())) { toast('Hanya Pusat atau Admin Cabang yang dapat menghapus absensi guru.', 'error'); return; }
+  const branch = getBranchById(branchId);
+  const rec = branch ? (branch.data.absensiGuru || []).find(r => r && String(r.id) === String(id)) : null;
+  if (!branch || !rec) { toast('Data absensi tidak ditemukan.', 'error'); return; }
+  const p = abgPengajarIn(branch.data, rec.pengajarId);
+  confirmModal({
+    title: 'Hapus Absensi Guru?',
+    message: `Absensi <b>${esc(p ? p.nama : 'Guru')}</b> tanggal <b>${esc(formatDate(rec.tanggal))}</b> (${esc(rec.jam || '—')} · ${esc(rec.status)}) akan dihapus permanen.`,
+    confirmLabel: 'Hapus Absensi',
+    onConfirm() {
+      branch.data.absensiGuru = (branch.data.absensiGuru || []).filter(r => !(r && String(r.id) === String(id)));
+      if (state && state.absensiGuru && branch.data !== state) {
+        // mode konsolidasi: state adalah salinan gabungan, biarkan daftar dibangun ulang dari db.branches
+      }
+      abgPersistBranch(branch);
+      renderApp();
+      toast('Absensi guru berhasil dihapus.', 'success');
+    }
+  });
+}
+
+/* ---------- Halaman Absensi Guru: Guru ---------- */
+function abgGuruHistoryRows() {
+  const pid = abgCurrentGuruId();
+  const date = String(ui.abgGuru.histDate || '');
+  const month = String(ui.abgGuru.histMonth || '');
+  return (state.absensiGuru || []).filter(r => {
+    if (!r || String(r.pengajarId) !== String(pid)) return false;
+    if (date) return r.tanggal === date;
+    if (month) return String(r.tanggal || '').slice(0, 7) === month;
+    return true;
+  }).sort(abgSortRecords);
+}
+function abgGuruHistoryHTML() {
+  const rows = abgGuruHistoryRows();
+  if (!rows.length) {
+    return emptyState('clock', 'Belum ada riwayat absensi', 'Riwayat absensi pada filter bulan/tanggal ini belum tersedia.', '', true);
+  }
+  return `<div class="table-wrap"><table class="table compact" style="min-width:760px">
+    <thead><tr><th>Tanggal</th><th>Jam</th><th>Status</th><th>Foto</th><th>Lokasi</th><th>Catatan</th><th style="text-align:right">Aksi</th></tr></thead>
+    <tbody>${rows.map(r => {
+      const maps = abgGoogleMapsUrl(r);
+      const foto = r.foto ? `<img src="${esc(r.foto)}" alt="Foto absensi ${esc(formatDate(r.tanggal))}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid #d7e3dc;cursor:zoom-in" onclick="abgOpenDetail('${esc(getActiveBranch() ? getActiveBranch().id : '')}','${esc(r.id)}')">` : '<span class="sub">—</span>';
+      const lokasi = (r.lat && r.lng)
+        ? `<span>${esc(r.lokasi || `Lat ${r.lat}, Lng ${r.lng}`)}</span>${maps ? `<br><a href="${esc(maps)}" target="_blank" rel="noopener" style="font-size:11px">Buka peta</a>` : ''}`
+        : `<span class="sub">Lokasi tidak tersedia</span>`;
+      const today = r.tanggal === todayISO();
+      return `<tr>
+        <td class="nowrap">${esc(formatDate(r.tanggal))}</td>
+        <td class="nowrap">${esc(r.jam || '—')}</td>
+        <td>${abgStatusBadge(r.status)}</td>
+        <td>${foto}</td>
+        <td>${lokasi}</td>
+        <td>${esc(r.catatan || '—')}</td>
+        <td><div class="row-actions">${today ? `<button type="button" class="btn soft sm" onclick="abgEditHariIni()">${icon('edit', 13)} Ubah</button>` : ''}</div></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+function abgEditHariIni() {
+  _abgDraft = null;
+  renderApp();
+  try { window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
+}
+function abgStatusBadge(status) {
+  const s = ABG_STATUS.includes(status) ? status : 'Hadir';
+  const cls = s === 'Hadir' ? 'green' : s === 'Izin' ? 'amber' : s === 'Sakit' ? 'red' : 'blue';
+  return `<span class="badge ${cls}">${esc(s)}</span>`;
+}
+function abgGuruPageHTML() {
+  const d = abgEnsureDraft();
+  const today = todayISO();
+  const existing = abgTodayRecord(d.pid, today);
+  const p = getPengajar(d.pid) || abgPengajarIn(state, d.pid);
+  const branch = getActiveBranch();
+  const now = new Date();
+  const jamNow = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+  const form = `<form id="abgAbsenForm" novalidate autocomplete="off" onsubmit="return abgSimpanAbsen(event)">
+    <div class="form-body">
+      <div class="form-note ${existing ? '' : ''}">${icon(existing ? 'edit' : 'info', 15)}<div>${existing
+        ? `Anda sudah absen hari ini pukul <b>${esc(existing.jam || '—')}</b> (${esc(existing.status)}). Perubahan akan <b>memperbarui</b> data hari ini, bukan membuat baris baru.`
+        : 'Tanggal, jam, dan waktu ISO diisi <b>otomatis</b> saat tombol Simpan ditekan.'}</div></div>
+      <div class="form-grid">
+        <div><label class="label">Guru</label><input class="input" type="text" value="${esc(p ? p.nama : 'Guru')}" readonly disabled><div class="field-hint">Terisi otomatis dari akun guru yang login.</div></div>
+        <div><label class="label">Cabang</label><input class="input" type="text" value="${esc(branch ? branch.nama : '—')}" readonly disabled></div>
+      </div>
+      <div class="form-grid">
+        <div><label class="label">Tanggal (otomatis)</label><input class="input" type="text" id="abgTanggalInfo" value="${esc(today)}" readonly></div>
+        <div><label class="label">Jam (otomatis)</label><input class="input" type="text" id="abgJamInfo" value="${esc(jamNow)}" readonly></div>
+      </div>
+      <div class="form-grid">
+        <div><label class="label" for="abgStatus">Status <span class="req">*</span></label>
+          <select class="select" id="abgStatus" name="status" required>${ABG_STATUS.map(s => `<option value="${esc(s)}"${d.status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
+        </div>
+        <div><label class="label" for="abgLokasiText">Alamat / Patokan Lokasi</label>
+          <input class="input" id="abgLokasiText" type="text" maxlength="180" placeholder="Terisi otomatis dari GPS atau tulis manual" value="${esc(d.lokasi)}">
+        </div>
+      </div>
+      <div class="card" style="box-shadow:none;margin:0">
+        <div class="card-body" style="padding:12px 14px">
+          <div class="label" style="margin-bottom:6px">${icon('target', 14)} Posisi GPS</div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px">
+            <div><div class="field-hint">Latitude</div><div id="abgLatVal" style="font-weight:700;font-size:12.5px">${esc(d.lat || '—')}</div></div>
+            <div><div class="field-hint">Longitude</div><div id="abgLngVal" style="font-weight:700;font-size:12.5px">${esc(d.lng || '—')}</div></div>
+            <div><div class="field-hint">Akurasi</div><div id="abgAkurasiVal" style="font-weight:700;font-size:12.5px">${d.akurasi ? esc(d.akurasi) + ' m' : '—'}</div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn primary sm" onclick="abgAmbilLokasi()">${icon('target', 14)} Ambil Lokasi</button>
+            <button type="button" class="btn outline sm" onclick="abgHapusLokasi()">${icon('refresh', 14)} Reset Lokasi</button>
+            <span class="field-hint" id="abgLokasiStatus">${(d.lat && d.lng) ? 'Lokasi GPS tersimpan.' : 'Lokasi belum diambil.'}</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="label" for="abgFotoInput">Foto Absensi (maks 50 KB, dikompres otomatis)</label>
+        <input class="input" id="abgFotoInput" type="file" accept="image/*" capture="environment" onchange="abgReadFotoFile(this)">
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn outline sm" onclick="abgTriggerKamera()">${icon('calendar', 14)} Ambil dari Kamera</button>
+          <span class="field-hint" id="abgFotoInfo">${d.foto ? `Foto siap disimpan · ukuran ${abgFormatKb(d.foto)} (maks 50 KB)` : 'Belum ada foto. Ambil dari kamera atau pilih gambar.'}</span>
+        </div>
+        <div id="abgFotoPreview" style="margin-top:8px">${d.foto ? `<img src="${esc(d.foto)}" alt="Pratinjau foto absensi" style="max-height:160px;max-width:100%;border-radius:10px;border:1px solid #d7e3dc"> <button type="button" class="btn outline sm" onclick="abgHapusFoto()">Hapus Foto</button>` : ''}</div>
+        <div class="field-hint" style="margin-top:6px">Foto diproses di perangkat dengan canvas: sisi terpanjang maksimal 640 px, kualitas JPEG diturunkan bertahap hingga ukuran data URL ≤ 50 KB. Izin kamera &amp; lokasi memerlukan HTTPS.</div>
+      </div>
+      <div><label class="label" for="abgCatatan">Catatan</label>
+        <textarea class="textarea" id="abgCatatan" name="catatan" rows="2" maxlength="300" placeholder="Opsional. Wajib diisi bila absen tanpa lokasi GPS.">${esc(d.catatan)}</textarea>
+      </div>
+      <div class="form-actions"><button type="submit" class="btn primary lg block">${icon('save', 16)} ${existing ? 'Perbarui Absensi Hari Ini' : 'Absen Sekarang'}</button></div>
+    </div>
+  </form>`;
+  const hist = abgGuruHistoryRows();
+  const hadirBulan = (state.absensiGuru || []).filter(r => String(r.pengajarId) === String(d.pid) && String(r.tanggal || '').slice(0, 7) === today.slice(0, 7) && r.status === 'Hadir').length;
+  return `${pageHead('Absensi Guru', `Absen dengan waktu otomatis, posisi GPS, dan foto kamera (maks 50 KB). Satu guru satu absensi per tanggal — data hari ini dapat diperbarui.`,
+      `<span class="portal-readonly">${icon('lock', 12)} Data Milik Sendiri</span>`)}
+    <div class="split wide-left">
+      <div class="card form-card sticky-col">
+        <div class="card-head"><div><h3 class="card-title">${icon('clock', 17)} ${existing ? 'Perbarui Absensi Hari Ini' : 'Form Absensi Guru'}</h3><p class="card-sub">${esc(p ? p.nama : 'Guru')} · ${esc(branch ? branch.nama : '—')}</p></div></div>
+        ${form}
+      </div>
+      <div>
+        <div class="mini-stats three">
+          <div class="mini-stat"><div class="mini-stat-icon">${icon('check', 17)}</div><div><div class="k">Hadir Bulan Ini</div><div class="v">${hadirBulan} <small>hari</small></div></div></div>
+          <div class="mini-stat"><div class="mini-stat-icon blue">${icon('calendar', 17)}</div><div><div class="k">Riwayat Ditampilkan</div><div class="v">${hist.length}</div></div></div>
+          <div class="mini-stat"><div class="mini-stat-icon amber">${icon('clock', 17)}</div><div><div class="k">Status Hari Ini</div><div class="v" style="font-size:14px">${existing ? esc(existing.status) : 'Belum Absen'}</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3 class="card-title">${icon('clock', 17)} Riwayat Absensi Saya</h3><p class="card-sub">Filter bulan atau tanggal tertentu. Foto, jam, status, dan lokasi absensi Anda.</p></div></div>
+          <div class="card-body">
+            <div class="toolbar">
+              <div><label class="label" for="abgHistMonth">Bulan</label><input class="input" id="abgHistMonth" type="month" value="${esc(ui.abgGuru.histMonth || '')}" onchange="ui.abgGuru.histMonth=this.value; ui.abgGuru.histDate=''; renderApp();"></div>
+              <div><label class="label" for="abgHistDate">Tanggal</label><input class="input" id="abgHistDate" type="date" value="${esc(ui.abgGuru.histDate || '')}" onchange="ui.abgGuru.histDate=this.value; renderApp();"></div>
+              <span class="spacer"></span>
+              <button type="button" class="btn outline sm" onclick="ui.abgGuru.histMonth='${today.slice(0, 7)}'; ui.abgGuru.histDate=''; renderApp();">${icon('refresh', 14)} Reset</button>
+            </div>
+            <div id="abgGuruHistoryWrap">${abgGuruHistoryHTML()}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ---------- Halaman Absensi Guru: Pusat & Admin Cabang ---------- */
+function abgStaffFilterFromUi() {
+  return Object.assign({}, ui.abgStaff || {});
+}
+function abgApplyStaffFilter() {
+  abgEnsureUi();
+  const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const f = ui.abgStaff;
+  const dari = g('abgStaffDari') || f.dari;
+  const sampai = g('abgStaffSampai') || f.sampai;
+  if (dari && sampai && sampai < dari) { toast('Tanggal sampai tidak boleh lebih kecil dari tanggal dari.', 'error'); return; }
+  f.dari = dari; f.sampai = sampai;
+  f.cabang = g('abgStaffCabang') || f.cabang || 'all';
+  f.guru = g('abgStaffGuru') || f.guru || 'all';
+  f.status = g('abgStaffStatus') || f.status || 'all';
+  if (isAdminCabangSession()) { const b = getActiveBranch(); f.cabang = b ? b.id : 'all'; }
+  renderApp();
+}
+function abgResetStaffFilter() {
+  abgEnsureUi();
+  const def = abgDefaultRange();
+  ui.abgStaff = { dari: def.dari, sampai: def.sampai, cabang: 'all', guru: 'all', status: 'all' };
+  if (isAdminCabangSession()) { const b = getActiveBranch(); if (b) ui.abgStaff.cabang = b.id; }
+  renderApp();
+}
+function abgStaffPageHTML() {
+  abgEnsureUi();
+  const f = ui.abgStaff;
+  if (isAdminCabangSession()) { const b = getActiveBranch(); if (b) f.cabang = b.id; }
+  if (isAdminCabangSession() && f.guru !== 'all') {
+    const ids = new Set(abgPengajarFilterOptions(f.cabang, '').map(o => String(o.id)));
+    if (!ids.has(String(f.guru))) f.guru = 'all';
+  }
+  const rows = abgFilterRows(f);
+  const today = todayISO();
+  const belum = abgBelumAbsenToday(f.cabang, today);
+  const counts = {
+    total: rows.length,
+    hadir: rows.filter(r => r.status === 'Hadir').length,
+    izin: rows.filter(r => r.status === 'Izin').length,
+    sakit: rows.filter(r => r.status === 'Sakit').length,
+    dinasLuar: rows.filter(r => r.status === 'Dinas Luar').length
+  };
+  const branchOpts = isAdminCabangSession()
+    ? `<option value="${esc(f.cabang)}" selected>${esc((getActiveBranch() || {}).nama || 'Cabang')}</option>`
+    : `<option value="all"${f.cabang === 'all' ? ' selected' : ''}>Semua Cabang</option>${abgBranchOptions(f.cabang)}`;
+  const guruOpts = `<option value="all"${f.guru === 'all' ? ' selected' : ''}>Semua Guru</option>` +
+    abgPengajarFilterOptions(f.cabang, f.guru).map(o => `<option value="${esc(o.id)}"${String(f.guru) === String(o.id) ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+  const statusOpts = ['all', ...ABG_STATUS].map(s => `<option value="${esc(s)}"${f.status === s ? ' selected' : ''}>${s === 'all' ? 'Semua Status' : esc(s)}</option>`).join('');
+  const tableRows = rows.length ? rows.map(r => {
+    const lokasiShort = (r.lat && r.lng)
+      ? `${esc(r.lokasi || `Lat ${r.lat}, Lng ${r.lng}`)}`
+      : '<span class="sub">Lokasi tidak tersedia</span>';
+    return `<tr>
+      <td class="nowrap">${esc(formatDate(r.tanggal))}</td>
+      <td class="nowrap">${esc(r.jam || '—')}</td>
+      <td><b>${esc(r.guruNama)}</b>${r.kodeGuru ? `<span class="sub">Kode ${esc(r.kodeGuru)}</span>` : ''}</td>
+      <td>${esc(r.branchNama)}</td>
+      <td>${abgStatusBadge(r.status)}</td>
+      <td style="max-width:230px">${lokasiShort}</td>
+      <td><div class="row-actions">
+        <button type="button" class="btn soft sm" onclick="abgOpenDetail('${esc(r.branchId)}','${esc(r.id)}')">${icon('eye', 13)} Detail</button>
+        <button type="button" class="btn icon danger" title="Hapus absensi" aria-label="Hapus absensi ${esc(r.guruNama)}" onclick="abgDeleteRecord('${esc(r.branchId)}','${esc(r.id)}')">${icon('trash', 14)}</button>
+      </div></td>
+    </tr>`;
+  }).join('') : '';
+  return `${pageHead('Absensi Guru', `Pantau absensi seluruh guru: waktu, posisi GPS, foto, dan status. Admin Cabang hanya melihat cabangnya; Pusat dapat memilih semua cabang.`,
+      `<button type="button" class="btn outline" onclick="navigate('rekap_absensi_guru')">${icon('chart', 15)} Rekap Absensi Guru</button>`)}
+    <div class="card">
+      <div class="card-body" style="padding:14px 16px">
+        <div class="toolbar" style="margin-bottom:0">
+          <div><label class="label" for="abgStaffDari">Dari Tanggal</label><input class="input" id="abgStaffDari" type="date" value="${esc(f.dari)}"></div>
+          <div><label class="label" for="abgStaffSampai">Sampai Tanggal</label><input class="input" id="abgStaffSampai" type="date" value="${esc(f.sampai)}"></div>
+          <div><label class="label" for="abgStaffCabang">Cabang</label><select class="select" id="abgStaffCabang"${isAdminCabangSession() ? ' disabled' : ''}>${branchOpts}</select></div>
+          <div><label class="label" for="abgStaffGuru">Guru</label><select class="select" id="abgStaffGuru">${guruOpts}</select></div>
+          <div><label class="label" for="abgStaffStatus">Status</label><select class="select" id="abgStaffStatus">${statusOpts}</select></div>
+          <span class="spacer"></span>
+          <button type="button" class="btn primary" onclick="abgApplyStaffFilter()">${icon('search', 15)} Tampilkan</button>
+          <button type="button" class="btn outline" onclick="abgResetStaffFilter()">${icon('refresh', 15)} Reset</button>
+        </div>
+      </div>
+    </div>
+    <section class="mini-stats five" style="margin-top:15px">
+      <div class="mini-stat"><div class="mini-stat-icon">${icon('clipboard', 17)}</div><div><div class="k">Jumlah Absensi</div><div class="v">${counts.total}</div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon teal">${icon('check', 17)}</div><div><div class="k">Hadir</div><div class="v">${counts.hadir}</div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon amber">${icon('calendar', 17)}</div><div><div class="k">Izin</div><div class="v">${counts.izin}</div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon blue">${icon('heart', 17)}</div><div><div class="k">Sakit</div><div class="v">${counts.sakit}</div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon purple">${icon('send', 17)}</div><div><div class="k">Dinas Luar</div><div class="v">${counts.dinasLuar}</div></div></div>
+    </section>
+    <div class="form-note" style="margin-bottom:12px">${icon('info', 15)}<div><b>Guru belum absen hari ini: ${belum.belum} dari ${belum.total} pengajar aktif</b> pada lingkup cabang terpilih (${esc(formatDate(today))}).</div></div>
+    <div class="card">
+      <div class="card-head"><div><h3 class="card-title">${icon('clock', 17)} Daftar Absensi Guru <span class="history-count">${rows.length} data</span></h3><p class="card-sub">Klik Detail untuk melihat waktu lengkap, posisi, foto, dan tautan Google Maps.</p></div></div>
+      <div class="card-body">
+        ${rows.length ? `<div class="table-wrap table-scroll" style="max-height:560px"><table class="table compact" style="min-width:920px">
+          <thead><tr><th>Tanggal</th><th>Jam</th><th>Nama Guru</th><th>Cabang</th><th>Status</th><th>Lokasi</th><th style="text-align:right">Aksi</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table></div>` : emptyState('clock', 'Belum ada absensi guru', 'Belum ada data absensi pada filter yang dipilih. Ubah rentang tanggal atau filter lalu klik Tampilkan.', '', true)}
+      </div>
+    </div>`;
+}
+
+/* ---------- Halaman Rekap Absensi Guru (Pusat & Admin Cabang) ---------- */
+function abgRekapBuild(filter) {
+  abgEnsureUi();
+  if (isGuruSession()) return null;
+  const isAdmin = isAdminCabangSession();
+  const activeB = getActiveBranch();
+  const base = Object.assign({}, ui.abgRekap || {});
+  const f = Object.assign(base, filter || {});
+  if (isAdmin) f.cabang = activeB ? activeB.id : 'all';
+  const def = abgDefaultRange();
+  const dari = /^\d{4}-\d{2}-\d{2}$/.test(String(f.dari || '')) ? f.dari : def.dari;
+  const sampai = /^\d{4}-\d{2}-\d{2}$/.test(String(f.sampai || '')) ? f.sampai : todayISO();
+  const sets = abgBranchDataList().filter(x => (f.cabang === 'all' || x.branch.id === f.cabang));
+  const rows = [];
+  const records = [];
+  const branchSummaries = [];
+  sets.forEach(({ branch, data }) => {
+    const bRecs = (data.absensiGuru || []).filter(r => {
+      if (!r) return false;
+      if (f.guru && f.guru !== 'all' && String(r.pengajarId) !== String(f.guru)) return false;
+      if (f.status && f.status !== 'all' && r.status !== f.status) return false;
+      return inTanggalRange(r.tanggal, dari, sampai);
+    }).map(r => {
+      const p = abgPengajarIn(data, r.pengajarId);
+      return {
+        ...r, branchId: branch.id, branchNama: branch.nama || '', branchKode: branch.kode || '',
+        guruNama: p ? p.nama : 'Guru dihapus', kodeGuru: p ? (p.kodeGuru || '') : ''
+      };
+    }).sort(abgSortRecords);
+    const pids = new Set();
+    (data.pengajar || []).forEach(p => {
+      if (p && p.id && (!f.guru || f.guru === 'all' || String(p.id) === String(f.guru))) pids.add(String(p.id));
+    });
+    bRecs.forEach(r => pids.add(String(r.pengajarId)));
+    const bRows = [];
+    pids.forEach(pid => {
+      const p = abgPengajarIn(data, pid);
+      const rr = bRecs.filter(r => String(r.pengajarId) === String(pid));
+      const hadir = rr.filter(r => r.status === 'Hadir').length;
+      const izin = rr.filter(r => r.status === 'Izin').length;
+      const sakit = rr.filter(r => r.status === 'Sakit').length;
+      const dinasLuar = rr.filter(r => r.status === 'Dinas Luar').length;
+      const total = rr.length;
+      bRows.push({
+        branchId: branch.id, branchNama: branch.nama || '', branchKode: branch.kode || '',
+        pengajarId: pid, nama: p ? p.nama : 'Guru dihapus', kodeGuru: p ? (p.kodeGuru || '') : '',
+        hadir, izin, sakit, dinasLuar, total,
+        persen: total ? Math.round((hadir / total) * 1000) / 10 : 0, records: rr
+      });
+    });
+    bRows.sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+    bRows.forEach(r => rows.push(r));
+    const st = {
+      total: bRecs.length,
+      hadir: bRecs.filter(r => r.status === 'Hadir').length,
+      izin: bRecs.filter(r => r.status === 'Izin').length,
+      sakit: bRecs.filter(r => r.status === 'Sakit').length,
+      dinasLuar: bRecs.filter(r => r.status === 'Dinas Luar').length
+    };
+    records.push(...bRecs);
+    branchSummaries.push({ branch, data, records: bRecs, rows: bRows, ...st });
+  });
+  records.sort(abgSortRecords);
+  const total = records.length;
+  const hadir = records.filter(r => r.status === 'Hadir').length;
+  const izin = records.filter(r => r.status === 'Izin').length;
+  const sakit = records.filter(r => r.status === 'Sakit').length;
+  const dinasLuar = records.filter(r => r.status === 'Dinas Luar').length;
+  const persen = total ? Math.round((hadir / total) * 1000) / 10 : 0;
+  const jumlahGuru = rows.length;
+  let cabangLabel = 'Semua Cabang';
+  if (isAdmin && activeB) cabangLabel = activeB.nama || activeB.kode || 'Cabang';
+  else if (f.cabang !== 'all') { const b = getBranchById(f.cabang); cabangLabel = b ? b.nama : 'Cabang'; }
+  let guruLabel = 'Semua Guru';
+  if (f.guru && f.guru !== 'all') {
+    const row = rows.find(r => String(r.pengajarId) === String(f.guru));
+    guruLabel = row ? row.nama : 'Guru';
+  }
+  const statusLabel = (!f.status || f.status === 'all') ? 'Semua Status' : f.status;
+  const periodeLabel = dari === sampai ? formatDate(dari) : `${formatDate(dari)} – ${formatDate(sampai)}`;
+  const filterLabel = `Cabang: ${cabangLabel} | Guru: ${guruLabel} | Status: ${statusLabel} | Periode: ${periodeLabel}`;
+  return {
+    filter: { ...f, dari, sampai }, dari, sampai, rows, records, branchSummaries,
+    total, hadir, izin, sakit, dinasLuar, persen, jumlahGuru,
+    cabangLabel, guruLabel, statusLabel, periodeLabel, filterLabel
+  };
+}
+function abgRekapSet(field, value) {
+  abgEnsureUi();
+  const f = ui.abgRekap;
+  if (field === 'dari' || field === 'sampai') {
+    if (value && !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return;
+    if (field === 'dari') { if (f.sampai && value > f.sampai) f.sampai = value; f.dari = value; }
+    else { if (f.dari && value < f.dari) f.dari = value; f.sampai = value; }
+  } else if (field === 'cabang') {
+    f.cabang = value || 'all';
+    f.guru = 'all';
+  } else if (field === 'guru' || field === 'status') {
+    f[field] = value || 'all';
+  }
+  renderApp();
+}
+function abgApplyRekapFilter() {
+  abgEnsureUi();
+  const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const f = ui.abgRekap;
+  const dari = g('abgRekapDari') || f.dari;
+  const sampai = g('abgRekapSampai') || f.sampai;
+  if (!dari || !sampai) { toast('Rentang tanggal wajib diisi.', 'error'); return; }
+  if (sampai < dari) { toast('Tanggal sampai tidak boleh lebih kecil dari tanggal dari.', 'error'); return; }
+  f.dari = dari; f.sampai = sampai;
+  f.cabang = g('abgRekapCabang') || f.cabang || 'all';
+  f.guru = g('abgRekapGuru') || f.guru || 'all';
+  f.status = g('abgRekapStatus') || f.status || 'all';
+  if (isAdminCabangSession()) { const b = getActiveBranch(); f.cabang = b ? b.id : 'all'; }
+  renderApp();
+}
+function abgResetRekapFilter() {
+  abgEnsureUi();
+  const def = abgDefaultRange();
+  ui.abgRekap = { dari: def.dari, sampai: def.sampai, cabang: 'all', guru: 'all', status: 'all', expanded: {} };
+  if (isAdminCabangSession()) { const b = getActiveBranch(); if (b) ui.abgRekap.cabang = b.id; }
+  renderApp();
+}
+function abgRekapToggle(branchId, pengajarId) {
+  abgEnsureUi();
+  const key = `${branchId}|${pengajarId}`;
+  const ex = ui.abgRekap.expanded;
+  ex[key] = !ex[key];
+  renderApp();
+}
+function abgRekapPageHTML() {
+  abgEnsureUi();
+  if (isAdminCabangSession()) { const b = getActiveBranch(); if (b) ui.abgRekap.cabang = b.id; }
+  const f = ui.abgRekap;
+  const rk = abgRekapBuild(f);
+  const branchOpts = isAdminCabangSession()
+    ? `<option value="${esc(f.cabang)}" selected>${esc((getActiveBranch() || {}).nama || 'Cabang')}</option>`
+    : `<option value="all"${f.cabang === 'all' ? ' selected' : ''}>Seluruh Cabang</option>${abgBranchOptions(f.cabang)}`;
+  const guruOpts = `<option value="all"${f.guru === 'all' ? ' selected' : ''}>Semua Guru</option>` +
+    abgPengajarFilterOptions(f.cabang, f.guru).map(o => `<option value="${esc(o.id)}"${String(f.guru) === String(o.id) ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+  const statusOpts = ['all', ...ABG_STATUS].map(s => `<option value="${esc(s)}"${f.status === s ? ' selected' : ''}>${s === 'all' ? 'Semua Status' : esc(s)}</option>`).join('');
+  const multi = rk.branchSummaries.length > 1;
+  const rowsHtml = rk.rows.length ? rk.rows.map(r => {
+    const key = `${r.branchId}|${r.pengajarId}`;
+    const open = !!(f.expanded && f.expanded[key]);
+    const detail = open ? `<tr><td colspan="${multi ? 10 : 9}" style="background:#f8fafc;padding:10px 12px">
+        ${r.records.length ? `<div class="table-wrap"><table class="table compact" style="min-width:620px">
+          <thead><tr><th>Tanggal</th><th>Jam</th><th>Status</th><th>Lokasi</th><th>Catatan</th><th>Foto</th></tr></thead>
+          <tbody>${r.records.map(x => `<tr>
+            <td class="nowrap">${esc(formatDate(x.tanggal))}</td>
+            <td class="nowrap">${esc(x.jam || '—')}</td>
+            <td>${abgStatusBadge(x.status)}</td>
+            <td>${esc(x.lokasi || ((x.lat && x.lng) ? `Lat ${x.lat}, Lng ${x.lng}` : 'Lokasi tidak tersedia'))}</td>
+            <td>${esc(x.catatan || '—')}</td>
+            <td>${x.foto ? 'Ada' : 'Tidak'}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>` : '<span class="sub">Tidak ada absensi pada filter ini.</span>'}
+      </td></tr>` : '';
+    return `<tr>
+      ${multi ? `<td>${esc(r.branchNama)}</td>` : ''}
+      <td><b>${esc(r.nama)}</b>${r.kodeGuru ? `<span class="sub">Kode ${esc(r.kodeGuru)}</span>` : ''}</td>
+      <td class="num">${r.hadir}</td>
+      <td class="num">${r.izin}</td>
+      <td class="num">${r.sakit}</td>
+      <td class="num">${r.dinasLuar}</td>
+      <td class="num"><b>${r.total}</b></td>
+      <td class="num"><b>${fmtAngka(r.persen)}%</b></td>
+      <td><div class="row-actions"><button type="button" class="btn soft sm" onclick="abgRekapToggle('${esc(r.branchId)}','${esc(r.pengajarId)}')">${icon(open ? 'chevronDown' : 'chevronRight', 13)} ${open ? 'Tutup' : 'Detail'}</button></div></td>
+    </tr>${detail}`;
+  }).join('') : '';
+  return `${pageHead('Rekap Absensi Guru', `Rekap kehadiran guru per rentang tanggal, cabang, guru, dan status. Unduh Excel (.xlsx) atau cetak / simpan PDF.`,
+      `<button type="button" class="btn outline" onclick="unduhRekapAbsensiGuruExcel()">${icon('download', 15)} Unduh Excel</button>
+       <button type="button" class="btn primary" onclick="cetakRekapAbsensiGuru()">${icon('print', 15)} Cetak / PDF</button>`)}
+    <div class="card">
+      <div class="card-body" style="padding:14px 16px">
+        <div class="toolbar" style="margin-bottom:0">
+          <div><label class="label" for="abgRekapDari">Dari Tanggal</label><input class="input" id="abgRekapDari" type="date" value="${esc(f.dari)}" onchange="abgRekapSet('dari', this.value)"></div>
+          <div><label class="label" for="abgRekapSampai">Sampai Tanggal</label><input class="input" id="abgRekapSampai" type="date" value="${esc(f.sampai)}" onchange="abgRekapSet('sampai', this.value)"></div>
+          <div><label class="label" for="abgRekapCabang">Cabang</label><select class="select" id="abgRekapCabang"${isAdminCabangSession() ? ' disabled' : ''} onchange="abgRekapSet('cabang', this.value)">${branchOpts}</select></div>
+          <div><label class="label" for="abgRekapGuru">Guru</label><select class="select" id="abgRekapGuru" onchange="abgRekapSet('guru', this.value)">${guruOpts}</select></div>
+          <div><label class="label" for="abgRekapStatus">Status</label><select class="select" id="abgRekapStatus" onchange="abgRekapSet('status', this.value)">${statusOpts}</select></div>
+          <span class="spacer"></span>
+          <button type="button" class="btn primary" onclick="abgApplyRekapFilter()">${icon('search', 15)} Tampilkan</button>
+          <button type="button" class="btn outline" onclick="abgResetRekapFilter()">${icon('refresh', 15)} Reset</button>
+        </div>
+        <div class="field-hint" style="margin-top:8px">Filter aktif — <b>${esc(rk.filterLabel)}</b></div>
+      </div>
+    </div>
+    <section class="stats-grid" style="margin-top:15px">
+      <div class="stat-card green"><div class="stat-top"><span class="stat-label">Total Absensi</span><span class="stat-icon">${icon('clipboard', 18)}</span></div><div class="stat-value">${rk.total}</div><div class="stat-foot">Hadir ${rk.hadir} · Izin ${rk.izin} · Sakit ${rk.sakit} · Dinas Luar ${rk.dinasLuar}</div></div>
+      <div class="stat-card teal"><div class="stat-top"><span class="stat-label">Persentase Kehadiran</span><span class="stat-icon">${icon('check', 18)}</span></div><div class="stat-value">${fmtAngka(rk.persen)}%</div><div class="stat-foot">${rk.hadir} hadir dari ${rk.total} absensi</div></div>
+      <div class="stat-card dark"><div class="stat-top"><span class="stat-label">Jumlah Guru</span><span class="stat-icon">${icon('teacher', 18)}</span></div><div class="stat-value">${rk.jumlahGuru}</div><div class="stat-foot">Guru dalam rekap (termasuk 0 absensi)</div></div>
+      <div class="stat-card amber"><div class="stat-top"><span class="stat-label">Rentang Tanggal</span><span class="stat-icon">${icon('calendar', 18)}</span></div><div class="stat-value" style="font-size:16px">${esc(rk.periodeLabel)}</div><div class="stat-foot">${esc(rk.cabangLabel)} · ${esc(rk.guruLabel)}</div></div>
+    </section>
+    <div class="form-note" style="margin-bottom:12px">${icon('info', 15)}<div><b>Filter yang dipakai:</b> ${esc(rk.filterLabel)}</div></div>
+    <div class="card">
+      <div class="card-head"><div><h3 class="card-title">${icon('chart', 17)} Rekap per Guru <span class="history-count">${rk.rows.length} guru</span></h3><p class="card-sub">Klik Detail pada baris guru untuk melihat daftar tanggal, jam, status, dan lokasi absensinya.</p></div></div>
+      <div class="card-body">
+        ${rk.rows.length ? `<div class="table-wrap table-scroll" style="max-height:620px"><table class="table compact" style="min-width:${multi ? 980 : 880}px">
+          <thead><tr>${multi ? '<th>Cabang</th>' : ''}<th>Nama Guru</th><th class="num">Hadir</th><th class="num">Izin</th><th class="num">Sakit</th><th class="num">Dinas Luar</th><th class="num">Total</th><th class="num">% Kehadiran</th><th style="text-align:right">Aksi</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table></div>` : emptyState('chart', 'Belum ada data rekap', 'Tidak ada guru/absensi pada filter yang dipilih.', '', true)}
+      </div>
+    </div>`;
+}
+PAGES.absensi_guru = {
+  render() {
+    abgEnsureUi();
+    if (isGuruSession()) return abgGuruPageHTML();
+    if (isPusatSession() || isAdminCabangSession()) return abgStaffPageHTML();
+    return pageHead('Absensi Guru', 'Halaman ini hanya untuk Pusat, Admin Cabang, dan Guru.', '') + `<div class="card">${emptyState('lock', 'Akses ditolak', 'Absensi Guru tidak tersedia untuk peran Anda.', '', true)}</div>`;
+  }
+};
+PAGES.rekap_absensi_guru = {
+  render() {
+    if (!(isPusatSession() || isAdminCabangSession())) {
+      return pageHead('Rekap Absensi Guru', 'Halaman ini hanya untuk Pusat dan Admin Cabang.', '') + `<div class="card">${emptyState('lock', 'Akses ditolak', 'Rekap Absensi Guru tidak tersedia untuk peran Anda.', '', true)}</div>`;
+    }
+    return abgRekapPageHTML();
+  }
+};
+
+/* ---------- Rekap Excel (.xlsx multi-sheet) ---------- */
+function abgRekapXlsxSheets(rk) {
+  const ringkasanRows = [
+    ['Rentang Tanggal', `${rk.dari} s.d. ${rk.sampai}`],
+    ['Cabang', rk.cabangLabel],
+    ['Guru', rk.guruLabel],
+    ['Status', rk.statusLabel],
+    ['Total Absensi', rk.total],
+    ['Hadir', rk.hadir],
+    ['Izin', rk.izin],
+    ['Sakit', rk.sakit],
+    ['Dinas Luar', rk.dinasLuar],
+    ['Persentase Kehadiran (%)', rk.persen],
+    ['Jumlah Guru', rk.jumlahGuru]
+  ];
+  const perGuruHeaders = ['Cabang', 'Nama Guru', 'Kode Guru', 'Hadir', 'Izin', 'Sakit', 'Dinas Luar', 'Total Absensi', 'Persentase Kehadiran (%)'];
+  const perGuruRow = r => [r.branchNama, r.nama, r.kodeGuru || '', r.hadir, r.izin, r.sakit, r.dinasLuar, r.total, r.persen];
+  const detailHeaders = ['Tanggal', 'Jam', 'Guru', 'Cabang', 'Status', 'Lokasi', 'Lat', 'Lng', 'Catatan', 'Foto'];
+  const detailRow = r => [r.tanggal, r.jam || '', r.guruNama || '', r.branchNama || '', r.status || '', r.lokasi || '', r.lat || '', r.lng || '', r.catatan || '', r.foto ? 'Ada' : 'Tidak'];
+  const sheets = [
+    { name: 'Ringkasan', headers: ['Keterangan', 'Nilai'], rows: ringkasanRows, colWidths: [28, 42] },
+    { name: 'Rekap per Guru', headers: perGuruHeaders, rows: rk.rows.map(perGuruRow), colWidths: [28, 30, 12, 9, 9, 9, 11, 13, 18] },
+    { name: 'Detail Absensi', headers: detailHeaders, rows: rk.records.map(detailRow), colWidths: [12, 8, 28, 28, 12, 34, 12, 12, 28, 8], dateCols: [0] }
+  ];
+  if (rk.branchSummaries.length > 1) {
+    rk.branchSummaries.forEach((bs, i) => {
+      const kode = String((bs.branch && bs.branch.kode) || ('CAB' + (i + 1))).replace(/[^A-Za-z0-9]/g, '').slice(0, 8) || ('CAB' + (i + 1));
+      sheets.push({
+        name: `${kode} Rekap Guru`.slice(0, 31), headers: perGuruHeaders,
+        rows: bs.rows.map(perGuruRow), colWidths: [28, 30, 12, 9, 9, 9, 11, 13, 18]
+      });
+      sheets.push({
+        name: `${kode} Detail`.slice(0, 31), headers: detailHeaders,
+        rows: bs.records.map(detailRow), colWidths: [12, 8, 28, 28, 12, 34, 12, 12, 28, 8], dateCols: [0]
+      });
+    });
+  }
+  return sheets;
+}
+function unduhRekapAbsensiGuruExcel() {
+  if (!(isPusatSession() || isAdminCabangSession())) { toast('Hanya Pusat atau Admin Cabang yang dapat mengunduh rekap absensi guru.', 'error'); return false; }
+  abgEnsureUi();
+  const rk = abgRekapBuild(ui.abgRekap);
+  const sheets = abgRekapXlsxSheets(rk);
+  const bytes = buildXlsxMultiSheetBytes(sheets);
+  const fname = `rekap-absensi-guru-${rk.dari}-sd-${rk.sampai}.xlsx`;
+  downloadBlobBytes(fname, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  toast(`Rekap absensi guru (${rk.total} absensi, ${rk.jumlahGuru} guru) berhasil diunduh ke Excel (.xlsx).`, 'success');
+  return true;
+}
+
+/* ---------- Cetak / PDF Rekap Absensi Guru ---------- */
+function abgKopForBranch(branch, lembaga, judul, sub) {
+  const lem = lembaga || {};
+  const kontak = [lem.telepon, lem.email].filter(Boolean).join(' · ');
+  return `<div class="rp-kop">
+      <div class="rp-logo"><img src="${LOGO_DATA_URI}" alt="Logo Askar Kauny"></div>
+      <div class="rp-kop-text">
+        <div class="rp-inst">${esc((branch && branch.nama) || lem.nama || '—')}</div>
+        <div class="rp-addr">${esc((branch && branch.alamat) || lem.alamat || '—')}${kontak ? ` · ${esc(kontak)}` : ''}</div>
+        <div class="rp-title">${esc(judul)}</div>
+        <div class="rp-year">${esc(sub || (ACADEMIC_YEAR + ' · Askar Kauny Pesantren'))}</div>
+      </div>
+    </div>`;
+}
+function abgRekapPrintHTML(rk) {
+  const style = `<style>
+    .abg-rekap-doc{page-break-before:always}
+    .abg-rekap-doc:first-of-type{page-break-before:auto}
+    @media print{
+      @page{size:A4 landscape;margin:9mm}
+      #printRoot .abg-rekap-doc{font-size:8pt !important}
+      #printRoot .abg-rekap-doc .rp-table th{font-size:6.8pt !important;padding:2px 4px !important}
+      #printRoot .abg-rekap-doc .rp-table td{font-size:7.2pt !important;padding:1.5px 4px !important}
+      #printRoot .abg-rekap-doc thead{display:table-header-group}
+      #printRoot .abg-rekap-doc tr{page-break-inside:avoid}
+    }
+  </style>`;
+  const articles = rk.branchSummaries.map(bs => {
+    const branch = bs.branch || {};
+    const lembaga = (bs.data && bs.data.lembaga && bs.data.lembaga[0]) || {};
+    const judul = `Rekap Absensi Guru — ${rk.periodeLabel}`;
+    const kop = abgKopForBranch(branch, lembaga, judul, `${esc(rk.filterLabel)} · Askar Kauny Pesantren`);
+    const ident = `<div class="rp-ident">
+        <div>
+          <div class="rp-id-row"><span class="k">Lembaga</span><span>:</span><span class="v">${esc(lembaga.nama || branch.nama || '—')}</span></div>
+          <div class="rp-id-row"><span class="k">Cabang</span><span>:</span><span class="v">${esc((branch.nama || '—') + (branch.kode ? ' (' + branch.kode + ')' : ''))}</span></div>
+          <div class="rp-id-row"><span class="k">Filter</span><span>:</span><span class="v">${esc(rk.filterLabel)}</span></div>
+        </div>
+        <div>
+          <div class="rp-id-row"><span class="k">Jumlah Guru</span><span>:</span><span class="v">${bs.rows.length} guru</span></div>
+          <div class="rp-id-row"><span class="k">Jumlah Absensi</span><span>:</span><span class="v">${bs.total} absensi</span></div>
+          <div class="rp-id-row"><span class="k">Tanggal Cetak</span><span>:</span><span class="v">${esc(formatDateLong(todayISO()))}</span></div>
+        </div>
+      </div>`;
+    const summary = `<div class="rp-section">
+        <h4 class="rp-section-title">Ringkasan Kehadiran</h4>
+        <table class="rp-table">
+          <thead><tr><th class="c">Total Absensi</th><th class="c">Hadir</th><th class="c">Izin</th><th class="c">Sakit</th><th class="c">Dinas Luar</th><th class="c">Persentase Kehadiran</th></tr></thead>
+          <tbody><tr>
+            <td class="c"><b>${bs.total}</b></td><td class="c"><b>${bs.hadir}</b></td><td class="c"><b>${bs.izin}</b></td>
+            <td class="c"><b>${bs.sakit}</b></td><td class="c"><b>${bs.dinasLuar}</b></td>
+            <td class="c"><b>${bs.total ? fmtAngka(Math.round((bs.hadir / bs.total) * 1000) / 10) : '0'}%</b></td>
+          </tr></tbody>
+        </table>
+      </div>`;
+    const perGuru = `<div class="rp-section">
+        <h4 class="rp-section-title">Rekap per Guru</h4>
+        <table class="rp-table">
+          <thead><tr><th class="c">No</th><th>Nama Guru</th><th>Kode</th><th class="c">Hadir</th><th class="c">Izin</th><th class="c">Sakit</th><th class="c">Dinas Luar</th><th class="c">Total</th><th class="c">% Kehadiran</th></tr></thead>
+          <tbody>${bs.rows.length ? bs.rows.map((r, i) => `<tr>
+            <td class="c">${i + 1}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.kodeGuru || '—')}</td>
+            <td class="c">${r.hadir}</td><td class="c">${r.izin}</td><td class="c">${r.sakit}</td>
+            <td class="c">${r.dinasLuar}</td><td class="c"><b>${r.total}</b></td><td class="c">${fmtAngka(r.persen)}%</td>
+          </tr>`).join('') : '<tr><td colspan="9" class="c">Tidak ada guru pada filter ini.</td></tr>'}</tbody>
+        </table>
+      </div>`;
+    const detail = `<div class="rp-section">
+        <h4 class="rp-section-title">Detail Absensi</h4>
+        <table class="rp-table">
+          <thead><tr><th>Tanggal</th><th>Jam</th><th>Guru</th><th>Status</th><th>Lokasi</th><th>Catatan</th></tr></thead>
+          <tbody>${bs.records.length ? bs.records.map(r => `<tr>
+            <td class="nowrap">${esc(formatDate(r.tanggal))}</td><td class="nowrap">${esc(r.jam || '—')}</td>
+            <td>${esc(r.guruNama || '—')}</td><td>${esc(r.status || '—')}</td>
+            <td>${esc(r.lokasi || ((r.lat && r.lng) ? `Lat ${r.lat}, Lng ${r.lng}` : 'Lokasi tidak tersedia'))}</td>
+            <td>${esc(r.catatan || '—')}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="c">Tidak ada absensi pada filter ini.</td></tr>'}</tbody>
+        </table>
+      </div>`;
+    const ttd = `<div class="rp-sign">
+        <div><div class="role">Mengetahui,<br>Kepala Madrasah / Cabang</div><div class="rp-sign-space"></div><div class="name">${esc(branch.kepala || lembaga.kepala || '—')}</div></div>
+        <div><div class="role">Diverifikasi,<br>Admin / Koordinator</div><div class="rp-sign-space"></div><div class="name">( ........................................ )</div></div>
+        <div><div class="role">Dicetak pada ${esc(formatDateLong(todayISO()))}<br>Petugas</div><div class="rp-sign-space"></div><div class="name">( ........................................ )</div></div>
+      </div>`;
+    return `<article class="rapor-doc rekap-report abg-rekap-doc" aria-label="Rekap Absensi Guru ${esc(branch.nama || '')}">
+      ${kop}${ident}${summary}${perGuru}${detail}${ttd}
+      <div class="rp-foot"><span>${esc(APP_NAME)} · ${esc(lembaga.nama || branch.nama || '')}</span><span>Rekap Absensi Guru · ${esc(rk.periodeLabel)}</span></div>
+    </article>`;
+  }).join('');
+  return style + (articles || `<article class="rapor-doc rekap-report abg-rekap-doc"><div class="tr-empty">Belum ada data absensi guru untuk direkap.</div></article>`);
+}
+function cetakRekapAbsensiGuru() {
+  if (!(isPusatSession() || isAdminCabangSession())) { toast('Hanya Pusat atau Admin Cabang yang dapat mencetak rekap absensi guru.', 'error'); return false; }
+  abgEnsureUi();
+  const rk = abgRekapBuild(ui.abgRekap);
+  const root = document.getElementById('printRoot');
+  if (!root) return false;
+  root.innerHTML = abgRekapPrintHTML(rk);
+  const prevTitle = document.title;
+  document.title = `Rekap Absensi Guru ${rk.dari} s.d. ${rk.sampai}`;
+  try { window.print(); } finally { document.title = prevTitle; }
+  return true;
+}
+
+/* ---------- Seed data contoh absensi guru ---------- */
+function abgSeedContoh(data, seedId) {
+  if (!data || typeof data !== 'object') return data;
+  if (Array.isArray(data.absensiGuru) && data.absensiGuru.length) return data;
+  const sid = seedId || 'cab';
+  const pengajar = Array.isArray(data.pengajar) ? data.pengajar : [];
+  if (!pengajar.length) { data.absensiGuru = []; return data; }
+  const lokasiList = [
+    { lat: '-7.214500', lng: '107.902300', lokasi: 'Jl. Syekh Abdul Muhyi, Karangtengah, Garut' },
+    { lat: '-7.218200', lng: '107.898100', lokasi: 'Kompleks Pesantren Askar Kauny, Garut' },
+    { lat: '-7.209900', lng: '107.910400', lokasi: 'Jl. Merdeka, Garut Kota' }
+  ];
+  const fotoKecil = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
+  const statusPola = ['Hadir', 'Hadir', 'Hadir', 'Izin', 'Hadir', 'Sakit', 'Hadir', 'Dinas Luar', 'Hadir'];
+  const out = [];
+  const today = todayISO();
+  pengajar.forEach((p, pi) => {
+    if (!p || !p.id) return;
+    // Guru pertama absen hari ini; guru lain hanya hari-hari sebelumnya (agar kartu "belum absen" terisi).
+    const startOffset = pi === 0 ? 0 : 1;
+    for (let d = startOffset; d <= 5; d++) {
+      const tanggal = dateOffset(-d);
+      const status = statusPola[(pi * 3 + d + (sid.length || 1)) % statusPola.length];
+      const jam = `07:${pad2(5 + ((pi * 7 + d * 3) % 40))}`;
+      const dt = new Date();
+      dt.setHours(7, 5 + ((pi * 7 + d * 3) % 40), 0, 0);
+      dt.setDate(dt.getDate() - d);
+      const lok = lokasiList[(pi + d) % lokasiList.length];
+      out.push({
+        id: `${sid}-abg-${out.length + 1}`,
+        pengajarId: p.id,
+        tanggal,
+        jam,
+        waktuIso: dt.toISOString(),
+        status,
+        lat: status === 'Izin' || status === 'Sakit' ? '' : lok.lat,
+        lng: status === 'Izin' || status === 'Sakit' ? '' : lok.lng,
+        lokasi: status === 'Izin' || status === 'Sakit' ? '' : lok.lokasi,
+        akurasi: status === 'Izin' || status === 'Sakit' ? '' : String(8 + ((pi + d) % 12)),
+        foto: (pi + d) % 4 === 0 ? fotoKecil : '',
+        catatan: status === 'Izin' ? 'Izin keperluan keluarga' : status === 'Sakit' ? 'Sakit demam' : status === 'Dinas Luar' ? 'Tugas dinas luar kota' : (tanggal === today ? 'Absensi pagi' : ''),
+        createdAt: dt.toISOString()
+      });
+    }
+  });
+  data.absensiGuru = out;
+  return data;
+}
+
+
 /* ===== 10_init.js ===== */
 /* ==========================================================================
    INISIALISASI APLIKASI
@@ -23473,14 +24634,14 @@ let _cloudSchemaNotes = [];
 
 const CLOUD_TABLES_ORDER = [
   'branches', 'lembaga', 'pengajar', 'halaqah', 'wali', 'wakif', 'santri', 'riwayat_level',
-  'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi',
+  'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi', 'absensi_guru',
   'komponen_penilaian', 'predikat', 'penilaian', 'rapor_snapshots',
   'keuangan_profil', 'keuangan_kategori', 'keuangan_transaksi', 'keuangan_aset', 'keuangan_kewajiban', 'tabungan_santri', 'tabungan_transaksi', 'sahriyah_tagihan', 'sahriyah_pembayaran', 'sahriyah_kesepakatan', 'keringanan_santri', 'dana_masuk', 'rab_anggaran', 'rab_realisasi', 'honor_guru', 'honor_pembayaran', 'rekening', 'transfer_rekening', 'rekonsiliasi_bank', 'penutupan_buku', 'pengajuan_pengeluaran', 'transaksi_bukti', 'riwayat_transaksi', 'dana_penyaluran', 'rab_pendapatan', 'aset_pemeliharaan', 'guru_profil', 'guru_kompetensi', 'guru_jadwal', 'guru_jurnal', 'guru_supervisi', 'guru_kpi', 'guru_pelatihan', 'guru_sertifikasi', 'guru_kesejahteraan', 'inv_kategori', 'inv_lokasi', 'inv_barang', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_pengadaan_item', 'kp_jenis', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_rundown', 'kp_biaya', 'mq_kpi_indikator', 'mq_kpi_capaian', 'mq_standar_mutu', 'mq_evaluasi_mutu', 'mq_sop', 'mq_sop_kepatuhan', 'mq_evaluasi_kepala', 'mq_audit', 'mq_audit_temuan', 'mq_rtl', 'pp_kalender', 'pp_silabus', 'pp_rpp', 'pp_materi', 'pp_jadwal', 'pp_karakter', 'pp_quran', 'pp_sosial', 'pp_pengetahuan', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_kaldik_file', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftar_ulang', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'lib_buku', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'hak_akses',
   'asrama_kamar', 'asrama_penghuni', 'asrama_absensi', 'diniyah_mapel', 'diniyah_setoran', 'diniyah_ujian', 'mutabaah_ibadah'
 ];
 const CLOUD_REALTIME_TABLES = [
   'branches', 'lembaga', 'pengajar', 'halaqah', 'wali', 'wakif', 'santri', 'riwayat_level',
-  'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi',
+  'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi', 'absensi_guru',
   'komponen_penilaian', 'predikat', 'penilaian', 'rapor_snapshots',
   'keuangan_profil', 'keuangan_kategori', 'keuangan_transaksi', 'keuangan_aset', 'keuangan_kewajiban', 'tabungan_santri', 'tabungan_transaksi', 'sahriyah_tagihan', 'sahriyah_pembayaran', 'sahriyah_kesepakatan', 'keringanan_santri', 'dana_masuk', 'rab_anggaran', 'rab_realisasi', 'honor_guru', 'honor_pembayaran', 'rekening', 'transfer_rekening', 'rekonsiliasi_bank', 'penutupan_buku', 'pengajuan_pengeluaran', 'transaksi_bukti', 'riwayat_transaksi', 'dana_penyaluran', 'rab_pendapatan', 'aset_pemeliharaan', 'guru_profil', 'guru_kompetensi', 'guru_jadwal', 'guru_jurnal', 'guru_supervisi', 'guru_kpi', 'guru_pelatihan', 'guru_sertifikasi', 'guru_kesejahteraan', 'inv_kategori', 'inv_lokasi', 'inv_barang', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_pengadaan_item', 'kp_jenis', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_rundown', 'kp_biaya', 'mq_kpi_indikator', 'mq_kpi_capaian', 'mq_standar_mutu', 'mq_evaluasi_mutu', 'mq_sop', 'mq_sop_kepatuhan', 'mq_evaluasi_kepala', 'mq_audit', 'mq_audit_temuan', 'mq_rtl', 'pp_kalender', 'pp_silabus', 'pp_rpp', 'pp_materi', 'pp_jadwal', 'pp_karakter', 'pp_quran', 'pp_sosial', 'pp_pengetahuan', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_kaldik_file', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftar_ulang', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'lib_buku', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'hak_akses',
   'asrama_kamar', 'asrama_penghuni', 'asrama_absensi', 'diniyah_mapel', 'diniyah_setoran', 'diniyah_ujian', 'mutabaah_ibadah'
@@ -23505,7 +24666,7 @@ function parseAyatRange(txt) {
 function emptyBranchData() {
   return normalizeState({
     lembaga: [], pengajar: [], halaqah: [], wali: [], wakif: [], santri: [],
-    setoran: [], murojaah: [], tasmi: [], tilawah: [], absensi: [], penilaian: [],
+    setoran: [], murojaah: [], tasmi: [], tilawah: [], absensi: [], absensiGuru: [], penilaian: [],
     raporSnapshots: [], riwayatLevel: [], komponen: KOMPONEN_DEFAULT.map(b => ({ ...b })),
     bobot: KOMPONEN_DEFAULT.map(b => ({ ...b })),
     predikat: defaultPredikatList(), kkm: 60,
@@ -23629,6 +24790,12 @@ function mapRowsToState(branchRow, rows, adminRow) {
   const absensi = (rows.absensi || []).map(r => ({
     id: r.id, santriId: r.santri_id, halaqahId: r.halaqah_id || '', tanggal: r.tanggal,
     status: r.status || 'Hadir', keterangan: r.keterangan || ''
+  }));
+  const absensiGuru = (rows.absensi_guru || []).map(r => ({
+    id: r.id, pengajarId: r.pengajar_id || '', tanggal: r.tanggal || '', jam: r.jam || '',
+    waktuIso: r.waktu_iso || '', status: r.status || 'Hadir', lat: r.lat || '', lng: r.lng || '',
+    lokasi: r.lokasi || '', akurasi: r.akurasi || '', foto: r.foto || '', catatan: r.catatan || '',
+    createdAt: r.created_at || ''
   }));
   const komponen = (rows.komponen_penilaian || []).length
     ? (rows.komponen_penilaian || []).slice().sort((a, b) => (Number(a.urutan) || 0) - (Number(b.urutan) || 0)).map(k => ({
@@ -24071,7 +25238,7 @@ function mapRowsToState(branchRow, rows, adminRow) {
   const st = normalizeState({
     activeLembagaId: `lem-${bid}`,
     lembaga: lembagaList, pengajar, halaqah, wali, wakif, santri,
-    setoran, murojaah, tasmi, tilawah, absensi, penilaian, raporSnapshots, riwayatLevel, hakAkses,
+    setoran, murojaah, tasmi, tilawah, absensi, absensiGuru, penilaian, raporSnapshots, riwayatLevel, hakAkses,
     komponen, bobot: komponen, predikat, kkm: computeKkm(predikat),
     keuangan, adminCabang: ac, guruProfil, guruKompetensi, guruJadwal, guruJurnal, guruSupervisi, guruKpi, guruPelatihan, guruSertifikasi, guruKesejahteraan, invKategori, invLokasi, invBarang, invMutasi, invPemeliharaan, invPengadaan, invPengadaanItem, kpJenis, kpKegiatan, kpPeserta, kpPanitia, kpRundown, kpBiaya, mqKpiIndikator, mqKpiCapaian, mqStandarMutu, mqEvaluasiMutu, mqSop, mqSopKepatuhan, mqEvaluasiKepala, mqAudit, mqAuditTemuan, mqRtl, ppKalender, ppSilabus, ppRpp, ppMateri, ppJadwal, ppKarakter, ppQuran, ppSosial, ppPengetahuan, ppPembinaan, ppPortofolio, ppPrestasi, ppKaldikFile, ppdbPendaftar, ppdbSeleksi, ppdbDaftarUlang, ksPelanggaran, ksKonseling, ksIzin, ksMutasi, libBuku, libPeminjaman, arsSurat, arsDokumen,
     asramaKamar, asramaPenghuni, asramaAbsensi, diniyahMapel, diniyahSetoran, diniyahUjian, mutabaahIbadah
@@ -24179,6 +25346,12 @@ function buildRowsForBranch(branch) {
   rows.absensi = (data.absensi || []).map(r => ({
     id: r.id, branch_id: bid, santri_id: r.santriId, halaqah_id: r.halaqahId || null,
     tanggal: r.tanggal || todayISO(), status: r.status || 'Hadir', keterangan: r.keterangan || ''
+  }));
+  rows.absensi_guru = (data.absensiGuru || []).map(r => ({
+    id: r.id, branch_id: bid, pengajar_id: r.pengajarId || null, tanggal: r.tanggal || todayISO(),
+    jam: r.jam || '', waktu_iso: r.waktuIso || '', status: ABG_STATUS.includes(r.status) ? r.status : 'Hadir',
+    lat: r.lat || '', lng: r.lng || '', lokasi: r.lokasi || '', akurasi: r.akurasi || '',
+    foto: r.foto || '', catatan: r.catatan || ''
   }));
   const kompList = (Array.isArray(data.komponen) && data.komponen.length) ? data.komponen : (Array.isArray(data.bobot) ? data.bobot : KOMPONEN_DEFAULT);
   rows.komponen_penilaian = kompList.map((k, idx) => ({
@@ -24655,14 +25828,15 @@ async function syncBranch(branchId) {
   const isGuru = !!(session && session.role === 'guru');
   const isCustom = !!(session && session.role === 'custom');
   const GURU_ALLOWED_TABLES = ['halaqah','santri','setoran','murojaah','tasmi','tilawah','absensi','penilaian','rapor_snapshots','guru_profil','guru_kompetensi','guru_jadwal','guru_jurnal','guru_supervisi','guru_kpi','guru_pelatihan','guru_sertifikasi','guru_kesejahteraan','inv_kategori','inv_lokasi','inv_barang','inv_mutasi','inv_pemeliharaan','inv_pengadaan','inv_pengadaan_item','kp_jenis','kp_kegiatan','kp_peserta','kp_panitia','kp_rundown','kp_biaya','pp_kalender','pp_silabus','pp_rpp','pp_materi','pp_jadwal','pp_karakter','pp_quran','pp_sosial','pp_pengetahuan','pp_pembinaan','pp_portofolio','pp_prestasi','pp_kaldik_file','ppdb_pendaftar','ppdb_seleksi','ppdb_daftar_ulang','ks_pelanggaran','ks_konseling','ks_izin','ks_mutasi','lib_buku','lib_peminjaman','ars_surat','ars_dokumen','asrama_penghuni','asrama_absensi','diniyah_setoran','diniyah_ujian','mutabaah_ibadah'];
-  let tablesToSync = isGuru ? GURU_ALLOWED_TABLES : CLOUD_TABLES_ORDER;
+  /* absensi_guru sengaja tidak dimasukkan ke GURU_ALLOWED_TABLES; guru hanya meng-upsert baris miliknya sendiri. */
+  let tablesToSync = isGuru ? GURU_ALLOWED_TABLES.concat(['absensi_guru']) : CLOUD_TABLES_ORDER;
   if (!isPusatSession()) tablesToSync = tablesToSync.filter(t => t !== 'hak_akses');
   if (isCustom) {
     const rk = session.roleKey || '';
     const modForTable = {
       branches: 'cabang', lembaga: 'lembaga', pengajar: 'pengajar', halaqah: 'halaqah', wali: 'wali', wakif: 'wakif',
       santri: 'santri', riwayat_level: 'kenaikan_level', setoran: 'setoran', murojaah: 'murojaah', tasmi: 'tasmi', tilawah: 'tilawah',
-      absensi: 'absensi', komponen_penilaian: 'penilaian', predikat: 'penilaian', penilaian: 'penilaian', rapor_snapshots: 'rapor',
+      absensi: 'absensi', absensi_guru: 'absensi_guru', komponen_penilaian: 'penilaian', predikat: 'penilaian', penilaian: 'penilaian', rapor_snapshots: 'rapor',
       keuangan_profil: 'keuangan', keuangan_kategori: 'keuangan', keuangan_transaksi: 'keuangan', keuangan_aset: 'keuangan', keuangan_kewajiban: 'keuangan',
       tabungan_santri: 'tabungan_santri', tabungan_transaksi: 'tabungan_santri',
       sahriyah_tagihan: 'keuangan', sahriyah_pembayaran: 'keuangan', sahriyah_kesepakatan: 'keuangan', keringanan_santri: 'keuangan',
@@ -24682,6 +25856,10 @@ async function syncBranch(branchId) {
     });
   }
   const rowsMap = buildRowsForBranch(branch);
+  if (isGuru) {
+    const ownPid = normId(resolveGuruPengajarId(branch.fullData || branch.data, session.pengajarId));
+    rowsMap.absensi_guru = (rowsMap.absensi_guru || []).filter(r => normId(r.pengajar_id) === ownPid);
+  }
   const prevSnap = _syncedSnapshots[branchId] || {};
   const errors = [];
   const merged = { ...prevSnap };
@@ -24906,7 +26084,7 @@ async function fetchBranchesForSession(sess) {
 }
 const LOAD_TABLES = [
   'lembaga', 'pengajar', 'halaqah', 'wali', 'wakif', 'santri', 'riwayat_level',
-  'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi',
+  'setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi', 'absensi_guru',
   'komponen_penilaian', 'predikat', 'penilaian', 'rapor_snapshots',
   'keuangan_profil', 'keuangan_kategori', 'keuangan_transaksi', 'keuangan_aset', 'keuangan_kewajiban',
   'tabungan_santri', 'tabungan_transaksi',
@@ -24993,7 +26171,7 @@ async function loadBranchData(branchId, opts) {
     if (res.error) {
       console.warn(`Gagal membaca tabel ${t}:`, res.error.message);
       rows[t] = [];
-      if (psIsMissingTableError(res.error) && PS_TABLES.includes(t)) psNoteMissingTable(t);
+      if (psIsMissingTableError(res.error) && (PS_TABLES.includes(t) || t === 'absensi_guru')) psNoteMissingTable(t);
     } else {
       rows[t] = res.data || [];
     }
@@ -25024,6 +26202,7 @@ function scopeStateForGuru(fullData, pengajarId) {
   base.tasmi = scopeData(base.tasmi);
   base.tilawah = scopeData(base.tilawah);
   base.absensi = scopeData(base.absensi);
+  base.absensiGuru = (Array.isArray(base.absensiGuru) ? base.absensiGuru : []).filter(r => r && normId(r.pengajarId) === pid);
   base.penilaian = scopeData(base.penilaian);
   base.raporSnapshots = scopeData(base.raporSnapshots);
   /* Modul Pesantren: hanya baris milik santri dalam lingkup halaqah guru. */
@@ -25073,6 +26252,8 @@ function mergeGuruScopeIntoFull(branch) {
   full.halaqah = (full.halaqah || []).filter(h => normId(h.pengajarId) !== pid).concat(newHalaqah);
   full.santri = (full.santri || []).filter(s => !oldScopeSantri.has(s.id)).concat(newSantri);
   ['setoran','murojaah','tasmi','tilawah','absensi','penilaian','raporSnapshots','asramaPenghuni','asramaAbsensi','diniyahSetoran','diniyahUjian','mutabaahIbadah'].forEach(replaceScoped);
+  full.absensiGuru = (Array.isArray(full.absensiGuru) ? full.absensiGuru : []).filter(r => !(r && normId(r.pengajarId) === pid))
+    .concat((Array.isArray(scoped.absensiGuru) ? scoped.absensiGuru : []).filter(r => r && normId(r.pengajarId) === pid));
   ['guruProfil','guruKompetensi','guruJadwal','guruJurnal','guruSupervisi','guruKpi','guruPelatihan','guruSertifikasi','guruKesejahteraan'].forEach(key => {
     const isOwn = (r) => r && (normId(r.pengajarId) === pid || (key === 'guruJadwal' && normId(r.guruPenggantiId) === pid));
     const rest = (Array.isArray(full[key]) ? full[key] : []).filter(r => !isOwn(r));
@@ -25841,7 +27022,7 @@ function psRetryRealtimeWithoutNewTables() {
   try {
     if (_realtimeChannel) { try { sbClient.removeChannel(_realtimeChannel); } catch (e) { /* abaikan */ } }
     const ch = sbClient.channel('tahfidz-smart-report-realtime-core');
-    CLOUD_REALTIME_TABLES.filter(t => !PS_TABLES.includes(t)).forEach(table => {
+    CLOUD_REALTIME_TABLES.filter(t => !PS_TABLES.includes(t) && t !== 'absensi_guru').forEach(table => {
       ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => scheduleRealtimeRefresh());
     });
     ch.subscribe();
@@ -25859,6 +27040,10 @@ function psIsMissingTableError(err) {
 }
 function psNoteMissingTable(table) {
   if (table) _psMissingTables.add(table);
+  if (table === 'absensi_guru') {
+    if (typeof abgNoteMissingTable === 'function') abgNoteMissingTable();
+    return;
+  }
   if (!_cloudSchemaNotes.includes(PS_MISSING_NOTE)) _cloudSchemaNotes.push(PS_MISSING_NOTE);
 }
 
