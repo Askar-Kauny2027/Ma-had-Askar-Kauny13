@@ -4993,6 +4993,7 @@ function renderNav() {
     </div>` +
     navGroupsHtml(navGroupsFor('pusat'), ui.page) + `
     <div class="nav-group-label">Sesi</div>
+    <button type="button" class="nav-item" onclick="openGantiPinPusatModal()">${icon('key', 18)}<span>Ganti PIN Pusat</span></button>
     <button type="button" class="nav-item nav-logout" onclick="logout()">${icon('logout', 18)}<span>Keluar (Logout)</span></button>`;
 }
 function renderTopbar() {
@@ -36830,6 +36831,63 @@ PAGES.mg_kesejahteraan = {
     }
   } catch(e) {}
 })();
+</script>
+
+<script>
+/* ---------- Ganti PIN / Password Pusat (khusus Pusat) ---------- */
+window.openGantiPinPusatModal = function () {
+  if (typeof session === 'undefined' || !session || session.role !== 'pusat') {
+    toast('Hanya akun Pusat yang dapat mengganti PIN Pusat.', 'warn');
+    return;
+  }
+  var defaultUser = (session && session.username) ? session.username : '';
+  openModal({
+    title: 'Ganti PIN / Password Pusat',
+    subtitle: 'PIN ini dipakai untuk login ke Portal Pusat. Perubahan langsung tersimpan di server.',
+    submitLabel: 'Simpan PIN Baru',
+    body: `
+      <div class="field">
+        <label class="label" for="gppUsername">Username Pusat <span class="req">*</span></label>
+        <input class="input" id="gppUsername" name="username" type="text" required autocomplete="username" value="${esc(defaultUser)}" placeholder="Contoh: admin">
+        <div class="field-hint">Masukkan username akun Pusat yang ingin diganti PIN-nya.</div>
+      </div>
+      <div class="field">
+        <label class="label" for="gppPin">PIN / Password Baru <span class="req">*</span></label>
+        <input class="input" id="gppPin" name="pin" type="password" required minlength="4" maxlength="30" autocomplete="new-password" placeholder="Minimal 4 karakter">
+      </div>
+      <div class="field">
+        <label class="label" for="gppPin2">Ulangi PIN / Password Baru <span class="req">*</span></label>
+        <input class="input" id="gppPin2" name="pin2" type="password" required minlength="4" maxlength="30" autocomplete="new-password" placeholder="Ketik ulang PIN baru">
+      </div>`,
+    onSubmit: function (fd) {
+      var username = String(fd.get('username') || '').trim();
+      var pin = String(fd.get('pin') || '').trim();
+      var pin2 = String(fd.get('pin2') || '').trim();
+      if (!username) { showModalError('Username Pusat wajib diisi.'); return false; }
+      if (pin.length < 4) { showModalError('PIN/password baru minimal 4 karakter.'); return false; }
+      if (pin !== pin2) { showModalError('Ulangi PIN/password baru tidak sama.'); return false; }
+      if (typeof sbClient === 'undefined' || !sbClient || typeof sbClient.rpc !== 'function') {
+        showModalError('Koneksi Supabase belum siap. Muat ulang halaman lalu coba lagi.');
+        return false;
+      }
+      sbClient.rpc('ganti_pin_pusat', { p_username: username, p_pin: pin }).then(function (res) {
+        if (res && res.error) {
+          var m = res.error.message || String(res.error);
+          if (/could not find the function|schema cache/i.test(m)) {
+            m = 'Fungsi server ganti_pin_pusat belum terpasang. Jalankan SQL fungsi-ganti-pin-pusat.sql di Supabase SQL Editor.';
+          }
+          showModalError(m);
+          return;
+        }
+        closeModal();
+        toast('PIN Pusat berhasil diubah. Gunakan PIN baru saat login berikutnya.', 'success');
+      }).catch(function (err) {
+        showModalError(err && err.message ? err.message : 'Gagal menyimpan PIN. Coba lagi.');
+      });
+      return false;
+    }
+  });
+};
 </script>
 </body>
 </html>
