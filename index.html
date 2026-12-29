@@ -1670,16 +1670,6 @@ body{background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.6}
   .nav-item{font-size:14.5px;padding:11px 12px}
   .table{font-size:13px}
 }
-
-/* ===== FIX HEADER BRAND: teks tidak menabrak breadcrumb ===== */
-.sidebar-brand > div{min-width:0;flex:1 1 auto;overflow:hidden}
-.sidebar-brand .brand-title{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
-.sidebar-brand .brand-title small{white-space:normal;overflow-wrap:anywhere;line-height:1.3;letter-spacing:.05em}
-.sidebar-brand .brand-sub{white-space:normal;overflow-wrap:anywhere}
-@media (max-width:1100px){
-  .sidebar-brand .brand-title{font-size:13px}
-  .sidebar-brand .brand-title small{font-size:8.5px;letter-spacing:.03em}
-}
 </style>
 </head>
 <body>
@@ -4005,6 +3995,7 @@ const ui = {
   abgStaff: { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all' },
   abgRekap: { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all', expanded: {} },
   penilaianSearch: '',
+  penilaianPeriode: PERIODE,
   penilaianSantriId: null,
   raporSantriId: null,
   raporSnapshotId: null,
@@ -8784,42 +8775,101 @@ function penilaianPreviewHTML(nilaiAkhir) {
   const p = predikat(nilaiAkhir);
   return `<div><div class="pb-label">Nilai Akhir Terbobot</div><div class="pb-value"><span class="big">${fmtAngka(nilaiAkhir)}</span>${predikatBadge(nilaiAkhir)}${lulusBadge(nilaiAkhir)}</div></div><div class="pb-desc">${esc(p.deskripsi)} KKM: ${fmtAngka(getKkm())}. Total bobot aktif: ${fmtAngka(totalBobot())}%.</div>`;
 }
+function penilaianPeriodeList() {
+  const set = new Set([PERIODE]);
+  (state.penilaian || []).forEach(p => { if (p && p.periode) set.add(String(p.periode)); });
+  return Array.from(set).sort();
+}
+function penilaianPeriodeAktif() {
+  const list = penilaianPeriodeList();
+  if (ui.penilaianPeriode === 'all') return 'all';
+  if (ui.penilaianPeriode && list.includes(ui.penilaianPeriode)) return ui.penilaianPeriode;
+  return PERIODE;
+}
+function penilaianPeriodeLabel(p) { return p === 'all' ? 'Semua Semester' : (p || PERIODE); }
+function penilaianSetPeriode(val) {
+  ui.penilaianPeriode = val === 'all' ? 'all' : (penilaianPeriodeList().includes(val) ? val : PERIODE);
+  renderApp();
+}
+function penilaianBobotTerisi(p) {
+  return activeKomponen().reduce((a, k) => {
+    const v = p && p.nilai ? p.nilai[k.id] : null;
+    const has = v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
+    return has ? a + (Number(k.bobot) || 0) : a;
+  }, 0);
+}
 function filteredPenilaian() {
-  const q = ui.penilaianSearch.trim().toLowerCase();
+  const q = String(ui.penilaianSearch || '').trim().toLowerCase();
+  const per = penilaianPeriodeAktif();
   return state.penilaian
-    .filter(p => p.periode === PERIODE)
-    .map(p => ({ p, s: getSantri(p.santriId), nilaiAkhir: hitungNilaiAkhir(p.nilai) }))
+    .filter(p => per === 'all' || p.periode === per)
+    .map(p => ({ p, s: getSantri(p.santriId), nilaiAkhir: hitungNilaiAkhir(p.nilai), periode: p.periode || PERIODE }))
     .filter(x => x.s)
-    .filter(x => !q || [x.s.nama, x.s.nis, x.s.kelas].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => a.s.nama.localeCompare(b.s.nama));
+    .filter(x => !q || [x.s.nama, x.s.nis, x.s.kelas, x.periode].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => String(a.periode).localeCompare(String(b.periode)) || a.s.nama.localeCompare(b.s.nama));
+}
+/* Agregat lintas semester: rata-rata tertimbang (bobot = total bobot komponen terisi tiap penilaian). */
+function penilaianRingkasanLintasSemester(rows) {
+  let sumV = 0, sumW = 0, bernilai = 0;
+  rows.forEach(r => {
+    if (r.nilaiAkhir === null || r.nilaiAkhir === undefined || Number.isNaN(Number(r.nilaiAkhir))) return;
+    const bobot = penilaianBobotTerisi(r.p);
+    const w = bobot > 0 ? bobot : 1;
+    sumV += Number(r.nilaiAkhir) * w; sumW += w; bernilai++;
+  });
+  return {
+    jumlah: rows.length,
+    bernilai,
+    santri: new Set(rows.map(r => r.s.id)).size,
+    semester: new Set(rows.map(r => r.periode)).size,
+    rataTertimbang: sumW > 0 ? Math.round((sumV / sumW) * 10) / 10 : null
+  };
 }
 function penilaianRekapHTML() {
+  const per = penilaianPeriodeAktif();
+  const semua = per === 'all';
   const rows = filteredPenilaian();
   if (!santriAktifList().length) return emptyState('users', 'Belum ada santri', 'Tambahkan santri terlebih dahulu untuk mengisi penilaian.', '', true);
-  if (!state.penilaian.some(p => p.periode === PERIODE)) {
+  if (!state.penilaian.length || (!semua && !state.penilaian.some(p => p.periode === per))) {
     return emptyState('clipboard', 'Belum ada nilai', 'Simpan penilaian santri pertama melalui formulir di samping.', '', true);
   }
   if (!rows.length) return emptyState('search', 'Data nilai tidak ditemukan', 'Coba kata kunci lain atau reset pencarian.', `<button type="button" class="btn soft sm" onclick="resetPenilaianSearch()">Reset Pencarian</button>`, true);
-  return `<div class="table-wrap table-scroll"><table class="table compact" style="min-width:620px">
-    <thead><tr><th class="col-no">No</th><th>Santri</th><th>Nilai Akhir</th><th>Predikat</th><th>Kelulusan</th><th style="text-align:right">Aksi</th></tr></thead>
-    <tbody>${rows.map((r, i) => `<tr>
+  let statsHtml = '';
+  if (semua) {
+    const st = penilaianRingkasanLintasSemester(rows);
+    statsHtml = `<div class="mini-stats" style="margin-bottom:12px">
+      <div class="mini-stat"><div class="mini-stat-icon">${icon('clipboard', 17)}</div><div><div class="k">Total Nilai Tercatat</div><div class="v">${st.jumlah} <small>nilai</small></div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon blue">${icon('users', 17)}</div><div><div class="k">Santri Bernilai</div><div class="v">${st.santri} <small>santri</small></div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon purple">${icon('calendar', 17)}</div><div><div class="k">Semester Tercakup</div><div class="v">${st.semester} <small>semester</small></div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon amber">${icon('award', 17)}</div><div><div class="k">Rata-rata Tertimbang</div><div class="v">${st.rataTertimbang === null ? '—' : fmtAngka(st.rataTertimbang)} <small>${st.bernilai} nilai</small></div></div></div>
+    </div>`;
+  }
+  return `${statsHtml}<div class="table-wrap table-scroll"><table class="table compact" style="min-width:${semua ? 760 : 620}px">
+    <thead><tr><th class="col-no">No</th><th>Santri</th>${semua ? '<th>Semester / Periode</th>' : ''}<th>Nilai Akhir</th><th>Predikat</th><th>Kelulusan</th><th style="text-align:right">Aksi</th></tr></thead>
+    <tbody>${rows.map((r, i) => {
+      const bisaEdit = r.periode === PERIODE;
+      return `<tr>
       <td class="col-no">${i + 1}</td>
       <td><div class="person">${avatarHTML(r.s.nama, 'sm')}<div class="person-text"><div class="person-name">${esc(r.s.nama)}</div><div class="person-sub">NIS ${esc(r.s.nis)} · ${esc(r.s.kelas)}</div></div></div></td>
+      ${semua ? `<td>${esc(r.periode)}${r.periode === PERIODE ? ' <span class="badge green" style="font-size:8px;padding:0 5px">Aktif</span>' : ''}</td>` : ''}
       <td><b style="font-size:13px">${fmtAngka(r.nilaiAkhir)}</b></td>
       <td>${predikatBadge(r.nilaiAkhir)}</td>
       <td>${lulusBadge(r.nilaiAkhir)}</td>
       <td><div class="row-actions">
-        <button type="button" class="btn icon soft" title="Edit nilai" aria-label="Edit nilai ${esc(r.s.nama)}" onclick="editPenilaian('${r.s.id}')">${icon('edit', 15)}</button>
+        <button type="button" class="btn icon soft" title="${bisaEdit ? 'Edit nilai' : 'Nilai semester lama hanya dapat dilihat/dihapus; edit dilakukan pada semester aktif'}" aria-label="Edit nilai ${esc(r.s.nama)}" onclick="editPenilaian('${r.s.id}')" ${bisaEdit ? '' : 'disabled'}>${icon('edit', 15)}</button>
         <button type="button" class="btn icon danger" title="Hapus nilai" aria-label="Hapus nilai ${esc(r.s.nama)}" onclick="hapusPenilaian('${r.p.id}')">${icon('trash', 15)}</button>
       </div></td>
-    </tr>`).join('')}</tbody>
+    </tr>`;
+    }).join('')}</tbody>
   </table></div>`;
 }
 function refreshPenilaianRekap() {
   const wrap = document.getElementById('penilaianRekapWrap');
   if (wrap) wrap.innerHTML = penilaianRekapHTML();
   const c = document.getElementById('penilaianRekapCount');
-  if (c) c.textContent = `${filteredPenilaian().length} dari ${state.penilaian.filter(p => p.periode === PERIODE).length} nilai`;
+  const per = penilaianPeriodeAktif();
+  const total = per === 'all' ? state.penilaian.length : state.penilaian.filter(p => p.periode === per).length;
+  if (c) c.textContent = `${filteredPenilaian().length} dari ${total} nilai`;
 }
 function onPenilaianSearch(value) { ui.penilaianSearch = value; refreshPenilaianRekap(); }
 function resetPenilaianSearch() { ui.penilaianSearch = ''; renderApp(); }
@@ -9323,7 +9373,10 @@ PAGES.penilaian = {
     const komp = activeKomponen();
     const total = totalBobot();
     const nilaiAwal = existing ? hitungNilaiAkhir(existing.nilai) : null;
-    const rekapCount = state.penilaian.filter(p => p.periode === PERIODE).length;
+    const perAktif = penilaianPeriodeAktif();
+    const perList = penilaianPeriodeList();
+    const rekapCount = perAktif === 'all' ? state.penilaian.length : state.penilaian.filter(p => p.periode === perAktif).length;
+    const perOpts = `<option value="all"${perAktif === 'all' ? ' selected' : ''}>Semua Semester</option>` + perList.slice().reverse().map(p => `<option value="${esc(p)}"${perAktif === p ? ' selected' : ''}>${esc(p)}${p === PERIODE ? ' (Aktif)' : ''}</option>`).join('');
     const canManage = rolePerm('manage_weights');
     const kkm = getKkm();
     const inputHTML = s ? `
@@ -9370,9 +9423,12 @@ PAGES.penilaian = {
         <div class="card">
           <div class="history-head">
             <div class="card-head" style="padding:0 0 11px">
-              <div><h3 class="card-title">${icon('award', 17)} Rekap Nilai Semester <span class="history-count" id="penilaianRekapCount">${filteredPenilaian().length} dari ${rekapCount} nilai</span></h3><p class="card-sub">Periode ${esc(ACADEMIC_YEAR)}. Nilai akhir dihitung dari ${komp.length} komponen aktif.</p></div>
+              <div><h3 class="card-title">${icon('award', 17)} Rekap Nilai Semester <span class="history-count" id="penilaianRekapCount">${filteredPenilaian().length} dari ${rekapCount} nilai</span></h3><p class="card-sub">Periode <b>${esc(penilaianPeriodeLabel(perAktif))}</b>${perAktif === 'all' ? ' (lintas semester)' : ' · ' + esc(ACADEMIC_YEAR)}. Nilai akhir dihitung dari ${komp.length} komponen aktif.</p></div>
             </div>
-            <div class="search-box" style="max-width:none;margin-bottom:11px">${icon('search', 15)}<input class="input" id="penilaianSearch" type="search" placeholder="Cari nama santri, NIS, atau kelas..." value="${esc(ui.penilaianSearch)}" oninput="onPenilaianSearch(this.value)" aria-label="Cari rekap nilai"></div>
+            <div class="toolbar" style="gap:8px;margin-bottom:11px;flex-wrap:wrap">
+              <div style="min-width:200px"><label class="label" for="penilaianPeriode">Semester / Periode</label><select class="select" id="penilaianPeriode" onchange="penilaianSetPeriode(this.value)">${perOpts}</select></div>
+              <div class="search-box" style="flex:1;min-width:180px;margin:0">${icon('search', 15)}<input class="input" id="penilaianSearch" type="search" placeholder="Cari nama santri, NIS, kelas, atau semester..." value="${esc(ui.penilaianSearch)}" oninput="onPenilaianSearch(this.value)" aria-label="Cari rekap nilai"></div>
+            </div>
           </div>
           <div class="history-body">
             <div id="penilaianRekapWrap">${penilaianRekapHTML()}</div>
@@ -12748,7 +12804,7 @@ function raporPeriodeDefault() {
 function raporPeriodeCfg() {
   if (!ui.raporPeriode || typeof ui.raporPeriode !== 'object') ui.raporPeriode = raporPeriodeDefault();
   const c = ui.raporPeriode;
-  if (!['bulanan','khusus','semester','tahunan'].includes(c.jenis)) c.jenis = 'semester';
+  if (!['bulanan','khusus','semester','tahunan','semua'].includes(c.jenis)) c.jenis = 'semester';
   if (!c.semester) c.semester = 'Genap';
   if (!c.tahunAjaran) c.tahunAjaran = raporPeriodeDefault().tahunAjaran;
   if (!c.bulan) c.bulan = new Date().getMonth() + 1;
@@ -12760,6 +12816,9 @@ function raporPeriodeCfg() {
 }
 function raporHitungPeriode(cfg) {
   const c = cfg || raporPeriodeCfg();
+  if (c.jenis === 'semua') {
+    return { kode: 'semua', label: 'Semua Semester', jenis: 'semua', mulai: '', selesai: '', tahunAjaran: 'Semua Tahun Ajaran' };
+  }
   if (c.jenis === 'bulanan') {
     const y = Number(c.tahun) || new Date().getFullYear();
     const m = Math.min(12, Math.max(1, Number(c.bulan) || 1));
@@ -12803,6 +12862,206 @@ function raporPeriodeBadgeLabel(p) {
   return r.label;
 }
 
+/* ---------- Dukungan "Semua Semester" (lintas semester) ---------- */
+function findPenilaianTerbaru(santriId) {
+  const list = (state.penilaian || []).filter(p => p && p.santriId === santriId);
+  if (!list.length) return null;
+  return list.slice().sort((a, b) => String(b.periode || '').localeCompare(String(a.periode || '')) || (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))[0];
+}
+/* Ubah label periode penilaian (mis. "2025/2026 - Genap") menjadi rentang tanggal semester. */
+function raporPeriodePenilaianRange(periodeStr) {
+  const m = /^(\d{4})\/(\d{4})\s*-\s*(Ganjil|Genap)/i.exec(String(periodeStr || '').trim());
+  if (!m) return null;
+  if (/^ganjil$/i.test(m[3])) return { mulai: `${m[1]}-07-01`, selesai: `${m[1]}-12-31` };
+  return { mulai: `${m[2]}-01-01`, selesai: `${m[2]}-06-30` };
+}
+/* Ringkasan lintas semester per santri: satu baris per periode penilaian + total kumulatif. */
+function buildLintasSemester(santriId, s) {
+  const santri = s || getSantri(santriId);
+  const pens = (state.penilaian || []).filter(p => p && p.santriId === santriId)
+    .slice().sort((a, b) => String(a.periode || '').localeCompare(String(b.periode || '')));
+  const rows = pens.map(p => {
+    const r = raporPeriodePenilaianRange(p.periode);
+    const mulai = r ? r.mulai : '';
+    const selesai = r ? r.selesai : '';
+    const nilai = hitungNilaiAkhir(p.nilai);
+    const pkt = predikat(nilai);
+    const hadir = kehadiranSantri(santriId, mulai, selesai);
+    const bobotTerisi = activeKomponen().reduce((a, k) => {
+      const v = p.nilai ? p.nilai[k.id] : null;
+      const has = v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
+      return has ? a + (Number(k.bobot) || 0) : a;
+    }, 0);
+    const inRange = (tgl) => inTanggalRange(tgl, mulai, selesai);
+    return {
+      id: p.id,
+      periode: p.periode || '—',
+      rentang: r ? `${formatDate(mulai)} – ${formatDate(selesai)}` : 'Seluruh data tercatat',
+      nilaiAkhir: nilai,
+      predikat: pkt.label,
+      predikatKelas: pkt.kelas,
+      lulus: pkt.lulus,
+      bobotTerisi,
+      setoranLulus: (state.setoran || []).filter(x => x.santriId === santriId && x.status === 'Lulus' && inRange(x.tanggal)).length,
+      setoranTotal: (state.setoran || []).filter(x => x.santriId === santriId && inRange(x.tanggal)).length,
+      tasmi: (state.tasmi || []).filter(x => x.santriId === santriId && inRange(x.tanggal)).length,
+      murojaah: (state.murojaah || []).filter(x => x.santriId === santriId && inRange(x.tanggal)).length,
+      kehadiran: hadir.total ? hadir.persen : null,
+      hadirTotal: hadir.total,
+      juzLulus: lulusJuz(santriId, mulai, selesai).length
+    };
+  });
+  /* Rata-rata tertimbang: bobot = jumlah bobot komponen yang terisi pada tiap semester. */
+  let sumV = 0, sumW = 0;
+  rows.forEach(r => {
+    if (r.nilaiAkhir !== null && r.nilaiAkhir !== undefined && r.bobotTerisi > 0) { sumV += Number(r.nilaiAkhir) * r.bobotTerisi; sumW += r.bobotTerisi; }
+  });
+  const rataTertimbang = sumW > 0 ? Math.round((sumV / sumW) * 10) / 10 : null;
+  const hadirAll = kehadiranSantri(santriId, '', '');
+  const setoranAll = (state.setoran || []).filter(x => x.santriId === santriId);
+  const total = {
+    jumlahSemester: rows.length,
+    nilaiTertimbang: rataTertimbang,
+    predikat: predikat(rataTertimbang),
+    setoranLulus: setoranAll.filter(x => x.status === 'Lulus').length,
+    setoranTotal: setoranAll.length,
+    tasmi: (state.tasmi || []).filter(x => x.santriId === santriId).length,
+    murojaah: (state.murojaah || []).filter(x => x.santriId === santriId).length,
+    kehadiran: hadirAll,
+    totalJuz: lulusJuz(santriId, '', '').length
+  };
+  return { rows, total, santriNama: santri ? santri.nama : '' };
+}
+
+function buildRaporLintasSemesterHTML(data, meta) {
+  const m = meta || {};
+  const ls = data.lintasSemester || { rows: [], total: {} };
+  const tot = ls.total || {};
+  const hadir = tot.kehadiran || { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, total: 0, persen: 0 };
+  const terkunci = !!m.terkunci;
+  const nomor = m.nomor || '';
+  const tanggalTerbit = m.tanggalTerbit || '';
+  const target = Number(data.targetJuz) || 0;
+  const totalJuz = Number(data.totalJuz) || 0;
+  const persen = target > 0 ? Math.min(100, Math.round(totalJuz / target * 100)) : 0;
+  const til = data.tilawah || null;
+  const tilLevel = til ? til.level : 'Belum ada catatan';
+  const tilRata = til && til.rataNilai !== null && til.rataNilai !== undefined ? fmtAngka(til.rataNilai) : '—';
+  const rowsHtml = ls.rows.length ? ls.rows.map((r, i) => `<tr>
+      <td class="c">${i + 1}</td>
+      <td><b>${esc(r.periode)}</b><br><span style="font-size:7pt;color:#61756c">${esc(r.rentang)}</span></td>
+      <td class="c"><b>${r.nilaiAkhir !== null && r.nilaiAkhir !== undefined ? fmtAngka(r.nilaiAkhir) : '—'}</b></td>
+      <td class="c">${esc(r.predikat)}</td>
+      <td class="c">${r.setoranLulus} <span style="font-size:7pt">/ ${r.setoranTotal}</span></td>
+      <td class="c">${r.tasmi}</td>
+      <td class="c">${r.kehadiran !== null ? fmtAngka(r.kehadiran) + '%' : '—'}</td>
+      <td class="c">${r.juzLulus}</td>
+    </tr>`).join('') : `<tr><td colspan="8" class="c">Belum ada data penilaian per semester untuk santri ini.</td></tr>`;
+  const predTotal = tot.predikat || predikat(null);
+  const kompRows = (data.komponen || []).map((k, i) => {
+    const has = k.nilai !== null && k.nilai !== undefined && k.nilai !== '' && !Number.isNaN(Number(k.nilai));
+    return `<tr><td class="c">${i + 1}</td><td>${esc(k.nama)}</td><td class="c">${fmtAngka(k.bobot)}%</td><td class="c">${has ? fmtAngka(k.nilai) : '—'}</td><td class="c">${has ? esc(predikat(k.nilai).label) : '—'}</td></tr>`;
+  }).join('');
+  const kontak = [data.lembaga.telepon, data.lembaga.email].filter(Boolean).join(' · ');
+  return `<article class="rapor-doc" aria-label="Rapor Lintas Semester ${esc(data.nama)}">
+    ${terkunci ? `<div class="rp-lock-note"><span class="rp-lock-pill">${icon('lock', 11)} Snapshot Terkunci${nomor ? ` · ${esc(nomor)}` : ''}</span></div>` : ''}
+    <div class="rp-kop">
+      <div class="rp-logo"><img src="${LOGO_DATA_URI}" alt="Logo Askar Kauny"></div>
+      <div class="rp-kop-text">
+        <div class="rp-inst">${esc(data.lembaga.nama)}</div>
+        <div class="rp-addr">${esc(data.lembaga.alamat)}${kontak ? ` · ${esc(kontak)}` : ''}</div>
+        <div class="rp-title">Rapor Ringkasan Lintas Semester</div>
+        <div class="rp-year">Semua Semester · Semua Tahun Ajaran · <b>Tahfidz Metode Kauny</b></div>
+      </div>
+    </div>
+
+    <div class="rp-ident">
+      <div>
+        <div class="rp-id-row"><span class="k">Nama Santri</span><span>:</span><span class="v">${esc(data.nama)}</span></div>
+        <div class="rp-id-row"><span class="k">NIS</span><span>:</span><span class="v">${esc(data.nis)}</span></div>
+        <div class="rp-id-row"><span class="k">Kelas / Halaqah</span><span>:</span><span class="v">${esc(data.kelas)} / ${esc(data.halaqah)}</span></div>
+        <div class="rp-id-row"><span class="k">Wali Santri</span><span>:</span><span class="v">${esc(data.wali)} (${esc(data.waliHubungan || 'Wali')})</span></div>
+        <div class="rp-id-row"><span class="k">Pembimbing Tahfidz</span><span>:</span><span class="v">${esc(data.pembimbing)}</span></div>
+      </div>
+      <div>
+        <div class="rp-id-row"><span class="k">Jumlah Semester</span><span>:</span><span class="v">${ls.rows.length} semester</span></div>
+        <div class="rp-id-row"><span class="k">Rata-rata Tertimbang</span><span>:</span><span class="v">${tot.nilaiTertimbang !== null && tot.nilaiTertimbang !== undefined ? fmtAngka(tot.nilaiTertimbang) + ' · ' + esc(predTotal.label) : 'Belum Dinilai'}</span></div>
+        <div class="rp-id-row"><span class="k">Target Program</span><span>:</span><span class="v">${target} Juz</span></div>
+        <div class="rp-id-row"><span class="k">Capaian Hafalan</span><span>:</span><span class="v">${totalJuz} Juz (${persen}% target)</span></div>
+        <div class="rp-id-row"><span class="k">Kehadiran Kumulatif</span><span>:</span><span class="v">${hadir.total ? hadir.persen + '% (' + hadir.total + ' pertemuan)' : 'Belum ada data'}</span></div>
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <h4 class="rp-section-title">A. Ringkasan Per Semester</h4>
+      <table class="rp-table">
+        <thead><tr><th style="width:26px" class="c">No</th><th>Semester / Periode</th><th class="c" style="width:62px">Nilai Akhir</th><th class="c" style="width:78px">Predikat</th><th class="c" style="width:64px">Setoran Lulus</th><th class="c" style="width:48px">Tasmi</th><th class="c" style="width:60px">Kehadiran</th><th class="c" style="width:50px">Juz Lulus</th></tr></thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="total-row">
+            <td colspan="2">TOTAL / RATA-RATA TERTIMBANG</td>
+            <td class="c">${tot.nilaiTertimbang !== null && tot.nilaiTertimbang !== undefined ? fmtAngka(tot.nilaiTertimbang) : '—'}</td>
+            <td class="c pred">${esc(predTotal.label)}</td>
+            <td class="c">${tot.setoranLulus || 0} <span style="font-size:7pt">/ ${tot.setoranTotal || 0}</span></td>
+            <td class="c">${tot.tasmi || 0}</td>
+            <td class="c">${hadir.total ? hadir.persen + '%' : '—'}</td>
+            <td class="c">${tot.totalJuz || 0}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="rp-note">Rata-rata tertimbang dihitung dari seluruh semester dengan bobot jumlah bobot komponen penilaian yang terisi pada tiap semester (bukan rata-rata dari semester kosong). Setoran, tasmi, kehadiran, dan juz lulus pada baris TOTAL merupakan akumulasi seluruh data yang tercatat.</p>
+    </div>
+
+    <div class="rp-section">
+      <h4 class="rp-section-title">B. Rincian Kumulatif Lintas Semester</h4>
+      <div class="rp-kehadiran" style="margin-top:0">
+        <span class="item"><b>${tot.setoranLulus || 0}</b><span>Setoran Lulus (dari ${tot.setoranTotal || 0} setoran)</span></span>
+        <span class="item"><b>${tot.murojaah || 0}</b><span>Murojaah</span></span>
+        <span class="item"><b>${tot.tasmi || 0}</b><span>Tasmi</span></span>
+        <span class="item"><b>${hadir.hadir || 0}/${hadir.total || 0}</b><span>Hadir (${hadir.persen || 0}%)</span></span>
+        <span class="item"><b>${hadir.terlambat || 0}</b><span>Terlambat</span></span>
+        <span class="item"><b>${hadir.izin || 0}</b><span>Izin</span></span>
+        <span class="item"><b>${hadir.sakit || 0}</b><span>Sakit</span></span>
+        <span class="item"><b>${hadir.alpa || 0}</b><span>Alpa</span></span>
+      </div>
+      <div class="rp-capaian tilawah" style="margin-top:8px">
+        <div class="rp-cap-box"><div class="k">Tilawah / Level</div><div class="v" style="font-size:11pt">${esc(tilLevel)}</div></div>
+        <div class="rp-cap-box" style="grid-column:span 2"><div class="k">Capaian Terakhir</div><div class="v" style="font-size:10pt">${esc(til ? til.last : 'Belum ada catatan tilawah')}</div>${til && til.lastTanggal ? `<div class="k" style="margin-top:2px">${esc(formatDate(til.lastTanggal))}</div>` : ''}</div>
+        <div class="rp-cap-box"><div class="k">Total Halaman</div><div class="v">${til ? (Number(til.totalHalaman) || 0) : 0} <small>hal.</small></div></div>
+      </div>
+      <p class="rp-note">Rata-rata nilai tilawah: <b>${tilRata}</b>${til && til.jumlah ? ` · ${til.jumlah} catatan tilawah` : ''}.</p>
+    </div>
+
+    <div class="rp-section">
+      <h4 class="rp-section-title">C. Nilai Komponen Semester Terbaru (${esc(data.periodeLabel && data.periodeLabel !== 'Semua Semester' ? data.periodeLabel : 'data terbaru')})</h4>
+      <table class="rp-table">
+        <thead><tr><th style="width:28px" class="c">No</th><th>Komponen Penilaian</th><th style="width:58px" class="c">Bobot</th><th style="width:60px" class="c">Nilai</th><th style="width:90px" class="c">Predikat</th></tr></thead>
+        <tbody>
+          ${kompRows || '<tr><td colspan="5" class="c">Belum ada komponen penilaian.</td></tr>'}
+          <tr class="total-row">
+            <td colspan="2">NILAI AKHIR TERBOBOT (DATA TERBARU)</td>
+            <td class="c">${fmtAngka((data.komponen || []).reduce((a, k) => a + (Number(k.bobot) || 0), 0))}%</td>
+            <td class="c">${data.nilaiAkhir !== null && data.nilaiAkhir !== undefined ? fmtAngka(data.nilaiAkhir) : '—'}</td>
+            <td class="c pred">${esc(data.predikat || 'Belum Dinilai')}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="rp-note">Catatan: ${esc(data.catatan || '—')}</p>
+    </div>
+
+    <div class="rp-sign">
+      <div><div class="role">Wali Santri</div><div class="rp-sign-space"></div><div class="name">${esc(data.wali || '—')}</div></div>
+      <div><div class="role">Pembimbing Tahfidz</div><div class="rp-sign-space"></div><div class="name">${esc(data.pembimbing || '—')}</div></div>
+      <div><div class="role">Kepala ${esc(data.lembaga.nama || 'Lembaga')}</div><div class="rp-sign-space"></div><div class="name">${esc(data.lembaga.kepala || '—')}</div></div>
+    </div>
+
+    <div class="rp-foot">
+      <span>${APP_NAME} · ${esc(data.lembaga.nama)} · Semua Semester (lintas semester)</span>
+      <span>${terkunci ? `Snapshot terkunci ${esc(nomor)} · diterbitkan ${esc(formatDateTime(tanggalTerbit))}` : 'Draf langsung · belum diterbitkan'}</span>
+    </div>
+  </article>`;
+}
+
 function buildLiveRapor(santriId, periode) {
   const s = getSantri(santriId);
   if (!s) return null;
@@ -12812,7 +13071,7 @@ function buildLiveRapor(santriId, periode) {
   const per = periode ? raporHitungPeriode(periode) : null;
   const pStart = per ? per.mulai : '';
   const pEnd = per ? per.selesai : '';
-  const pen = findPenilaian(santriId);
+  const pen = (per && per.jenis === 'semua') ? findPenilaianTerbaru(santriId) : findPenilaian(santriId);
   const lulus = lulusJuz(santriId, pStart, pEnd);
   const komponen = activeKomponen().map(b => {
     const raw = pen && pen.nilai ? pen.nilai[b.id] : null;
@@ -12863,11 +13122,13 @@ function buildLiveRapor(santriId, periode) {
     periodeJenis: per ? per.jenis : 'semester',
     periodeMulai: pStart,
     periodeSelesai: pEnd,
+    lintasSemester: (per && per.jenis === 'semua') ? buildLintasSemester(santriId, s) : null,
     perkembangan: (typeof buildPerkembanganRapor === 'function') ? buildPerkembanganRapor(santriId, pStart, pEnd) : null
   };
 }
 
 function buildRaporHTML(data, meta) {
+  if (data && data.lintasSemester) return buildRaporLintasSemesterHTML(data, meta);
   const m = meta || {};
   const terkunci = !!m.terkunci;
   const nomor = m.nomor || '';
@@ -13169,6 +13430,7 @@ function raporCekPenilaian(santriId) {
 /* Tombol lama: terbitkan & kunci langsung dengan status Diterbitkan. */
 function terbitkanRapor() {
   if (!requireOps()) return;
+  if (raporPeriodeAktif().jenis === 'semua') { toast('Mode Semua Semester adalah ringkasan lintas semester. Pilih semester tertentu untuk menerbitkan snapshot rapor.', 'warn'); return; }
   let selectedId = getRaporSantriId();
   if (ui.raporSnapshotId) {
     const cur = state.raporSnapshots.find(x => x.id === ui.raporSnapshotId);
@@ -13197,6 +13459,7 @@ function terbitkanRapor() {
 /* Simpan Draft */
 function simpanDraftRapor() {
   if (!requireStaff()) return;
+  if (raporPeriodeAktif().jenis === 'semua') { toast('Mode Semua Semester adalah ringkasan lintas semester. Pilih semester tertentu untuk menyimpan draft snapshot.', 'warn'); return; }
   let selectedId = getRaporSantriId();
   if (ui.raporSnapshotId) {
     const cur = state.raporSnapshots.find(x => x.id === ui.raporSnapshotId);
@@ -13418,6 +13681,7 @@ function raporCetakMassal() {
 }
 function raporTerbitkanMassal() {
   if (!requireOps()) return;
+  if (raporPeriodeAktif().jenis === 'semua') { toast('Mode Semua Semester adalah ringkasan lintas semester. Pilih semester tertentu untuk menerbitkan snapshot massal.', 'warn'); return; }
   const list = raporMassalSelectedList();
   if (!list.length) { toast('Centang minimal satu santri untuk diterbitkan.', 'warn'); return; }
   const per = raporPeriodeAktif();
@@ -13572,7 +13836,7 @@ PAGES.rapor = {
     allSnaps.forEach(x => { if (x.tahunAjaran) taSet.add(String(x.tahunAjaran)); });
     if (perCfg.tahunAjaran) taSet.add(String(perCfg.tahunAjaran));
     const taOpts = Array.from(taSet).sort().map(ta => `<option value="${esc(ta)}"${arsipCfg.ta === ta ? ' selected' : ''}>${ta === 'all' ? 'Semua Tahun Ajaran' : esc(ta)}</option>`).join('');
-    const jenisOpts = [['all','Semua Jenis'],['bulanan','Bulanan'],['khusus','Khusus'],['semester','Semester'],['tahunan','Tahunan']].map(j => `<option value="${j[0]}"${arsipCfg.jenis === j[0] ? ' selected' : ''}>${j[1]}</option>`).join('');
+    const jenisOpts = [['all','Semua Jenis'],['bulanan','Bulanan'],['khusus','Khusus'],['semester','Semester'],['tahunan','Tahunan'],['semua','Semua Semester']].map(j => `<option value="${j[0]}"${arsipCfg.jenis === j[0] ? ' selected' : ''}>${j[1]}</option>`).join('');
     const statusOpts = ['all','Draft','Menunggu Verifikasi','Disetujui','Diterbitkan'].map(st => `<option value="${st}"${arsipCfg.status === st ? ' selected' : ''}>${st === 'all' ? 'Semua Status' : st}</option>`).join('');
     const kelasSet = new Set();
     allSnaps.forEach(x => { const k = x.kelas || (x.data && x.data.kelas) || ''; if (k) kelasSet.add(k); });
@@ -13618,14 +13882,16 @@ PAGES.rapor = {
       previewNotice = `<div class="form-note warn" style="margin-bottom:12px">${icon('alert', 15)}<div><b>Penilaian belum lengkap.</b> Rapor dapat dipratinjau, tetapi belum dapat diterbitkan sampai seluruh komponen penilaian diisi. <button type="button" class="link-btn" onclick="editPenilaian('${s.id}')">Isi penilaian sekarang ${icon('arrowRight', 13)}</button></div></div>`;
     }
 
-    const catatanEditor = (!snap && s && canCatatan) ? `<div class="catatan-editor">
+    const catatanEditor = (!snap && s && canCatatan && per.jenis !== 'semua') ? `<div class="catatan-editor">
       <div class="field"><label class="label" for="raporCatatan">Catatan Pembimbing untuk Rapor</label><textarea class="textarea" id="raporCatatan" rows="2" maxlength="600" placeholder="Tuliskan catatan perkembangan ananda...">${esc(pen ? (pen.catatan || '') : '')}</textarea><div class="field-hint">Kosongkan untuk memakai catatan otomatis. Catatan ikut tersimpan saat snapshot dibuat.</div></div>
       <button type="button" class="btn soft" onclick="simpanCatatanRapor()" ${pen ? '' : 'disabled'}>${icon('save', 15)} Simpan Catatan</button>
     </div>` : '';
 
     /* Panel pengaturan periode */
     const periodePanel = `<section class="card section-gap">
-      <div class="card-head"><div><h3 class="card-title">${icon('calendar', 17)} Pengaturan Periode Raport</h3><p class="card-sub">Periode aktif: <b>${esc(per.label)}</b> (${esc(formatDate(per.mulai))} – ${esc(formatDate(per.selesai))}) · TA ${esc(per.tahunAjaran)}.</p></div><span class="badge outline">${esc(per.jenis.toUpperCase())}</span></div>
+      <div class="card-head"><div><h3 class="card-title">${icon('calendar', 17)} Pengaturan Periode Raport</h3><p class="card-sub">${per.jenis === 'semua'
+        ? `Periode aktif: <b>${esc(per.label)}</b> · seluruh data dan rekap lintas semester.`
+        : `Periode aktif: <b>${esc(per.label)}</b> (${esc(formatDate(per.mulai))} – ${esc(formatDate(per.selesai))}) · TA ${esc(per.tahunAjaran)}.`}</p></div><span class="badge outline">${esc(per.jenis.toUpperCase())}</span></div>
       <div class="card-body">
         <div class="form-grid">
           <div><label class="label" for="raporJenisPeriode">Jenis Periode</label><select class="select" id="raporJenisPeriode" onchange="raporSetPeriode({jenis:this.value})">
@@ -13633,6 +13899,7 @@ PAGES.rapor = {
             <option value="khusus"${perCfg.jenis === 'khusus' ? ' selected' : ''}>Periode Khusus</option>
             <option value="semester"${perCfg.jenis === 'semester' ? ' selected' : ''}>Semester</option>
             <option value="tahunan"${perCfg.jenis === 'tahunan' ? ' selected' : ''}>Tahunan</option>
+            <option value="semua"${perCfg.jenis === 'semua' ? ' selected' : ''}>Semua Semester</option>
           </select></div>
           ${perCfg.jenis === 'bulanan' ? `
             <div><label class="label" for="raporBulan">Bulan</label><select class="select" id="raporBulan" onchange="raporSetPeriode({bulan:Number(this.value)})">${RAPOR_BULAN_NAMA.map((b, i) => `<option value="${i + 1}"${Number(perCfg.bulan) === i + 1 ? ' selected' : ''}>${b}</option>`).join('')}</select></div>
@@ -13649,7 +13916,9 @@ PAGES.rapor = {
               <option value="Genap"${perCfg.semester === 'Genap' ? ' selected' : ''}>Genap (1 Jan – 30 Jun)</option>
             </select></div>` : ''}
         </div>
-        <div class="field-hint" style="margin-top:8px">Rentang: <b>${esc(formatDate(per.mulai))} – ${esc(formatDate(per.selesai))}</b></div>
+        <div class="field-hint" style="margin-top:8px">${per.jenis === 'semua'
+          ? `Mode <b>Semua Semester</b>: data, rekap, dan rapor diolah lintas semester yang tercatat. Nilai komponen memakai data penilaian terbaru; ringkasan per semester ditampilkan pada rapor dan dapat dicetak.`
+          : `Rentang: <b>${esc(formatDate(per.mulai))} – ${esc(formatDate(per.selesai))}</b>`}</div>
       </div>
     </section>`;
 
@@ -13692,7 +13961,7 @@ PAGES.rapor = {
           <span class="result-count">${selectedCount} dari ${massalList.length} santri dipilih</span>
           <span class="spacer"></span>
           <button type="button" class="btn outline" onclick="raporCetakMassal()" ${selectedCount ? '' : 'disabled'}>${icon('print', 15)} Cetak Raport Terpilih</button>
-          ${canPublish ? `<button type="button" class="btn primary" onclick="raporTerbitkanMassal()" ${selectedCount ? '' : 'disabled'}>${icon('lock', 15)} Terbitkan Massal</button>` : ''}
+          ${canPublish ? `<button type="button" class="btn primary" onclick="raporTerbitkanMassal()" ${selectedCount && per.jenis !== 'semua' ? '' : 'disabled'} title="${per.jenis === 'semua' ? 'Pilih semester tertentu untuk menerbitkan snapshot massal' : 'Terbitkan snapshot massal'}">${icon('lock', 15)} Terbitkan Massal</button>` : ''}
           <button type="button" class="btn soft" id="btnRaporZip" onclick="raporUnduhZipPdf()" ${selectedCount ? '' : 'disabled'}>${icon('download', 15)} Unduh ZIP PDF</button>
         </div>
         <div id="raporZipProgress" hidden style="margin-bottom:10px"></div>
@@ -13713,8 +13982,8 @@ PAGES.rapor = {
           </div>
           <div class="page-actions" style="flex-wrap:wrap">
             <button type="button" class="btn outline" onclick="cetakRapor()" ${data ? '' : 'disabled'}>${icon('print', 16)} Cetak / PDF</button>
-            ${canCatatan ? `<button type="button" class="btn soft" onclick="simpanDraftRapor()" ${selectedId ? '' : 'disabled'}>${icon('save', 15)} Simpan Draft</button>` : ''}
-            ${canPublish ? `<button type="button" class="btn primary" onclick="terbitkanRapor()" ${selectedId ? '' : 'disabled'}>${icon('lock', 16)} Terbitkan &amp; Kunci Snapshot</button>` : `<span class="portal-readonly">${icon('lock', 12)} Terbitkan snapshot hanya oleh Pusat/Admin</span>`}
+            ${canCatatan ? `<button type="button" class="btn soft" onclick="simpanDraftRapor()" ${selectedId && per.jenis !== 'semua' ? '' : 'disabled'} title="${per.jenis === 'semua' ? 'Pilih semester tertentu untuk menyimpan draft snapshot' : 'Simpan draft snapshot'}">${icon('save', 15)} Simpan Draft</button>` : ''}
+            ${canPublish ? `<button type="button" class="btn primary" onclick="terbitkanRapor()" ${selectedId && per.jenis !== 'semua' ? '' : 'disabled'} title="${per.jenis === 'semua' ? 'Pilih semester tertentu untuk menerbitkan snapshot' : 'Terbitkan snapshot'}">${icon('lock', 16)} Terbitkan &amp; Kunci Snapshot</button>` : `<span class="portal-readonly">${icon('lock', 12)} Terbitkan snapshot hanya oleh Pusat/Admin</span>`}
           </div>
         </div>
       </div>
@@ -13722,7 +13991,7 @@ PAGES.rapor = {
       <div class="rapor-layout">
         <div class="card rapor-preview-card">
           <div class="card-head">
-            <div><h3 class="card-title">${icon('file', 17)} Pratinjau Rapor — ${esc(per.label)}</h3><p class="card-sub">${data ? `${esc(data.nama)} · ${esc(data.kelas)} · ${esc(data.tahunAjaran)} · ${esc(formatDate(per.mulai))} – ${esc(formatDate(per.selesai))}` : 'Pilih santri untuk menampilkan rapor.'}</p></div>
+            <div><h3 class="card-title">${icon('file', 17)} Pratinjau Rapor — ${esc(per.label)}</h3><p class="card-sub">${data ? `${esc(data.nama)} · ${esc(data.kelas)} · ${per.jenis === 'semua' ? 'Semua Semester (lintas semester)' : `${esc(data.tahunAjaran)} · ${esc(formatDate(per.mulai))} – ${esc(formatDate(per.selesai))}`}` : 'Pilih santri untuk menampilkan rapor.'}</p></div>
             <span class="badge ${snap ? 'dark' : 'outline'}">${snap ? `${icon('lock', 12)} Snapshot ${esc(statusSnap)}` : `${icon('unlock', 12)} Draf Langsung`}</span>
           </div>
           <div class="rapor-preview-body">
@@ -14812,6 +15081,7 @@ function switchBranch(branchId) {
   ui.abgStaff = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all' };
   ui.abgRekap = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all', expanded: {} };
   ui.penilaianSearch = '';
+  ui.penilaianPeriode = PERIODE;
   ui.targetSearch = '';
   ui.absenTanggal = todayISO();
   ui.absenHalaqahId = null;
@@ -22136,7 +22406,7 @@ function kljHonorTabHTML(canManage) {
   const f = kljHonorFilter();
   const all = kljList('honor');
   const periodeSet = new Set(all.map(h => h.periode).filter(Boolean));
-  periodeSet.add(f.periode);
+  if (f.periode) periodeSet.add(f.periode);
   const rows = all.filter(h => (!f.periode || h.periode === f.periode) && (f.status === 'all' || h.status === f.status))
     .sort((a, b) => String(a.namaPengajar).localeCompare(String(b.namaPengajar)));
   const sum = (arr, k) => arr.reduce((a, x) => a + (Number(x[k]) || 0), 0);
@@ -22155,7 +22425,7 @@ function kljHonorTabHTML(canManage) {
       </div></td>
     </tr>`).join('') : '';
   return `<div class="mini-stats">
-      <div class="mini-stat"><div class="mini-stat-icon blue">${icon('users', 17)}</div><div><div class="k">Total Honor Periode</div><div class="v">${kljRupiah(total)}</div></div></div>
+      <div class="mini-stat"><div class="mini-stat-icon blue">${icon('users', 17)}</div><div><div class="k">Total Honor ${f.periode ? 'Periode' : 'Semua Periode'}</div><div class="v">${kljRupiah(total)}</div></div></div>
       <div class="mini-stat"><div class="mini-stat-icon green">${icon('check', 17)}</div><div><div class="k">Sudah Dibayar</div><div class="v">${kljRupiah(dibayar)}</div></div></div>
       <div class="mini-stat"><div class="mini-stat-icon amber">${icon('clock', 17)}</div><div><div class="k">Belum Dibayar</div><div class="v">${kljRupiah(belum)}</div></div></div>
       <div class="mini-stat"><div class="mini-stat-icon purple">${icon('teacher', 17)}</div><div><div class="k">Jumlah Pengajar</div><div class="v">${rows.length}</div></div></div>
@@ -22172,7 +22442,7 @@ function kljHonorTabHTML(canManage) {
       </div>
       <div class="card-body">
         <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
-          <select class="select" style="max-width:160px" onchange="kljHonorSet({periode:this.value})">${Array.from(periodeSet).sort().reverse().map(p => `<option value="${esc(p)}"${f.periode === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+          <select class="select" style="max-width:170px" onchange="kljHonorSet({periode:this.value})"><option value=""${!f.periode ? ' selected' : ''}>Semua Periode</option>${Array.from(periodeSet).sort().reverse().map(p => `<option value="${esc(p)}"${f.periode === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
           <select class="select" style="max-width:150px" onchange="kljHonorSet({status:this.value})">${[['all','Semua Status'],['draft','Draft'],['disetujui','Disetujui'],['dibayar','Dibayar']].map(o => `<option value="${o[0]}"${f.status === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
         </div>
         ${body ? `<div class="table-wrap table-scroll"><table class="table compact" style="min-width:1100px">
@@ -27152,6 +27422,11 @@ function psSemesterList() {
   if (!set.size) set.add('Ganjil');
   return Array.from(set).sort();
 }
+function psSemesterLabel(sem) { return sem === '__all__' ? 'Semua Semester' : (sem || '—'); }
+function psSemesterOptions(selected) {
+  return `<option value="__all__"${selected === '__all__' ? ' selected' : ''}>Semua Semester</option>`
+    + psSemesterList().map(s => `<option value="${esc(s)}"${s === selected ? ' selected' : ''}>${esc(s)}</option>`).join('');
+}
 function psEnsureUi() {
   if (!ui.psTab || !['asrama', 'diniyah', 'mutabaah'].includes(ui.psTab)) ui.psTab = 'asrama';
   const kamarList = psList('asramaKamar');
@@ -27166,7 +27441,7 @@ function psEnsureUi() {
   if (!ui.psMutDari) ui.psMutDari = dateOffset(-6);
   if (!ui.psMutSampai) ui.psMutSampai = todayISO();
   const sems = psSemesterList();
-  if (!ui.psRaporSemester || !sems.includes(ui.psRaporSemester)) ui.psRaporSemester = sems[sems.length - 1];
+  if (ui.psRaporSemester !== '__all__' && (!ui.psRaporSemester || !sems.includes(ui.psRaporSemester))) ui.psRaporSemester = sems[sems.length - 1];
 }
 function psSetTab(tab) { ui.psTab = tab; renderApp(); try { window.scrollTo(0, 0); } catch (e) { /* abaikan */ } }
 function psSetDiniyahTab(tab) { ui.psDiniyahTab = tab; renderApp(); }
@@ -27852,16 +28127,16 @@ function psRaporTabHTML() {
     <div class="card-body">
       <div class="toolbar">
         <select class="select" style="min-width:220px" onchange="psSetRaporSantri(this.value)" aria-label="Pilih santri">${psSantriOpts(santri.id)}</select>
-        <select class="select" style="min-width:170px" onchange="psSetRaporSemester(this.value)" aria-label="Pilih semester">${sems.map(s => `<option value="${esc(s)}"${s === sem ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
+        <select class="select" style="min-width:190px" onchange="psSetRaporSemester(this.value)" aria-label="Pilih semester">${psSemesterOptions(sem)}</select>
       </div>
       <div class="info-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px">
         <div class="info-item"><div class="label" style="margin:0">Nama Santri</div><b>${esc(santri.nama)}</b></div>
         <div class="info-item"><div class="label" style="margin:0">NIS</div><b>${esc(santri.nis || '—')}</b></div>
         <div class="info-item"><div class="label" style="margin:0">Kelas / Halaqah</div><b>${esc(santri.kelas || '—')}${halaqah ? ` · ${esc(halaqah.nama)}` : ''}</b></div>
-        <div class="info-item"><div class="label" style="margin:0">Semester</div><b>${esc(sem || '—')}</b></div>
+        <div class="info-item"><div class="label" style="margin:0">Semester</div><b>${esc(psSemesterLabel(sem))}</b></div>
       </div>
       ${psRaporDiniyahTableHTML(santri.id, sem)}
-      <div class="form-note" style="margin-top:12px">${icon('info', 15)}<div>Nilai setoran dihitung dari seluruh setoran santri yang tercatat (setoran tidak terikat semester), sedangkan nilai ujian mengikuti semester yang dipilih.</div></div>
+      <div class="form-note" style="margin-top:12px">${icon('info', 15)}<div>Nilai setoran dihitung dari seluruh setoran santri yang tercatat (setoran tidak terikat semester), sedangkan nilai ujian mengikuti semester yang dipilih. Pilih <b>Semua Semester</b> untuk menggabungkan seluruh nilai ujian lintas semester.</div></div>
     </div>
   </div>`;
 }
@@ -27882,7 +28157,7 @@ function psBuildRaporDiniyahHTML(santriId, semester) {
       <td class="c"><b>${esc(fmtAngka(r.nilaiAkhir))}</b></td>
       <td class="c">${esc(r.pred ? r.pred.label : '—')}</td>
       <td class="c">${r.pred && r.pred.lulus === true ? 'Lulus' : r.pred && r.pred.lulus === false ? 'Belum Lulus' : '—'}</td>
-    </tr>`).join('') : `<tr><td colspan="7" class="c">Belum ada nilai diniyah pada semester ini.</td></tr>`;
+    </tr>`).join('') : `<tr><td colspan="7" class="c">Belum ada nilai diniyah pada ${semester === '__all__' ? 'semua semester' : 'semester ini'}.</td></tr>`;
   const kkm = getKkm();
   return `<article class="rapor-doc" aria-label="Rapor Diniyah ${esc(santri.nama)}">
     <div class="rp-kop">
@@ -27891,7 +28166,7 @@ function psBuildRaporDiniyahHTML(santriId, semester) {
         <div class="rp-inst">${esc(lembaga.nama || '—')}</div>
         <div class="rp-addr">${esc(lembaga.alamat || '—')}${branch ? ` · ${esc(branch.nama)} (${esc(branch.kode)})` : ''}</div>
         <div class="rp-title">Rapor Diniyah &amp; Kitab Kuning</div>
-        <div class="rp-year">${esc(semester || '—')} · ${esc(lembaga.tahunAjaran || ACADEMIC_YEAR)}</div>
+        <div class="rp-year">${esc(psSemesterLabel(semester))} · ${esc(lembaga.tahunAjaran || ACADEMIC_YEAR)}</div>
       </div>
     </div>
     <div class="rp-ident">
@@ -27902,7 +28177,7 @@ function psBuildRaporDiniyahHTML(santriId, semester) {
       </div>
       <div>
         <div class="rp-id-row"><span class="k">Halaqah</span><span>:</span><span class="v">${esc(halaqah ? halaqah.nama : '—')}</span></div>
-        <div class="rp-id-row"><span class="k">Semester</span><span>:</span><span class="v">${esc(semester || '—')}</span></div>
+        <div class="rp-id-row"><span class="k">Semester</span><span>:</span><span class="v">${esc(psSemesterLabel(semester))}</span></div>
         <div class="rp-id-row"><span class="k">KKM</span><span>:</span><span class="v">${kkm === null ? '—' : esc(fmtAngka(kkm))}</span></div>
       </div>
     </div>
@@ -28289,7 +28564,7 @@ PAGES.w_diniyah = {
     const s = getWaliChild();
     if (!s) return pageHead('Rapor Diniyah', 'Data diniyah anak Anda.', '') + `<div class="card">${emptyState('users', 'Belum ada data anak', 'Akun wali ini belum terhubung dengan data santri.', '', true)}</div>`;
     const sems = psSemesterList();
-    if (!ui.wDiniyahSemester || !sems.includes(ui.wDiniyahSemester)) ui.wDiniyahSemester = sems[sems.length - 1];
+    if (ui.wDiniyahSemester !== '__all__' && (!ui.wDiniyahSemester || !sems.includes(ui.wDiniyahSemester))) ui.wDiniyahSemester = sems[sems.length - 1];
     const sem = ui.wDiniyahSemester;
     const data = psRaporDiniyahData(s.id, sem);
     const setoran = psList('diniyahSetoran').filter(r => r.santriId === s.id).slice().sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))).slice(0, 10);
@@ -28302,15 +28577,15 @@ PAGES.w_diniyah = {
     </div>`;
     return pageHead('Rapor Diniyah', `Rapor diniyah &amp; kitab kuning <b>${esc(s.nama)}</b> per semester.`, `<span class="portal-readonly">${icon('lock', 12)} Baca-Saja</span>`) + stats + `
       <div class="card section-gap">
-        <div class="card-head"><div><h3 class="card-title">${icon('file', 16)} Rapor Diniyah — ${esc(sem || '—')}</h3><p class="card-sub">Nilai rata-rata setoran dan ujian tiap mapel beserta predikat.</p></div>
-          <div class="card-actions"><select class="select" style="width:auto;min-width:170px" onchange="psSetWaliSemester(this.value)" aria-label="Pilih semester">${sems.map(x => `<option value="${esc(x)}"${x === sem ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div>
+        <div class="card-head"><div><h3 class="card-title">${icon('file', 16)} Rapor Diniyah — ${esc(psSemesterLabel(sem))}</h3><p class="card-sub">Nilai rata-rata setoran dan ujian tiap mapel beserta predikat.${sem === '__all__' ? ' Mode Semua Semester menggabungkan seluruh nilai ujian lintas semester.' : ''}</p></div>
+          <div class="card-actions"><select class="select" style="width:auto;min-width:190px" onchange="psSetWaliSemester(this.value)" aria-label="Pilih semester">${psSemesterOptions(sem)}</select></div></div>
         <div class="card-body">${psRaporDiniyahTableHTML(s.id, sem)}</div>
       </div>
       <div class="card section-gap">
-        <div class="card-head"><div><h3 class="card-title">${icon('award', 16)} Nilai Ujian Semester Ini</h3></div></div>
+        <div class="card-head"><div><h3 class="card-title">${icon('award', 16)} Nilai Ujian ${sem === '__all__' ? 'Semua Semester' : 'Semester Ini'}</h3></div></div>
         <div class="card-body">${ujian.length ? `<div class="table-wrap"><table class="table compact" style="min-width:560px">
-          <thead><tr><th>Tanggal</th><th>Mapel / Kitab</th><th>Jenis</th><th class="center">Nilai</th><th>Predikat</th></tr></thead>
-          <tbody>${ujian.map(u => { const m = psMapelById(u.mapelId); return `<tr><td class="nowrap">${esc(formatDate(u.tanggal) || '—')}</td><td>${esc(m ? m.nama : '—')}</td><td>Ujian ${esc(u.jenis)}</td><td class="center"><b>${fmtAngka(u.nilai)}</b></td><td>${predikatBadge(u.nilai)}</td></tr>`; }).join('')}</tbody></table></div>` : emptyState('award', 'Belum ada ujian semester ini', 'Nilai ujian belum tersedia pada semester terpilih.', '', true)}</div>
+          <thead><tr><th>Tanggal</th>${sem === '__all__' ? '<th>Semester</th>' : ''}<th>Mapel / Kitab</th><th>Jenis</th><th class="center">Nilai</th><th>Predikat</th></tr></thead>
+          <tbody>${ujian.map(u => { const m = psMapelById(u.mapelId); return `<tr><td class="nowrap">${esc(formatDate(u.tanggal) || '—')}</td>${sem === '__all__' ? `<td>${esc(u.semester || '—')}</td>` : ''}<td>${esc(m ? m.nama : '—')}</td><td>Ujian ${esc(u.jenis)}</td><td class="center"><b>${fmtAngka(u.nilai)}</b></td><td>${predikatBadge(u.nilai)}</td></tr>`; }).join('')}</tbody></table></div>` : emptyState('award', 'Belum ada ujian semester ini', 'Nilai ujian belum tersedia pada semester terpilih.', '', true)}</div>
       </div>
       <div class="card">
         <div class="card-head"><div><h3 class="card-title">${icon('bookOpen', 16)} Riwayat Setoran Terbaru</h3></div></div>
