@@ -96,6 +96,9 @@ svg{flex-shrink:0}
 .breadcrumb b{color:var(--ink);font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .year-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#355348;background:#f1f6f3;border:1px solid #e0eae4;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.year-pill-btn{font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.year-pill-btn:hover{background:#e3f0e9;border-color:#b9d6c7;box-shadow:0 2px 8px rgba(15,81,50,.10)}
+.year-pill-btn:focus-visible{outline:2px solid var(--green-700);outline-offset:2px}
 .year-pill svg{width:14px;height:14px;color:var(--green-700)}
 .icon-btn{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#52685f;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .icon-btn:hover{background:#f4f9f6;border-color:#cfe1d6;color:var(--green-800)}
@@ -1734,6 +1737,170 @@ const FAVICON_DATA_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACA
 const ACADEMIC_YEAR = 'TA 2025/2026 - Semester Genap';
 const PERIODE = '2025/2026 - Genap';
 
+/* ==========================================================================
+   PENGATURAN TAHUN AJARAN / SEMESTER AKTIF (tersimpan di Supabase + lokal)
+   ========================================================================== */
+const AKADEMIK_DEFAULT = { tahunAjaran: '2025/2026', semester: 'Genap' };
+const AKADEMIK_STORAGE_KEY = 'askar_kauny_pengaturan_akademik_v1';
+let _academicSetting = null;
+function normTahunAjaran(v) {
+  const s = String(v || '').trim().replace(/^TA\s*/i, '').replace(/\s+/g, '');
+  let m = /^(\d{4})\/(\d{4})$/.exec(s);
+  if (!m) m = /^(\d{4})-(\d{4})$/.exec(s);
+  if (!m) return '';
+  const a = Number(m[1]), b = Number(m[2]);
+  return b === a + 1 ? `${a}/${b}` : '';
+}
+function normSemester(v) {
+  const s = String(v || '').trim().toLowerCase();
+  if (s.startsWith('gan')) return 'Ganjil';
+  if (s.startsWith('gen')) return 'Genap';
+  return '';
+}
+function bacaPengaturanAkademikLokal() {
+  try {
+    const raw = localStorage.getItem(AKADEMIK_STORAGE_KEY);
+    if (raw) {
+      const o = JSON.parse(raw);
+      const ta = normTahunAjaran(o.tahunAjaran || o.tahun_ajaran);
+      const sem = normSemester(o.semester);
+      if (ta && sem) return { tahunAjaran: ta, semester: sem, sumber: 'lokal' };
+    }
+  } catch (e) { /* abaikan */ }
+  return null;
+}
+function academicSetting() {
+  if (!_academicSetting) {
+    _academicSetting = bacaPengaturanAkademikLokal() || { tahunAjaran: AKADEMIK_DEFAULT.tahunAjaran, semester: AKADEMIK_DEFAULT.semester, sumber: 'default' };
+  }
+  return _academicSetting;
+}
+function activeTahunAjaran() { return academicSetting().tahunAjaran || AKADEMIK_DEFAULT.tahunAjaran; }
+function activeSemester() { return academicSetting().semester === 'Ganjil' ? 'Ganjil' : 'Genap'; }
+function activePeriode() { return `${activeTahunAjaran()} - ${activeSemester()}`; }
+function activeAcademicYearLabel() { return `TA ${activeTahunAjaran()} - Semester ${activeSemester()}`; }
+function setAcademicSetting(ta, sem, sumber) {
+  const taN = normTahunAjaran(ta), semN = normSemester(sem);
+  if (!taN) throw new Error('Format tahun ajaran harus YYYY/YYYY, mis. 2025/2026 (tahun kedua harus tahun pertama + 1).');
+  if (!semN) throw new Error('Semester harus Ganjil atau Genap.');
+  _academicSetting = { tahunAjaran: taN, semester: semN, sumber: sumber || 'lokal' };
+  try { localStorage.setItem(AKADEMIK_STORAGE_KEY, JSON.stringify({ tahunAjaran: taN, semester: semN })); } catch (e) { /* abaikan */ }
+  return _academicSetting;
+}
+/* Muat pengaturan dari Supabase tabel pengaturan_akademik; fallback localStorage/default. */
+async function loadPengaturanAkademik() {
+  const lokal = bacaPengaturanAkademikLokal();
+  if (lokal) _academicSetting = lokal;
+  try {
+    if (typeof sbClient === 'undefined' || !sbClient) return academicSetting();
+    const { data, error } = await sbClient.from('pengaturan_akademik').select('tahun_ajaran, semester').eq('id', 'aktif').maybeSingle();
+    if (error) {
+      console.warn('Tabel pengaturan_akademik belum tersedia atau tidak dapat dibaca; memakai pengaturan lokal:', error.message || error);
+    } else if (data) {
+      const ta = normTahunAjaran(data.tahun_ajaran), sem = normSemester(data.semester);
+      if (ta && sem) {
+        _academicSetting = { tahunAjaran: ta, semester: sem, sumber: 'supabase' };
+        try { localStorage.setItem(AKADEMIK_STORAGE_KEY, JSON.stringify({ tahunAjaran: ta, semester: sem })); } catch (e) { /* abaikan */ }
+      }
+    }
+  } catch (e) {
+    console.warn('Gagal memuat pengaturan akademik:', e && e.message ? e.message : e);
+  }
+  return academicSetting();
+}
+/* Simpan pengaturan ke Supabase (khusus Pusat) lalu selaraskan lembaga.tahunAjaran. */
+async function simpanPengaturanAkademik(ta, sem) {
+  const taN = normTahunAjaran(ta), semN = normSemester(sem);
+  if (!taN) throw new Error('Format tahun ajaran harus YYYY/YYYY, mis. 2025/2026 (tahun kedua harus tahun pertama + 1).');
+  if (!semN) throw new Error('Semester harus Ganjil atau Genap.');
+  if (!session || session.role !== 'pusat') throw new Error('Hanya akun Pusat yang dapat mengubah tahun ajaran aktif.');
+  if (typeof sbClient === 'undefined' || !sbClient) throw new Error('Koneksi Supabase belum siap. Muat ulang halaman lalu coba lagi.');
+  const row = { id: 'aktif', tahun_ajaran: taN, semester: semN, updated_at: new Date().toISOString() };
+  const { error } = await sbClient.from('pengaturan_akademik').upsert(row, { onConflict: 'id' });
+  if (error) throw new Error('Gagal menyimpan ke Supabase: ' + (error.message || 'kesalahan tidak diketahui') + '. Pastikan berkas sql-pengaturan-akademik.sql sudah dijalankan di Supabase.');
+  setAcademicSetting(taN, semN, 'supabase');
+  /* Selaraskan tahunAjaran pada data lembaga cabang aktif (best-effort, tidak menghapus data). */
+  try {
+    if (state && Array.isArray(state.lembaga)) {
+      state.lembaga.forEach(l => { if (l) l.tahunAjaran = activeAcademicYearLabel(); });
+      if (typeof saveState === 'function') saveState();
+    }
+  } catch (e) { console.warn('Gagal menyelaraskan tahunAjaran lembaga:', e && e.message ? e.message : e); }
+  return academicSetting();
+}
+function academicYearPillHTML(clickable) {
+  const label = activeAcademicYearLabel();
+  if (clickable) {
+    return `<button type="button" class="year-pill year-pill-btn" onclick="openPengaturanAkademikModal()" title="Klik untuk pindah tahun ajaran / semester">${icon('calendar', 14)} ${esc(label)} ${icon('edit', 12)}</button>`;
+  }
+  return `<span class="year-pill" title="Tahun ajaran aktif">${icon('calendar', 14)} ${esc(label)}</span>`;
+}
+function tahunAjaranSaran() {
+  const set = new Set([activeTahunAjaran(), AKADEMIK_DEFAULT.tahunAjaran]);
+  const addFrom = (str) => {
+    const m = /(\d{4})\/(\d{4})/.exec(String(str || ''));
+    if (m && Number(m[2]) === Number(m[1]) + 1) set.add(`${m[1]}/${m[2]}`);
+  };
+  (state && Array.isArray(state.penilaian) ? state.penilaian : []).forEach(p => addFrom(p && p.periode));
+  (state && Array.isArray(state.raporSnapshots) ? state.raporSnapshots : []).forEach(x => addFrom(x && (x.tahunAjaran || x.periodeLabel)));
+  if (state && Array.isArray(state.lembaga)) state.lembaga.forEach(l => addFrom(l && l.tahunAjaran));
+  if (db && Array.isArray(db.branches)) db.branches.forEach(b => { const d = b && b.data; if (d) { (d.penilaian || []).forEach(p => addFrom(p && p.periode)); (d.raporSnapshots || []).forEach(x => addFrom(x && (x.tahunAjaran || x.periodeLabel))); } });
+  const cur = Number(activeTahunAjaran().slice(0, 4)) || new Date().getFullYear();
+  for (let y = cur - 4; y <= cur + 5; y++) set.add(`${y}/${y + 1}`);
+  return Array.from(set).filter(Boolean).sort().reverse();
+}
+function openPengaturanAkademikModal() {
+  if (!session || session.role !== 'pusat') { toast('Hanya akun Pusat yang dapat mengubah tahun ajaran aktif.', 'warn'); return; }
+  const taNow = activeTahunAjaran(), semNow = activeSemester();
+  const sumber = academicSetting().sumber === 'supabase' ? 'Supabase (tabel pengaturan_akademik)' : (academicSetting().sumber === 'lokal' ? 'penyimpanan lokal peramban (belum tersinkron ke Supabase)' : 'bawaan aplikasi');
+  const opts = tahunAjaranSaran().map(t => `<option value="${esc(t)}"></option>`).join('');
+  openModal({
+    title: 'Pengaturan Tahun Ajaran',
+    subtitle: `Tahun ajaran aktif saat ini: ${activeAcademicYearLabel()}`,
+    submitLabel: 'Simpan Pengaturan',
+    body: `
+      <div class="form-note" style="margin-bottom:12px">${icon('info', 15)}<div>Sumber pengaturan: <b>${esc(sumber)}</b>. Perubahan berlaku untuk seluruh cabang dan semua pengguna.</div></div>
+      <div class="form-grid">
+        <div><label class="label" for="akadTahun">Tahun Ajaran <span class="req">*</span></label><input class="input" id="akadTahun" name="tahunAjaran" type="text" list="akadTahunList" required maxlength="9" placeholder="2026/2027" value="${esc(taNow)}" autocomplete="off"><datalist id="akadTahunList">${opts}</datalist><div class="field-hint">Format <b>YYYY/YYYY</b>, mis. 2026/2027. Tahun kedua harus tahun pertama + 1.</div></div>
+        <div><label class="label" for="akadSemester">Semester <span class="req">*</span></label><select class="select" id="akadSemester" name="semester">
+          <option value="Ganjil"${semNow === 'Ganjil' ? ' selected' : ''}>Ganjil (Juli – Desember)</option>
+          <option value="Genap"${semNow === 'Genap' ? ' selected' : ''}>Genap (Januari – Juni)</option>
+        </select></div>
+      </div>
+      <div class="form-note warn" style="margin-top:12px">${icon('alert', 15)}<div><b>Data lama tetap tersimpan.</b> Pindah tahun tidak menghapus atau mereset data apa pun. Penilaian, rapor, setoran, kehadiran, dan keuangan yang sudah ada tetap dapat dilihat lewat pilihan semester/tahun lama maupun opsi <b>Semua Semester</b>. Data baru akan tercatat pada periode sesuai tahun ajaran dan semester yang dipilih di atas.</div></div>`,
+    onSubmit(fd) {
+      simpanPengaturanAkademikUI(fd);
+      return false;
+    }
+  });
+}
+async function simpanPengaturanAkademikUI(fd) {
+  const ta = fd.get('tahunAjaran'), sem = fd.get('semester');
+  const taN = normTahunAjaran(ta), semN = normSemester(sem);
+  if (!taN) { showModalError('Format tahun ajaran harus YYYY/YYYY, mis. 2026/2027 (tahun kedua harus tahun pertama + 1).'); return; }
+  if (!semN) { showModalError('Semester harus Ganjil atau Genap.'); return; }
+  const form = document.getElementById('modalForm');
+  const btn = form ? form.querySelector('button[type="submit"]') : null;
+  const prevLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan…'; }
+  try {
+    const lama = activeAcademicYearLabel();
+    await simpanPengaturanAkademik(taN, semN);
+    /* Arahkan filter aktif ke periode baru; data lama tetap bisa dipilih lewat dropdown. */
+    ui.penilaianPeriode = activePeriode();
+    ui.raporPeriode = null;
+    if (typeof ui.raporMassal === 'object' && ui.raporMassal) { /* pilihan santri massal dipertahankan */ }
+    closeModal();
+    renderApp();
+    try { catatAudit('akademik.tahun_ajaran', `Tahun ajaran aktif diubah dari ${lama} ke ${activeAcademicYearLabel()}.`); } catch (e) { /* abaikan */ }
+    toast(`Tahun ajaran aktif disimpan: ${activeAcademicYearLabel()}. Data lama tetap tersimpan.`, 'success');
+  } catch (err) {
+    if (btn) { btn.disabled = false; btn.textContent = prevLabel || 'Simpan Pengaturan'; }
+    showModalError(err && err.message ? err.message : 'Gagal menyimpan pengaturan tahun ajaran.');
+  }
+}
+
+
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -2548,7 +2715,7 @@ function normalizeState(s) {
       jenisPeriode: jp,
       nomor: x.nomor || '',
       santriNama: x.santriNama || (x.data && x.data.nama) || '',
-      tahunAjaran: x.tahunAjaran || (x.data && x.data.tahunAjaran) || ACADEMIC_YEAR,
+      tahunAjaran: x.tahunAjaran || (x.data && x.data.tahunAjaran) || activeAcademicYearLabel(),
       periodeLabel: x.periodeLabel || (x.data && x.data.periodeLabel) || '',
       tanggalMulai: x.tanggalMulai || (x.data && x.data.periodeMulai) || '',
       tanggalSelesai: x.tanggalSelesai || (x.data && x.data.periodeSelesai) || '',
@@ -2671,7 +2838,7 @@ function normalizeBranch(branch, index, usedKode, usedIds) {
   if (!b.data.lembaga.length) {
     b.data.lembaga.push({
       id: uid('lem'), nama: b.nama, singkatan: b.nama.toUpperCase().slice(0, 30), npsn: '', alamat: b.alamat || '—',
-      kepala: b.kepala || '—', telepon: '', email: '', tahunAjaran: ACADEMIC_YEAR, adminUser: DEFAULT_ADMIN_USER, adminPin: DEFAULT_ADMIN_PIN, aktif: true
+      kepala: b.kepala || '—', telepon: '', email: '', tahunAjaran: activeAcademicYearLabel(), adminUser: DEFAULT_ADMIN_USER, adminPin: DEFAULT_ADMIN_PIN, aktif: true
     });
   } else {
     b.data.lembaga[0].nama = b.nama;
@@ -2800,7 +2967,7 @@ function buildAllBranchView() {
     lembaga: [{
       id: 'lem-__all__', nama: 'Konsolidasi Seluruh Cabang', singkatan: 'SEMUA CABANG',
       npsn: '', alamat: `${src.length} cabang digabungkan`, kepala: '—', telepon: '', email: '',
-      tahunAjaran: ACADEMIC_YEAR, adminUser: '', adminPin: '', aktif: true
+      tahunAjaran: activeAcademicYearLabel(), adminUser: '', adminPin: '', aktif: true
     }],
     komponen, bobot: komponen, predikat, kkm: computeKkm(predikat),
     keuangan: { saldoAwal, catatan: catatanKeu, kategori, transaksi, aset, kewajiban },
@@ -2917,7 +3084,7 @@ function buildKeuanganSeed(seedNum) {
     }
     tabungan.push({ id: tId, santriId: sid, saldo, catatan: '', updatedAt: '' });
   });
-  const taSeed = '2025/2026';
+  const taSeed = activeTahunAjaran();
   const sahriyahTagihan = [];
   const sahriyahPembayaran = [];
   const keringanan = [];
@@ -3009,7 +3176,7 @@ function seedState() {
     kepala: 'Ustadz Hasan Basri, S.Pd.I',
     telepon: '(0262) 123-456',
     email: 'info@mitalihya.sch.id',
-    tahunAjaran: ACADEMIC_YEAR,
+    tahunAjaran: activeAcademicYearLabel(),
     adminUser: 'admin',
     adminPin: '123456',
     aktif: true
@@ -3250,7 +3417,7 @@ function seedState() {
     const persen = sAbs.length ? Math.round(hadirCount / sAbs.length * 100) : 0;
     const totalJuz = new Set(setoran.filter(r => r.santriId === s.id && r.status === 'Lulus').map(r => r.juz)).size;
     return {
-      id: `pen-seed-${s.id}`, santriId: s.id, periode: PERIODE, nilai,
+      id: `pen-seed-${s.id}`, santriId: s.id, periode: activePeriode(), nilai,
       catatan: defaultCatatan(nilaiAkhir, persen, totalJuz)
     };
   });
@@ -3314,7 +3481,7 @@ function buildBranchDataset(cfg) {
     kepala: cfg.kepala,
     telepon: cfg.telepon || '',
     email: cfg.email || '',
-    tahunAjaran: ACADEMIC_YEAR,
+    tahunAjaran: activeAcademicYearLabel(),
     adminUser: DEFAULT_ADMIN_USER,
     adminPin: DEFAULT_ADMIN_PIN,
     aktif: true
@@ -3456,7 +3623,7 @@ function buildBranchDataset(cfg) {
     const hadir = sAbs.filter(a => a.status === 'Hadir' || a.status === 'Terlambat').length;
     const persen = sAbs.length ? Math.round(hadir / sAbs.length * 100) : 0;
     const totalJuz = new Set(setoran.filter(r => r.santriId === s.id && r.status === 'Lulus').map(r => r.juz)).size;
-    return { id: `${cfg.id}-pen-${si}`, santriId: s.id, periode: PERIODE, nilai, catatan: defaultCatatan(nilaiAkhir, persen, totalJuz) };
+    return { id: `${cfg.id}-pen-${si}`, santriId: s.id, periode: activePeriode(), nilai, catatan: defaultCatatan(nilaiAkhir, persen, totalJuz) };
   });
   /* Tilawah: santri ganjil Iqro' (jilid bervariasi), santri genap Al-Qur'an. */
   const tilawah = [];
@@ -3729,7 +3896,7 @@ function avatarHTML(name, size) {
 /* ---------- Lookup ---------- */
 function getActiveLembaga() {
   return state.lembaga.find(l => l.id === state.activeLembagaId) || state.lembaga[0] || {
-    id: '', nama: 'Lembaga Belum Diatur', singkatan: 'LEMBAGA', npsn: '—', alamat: '—', kepala: '—', telepon: '—', email: '—', tahunAjaran: ACADEMIC_YEAR
+    id: '', nama: 'Lembaga Belum Diatur', singkatan: 'LEMBAGA', npsn: '—', alamat: '—', kepala: '—', telepon: '—', email: '—', tahunAjaran: activeAcademicYearLabel()
   };
 }
 function normId(v) { return String(v === null || v === undefined ? '' : v).trim().toLowerCase(); }
@@ -3914,7 +4081,7 @@ function hitungNilaiAkhir(nilaiMap, bobot) {
   })));
 }
 function findPenilaian(santriId, periode) {
-  return state.penilaian.find(p => p.santriId === santriId && p.periode === (periode || PERIODE)) || null;
+  return state.penilaian.find(p => p.santriId === santriId && p.periode === (periode || activePeriode())) || null;
 }
 function murojaahNilai(kelancaran, kesalahan) {
   const k = Number(kelancaran);
@@ -3995,7 +4162,7 @@ const ui = {
   abgStaff: { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all' },
   abgRekap: { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all', expanded: {} },
   penilaianSearch: '',
-  penilaianPeriode: PERIODE,
+  penilaianPeriode: null,
   penilaianSantriId: null,
   raporSantriId: null,
   raporSnapshotId: null,
@@ -4839,7 +5006,7 @@ function renderTopbar() {
       </div>
       <div class="topbar-right">
         ${anak.length > 1 ? `<label class="wali-child-switch" title="Pilih anak"><span class="wali-child-label">${icon('child', 14)} Anak</span><select class="select" id="waliChildSelect" onchange="onWaliChildChange(this.value)" aria-label="Pilih santri">${childOpts}</select></label>` : ''}
-        <span class="year-pill">${icon('calendar', 14)} ${esc(ACADEMIC_YEAR)}</span>
+        ${academicYearPillHTML(false)}
         <div class="admin-chip">
           ${avatarHTML(w ? w.nama : 'Wali', 'sm')}
           <div class="admin-text">
@@ -4867,6 +5034,7 @@ function renderTopbar() {
       </div>
       <div class="topbar-right">
         <span class="branch-badge" title="Cabang terikat pada sesi Admin Cabang">${icon('building', 13)} ${esc(branch ? branch.nama : '—')} <b>${esc(branch ? branch.kode : '')}</b></span>
+        ${academicYearPillHTML(false)}
         <button type="button" class="btn outline sm" onclick="openKirimWaModal()" title="Kirim ringkasan harian WA ke wali">${icon('send', 14)}<span>Kirim Ringkasan WA</span></button>
         <button type="button" class="btn outline sm" onclick="imporDataContohSupabase()" title="Impor data contoh cabang ini ke Supabase">${icon('refresh', 14)}<span>Impor Data Contoh</span></button>
         <div class="admin-chip">
@@ -4896,6 +5064,7 @@ function renderTopbar() {
       <div class="topbar-right">
         <span class="branch-badge" title="Cabang yang didukung">${icon('building', 13)} ${esc(branch ? branch.nama : '—')} <b>${esc(branch ? branch.kode : '')}</b></span>
         <span class="portal-readonly">${icon('lock', 12)} Baca-Saja</span>
+        ${academicYearPillHTML(false)}
         <div class="admin-chip">
           ${avatarHTML(wk ? wk.nama : 'Wakif', 'sm')}
           <div class="admin-text">
@@ -4927,7 +5096,7 @@ function renderTopbar() {
         ${allScope
           ? `<label class="branch-switch" title="Pilih cabang aktif"><span class="branch-switch-label">${icon('building', 14)} Cabang</span><select class="select" id="branchSelect" onchange="switchBranch(this.value)" aria-label="Pilih cabang aktif">${branchOpts}</select></label>`
           : `<span class="branch-badge" title="Cabang terkunci untuk akun ini">${icon('building', 13)} ${esc(branch ? branch.nama : '—')} <b>${esc(branch ? branch.kode : '')}</b></span>`}
-        <span class="year-pill">${icon('calendar', 14)} ${esc(ACADEMIC_YEAR)}</span>
+        ${academicYearPillHTML(false)}
         <div class="admin-chip">
           ${avatarHTML(session.nama || 'Pengguna', 'sm')}
           <div class="admin-text">
@@ -4956,6 +5125,7 @@ function renderTopbar() {
       <div class="topbar-right">
         <span class="branch-badge" title="Cabang terikat pada sesi guru">${icon('building', 13)} ${esc(branch ? branch.nama : '—')} <b>${esc(branch ? branch.kode : '')}</b></span>
         <span class="branch-badge" title="Lingkup halaqah yang dibimbing">${icon('layers', 13)} ${esc(guruScopeLabel())}</span>
+        ${academicYearPillHTML(false)}
         <div class="admin-chip">
           ${avatarHTML(p ? p.nama : 'Guru', 'sm')}
           <div class="admin-text">
@@ -4984,7 +5154,7 @@ function renderTopbar() {
         <span class="branch-switch-label">${icon('building', 14)} Cabang</span>
         <select class="select" id="branchSelect" onchange="switchBranch(this.value)" aria-label="Pilih cabang aktif">${branchOpts}</select>
       </label>
-      <span class="year-pill">${icon('calendar', 14)} ${esc(ACADEMIC_YEAR)}</span>
+      ${academicYearPillHTML(true)}
       <button type="button" class="btn outline sm" onclick="openKirimWaModal()" title="Kirim ringkasan harian WA ke wali">${icon('send', 14)}<span>Kirim Ringkasan WA</span></button>
       <button type="button" class="btn outline sm" onclick="imporDataContohSupabase()" title="Impor data contoh bawaan ke tabel Supabase">${icon('refresh', 14)}<span>Impor Data Contoh</span></button>
       <button type="button" class="icon-btn" onclick="toast('Tidak ada notifikasi baru.','info')" aria-label="Notifikasi">${icon('bell', 18)}<span class="notif-dot"></span></button>
@@ -5337,7 +5507,7 @@ PAGES.dashboard = {
             <div class="lembaga-logo">${esc(initials(active.nama))}</div>
             <div>
               <div class="lembaga-name">${esc(active.nama)}</div>
-              <div class="lembaga-meta">NPSN ${esc(active.npsn || '—')} · ${esc(active.tahunAjaran || ACADEMIC_YEAR)}</div>
+              <div class="lembaga-meta">NPSN ${esc(active.npsn || '—')} · ${esc(active.tahunAjaran || activeAcademicYearLabel())}</div>
             </div>
             <span class="badge green">Aktif</span>
           </div>
@@ -5433,7 +5603,7 @@ PAGES.lembaga = {
           <div class="lembaga-logo">${esc(initials(l.nama))}</div>
           <div style="flex:1;min-width:0">
             <h3 class="lembaga-card-title">${esc(l.nama)}</h3>
-            <p class="lembaga-card-sub">NPSN ${esc(l.npsn || '—')} · ${esc(l.tahunAjaran || ACADEMIC_YEAR)}</p>
+            <p class="lembaga-card-sub">NPSN ${esc(l.npsn || '—')} · ${esc(l.tahunAjaran || activeAcademicYearLabel())}</p>
           </div>
           <span class="badge ${isActive ? 'green' : 'gray'}">${isActive ? 'Aktif' : 'Nonaktif'}</span>
         </div>
@@ -5483,7 +5653,7 @@ function openLembagaModal(id) {
   if (!requireOps()) return;
   if (!isPusatSession() && !id) { toast('Akses ditolak. Penambahan lembaga hanya dapat dilakukan oleh Pusat.', 'error'); return; }
   const existing = id ? state.lembaga.find(l => l.id === id) : null;
-  const l = existing || { nama: '', singkatan: '', npsn: '', alamat: '', kepala: '', telepon: '', email: '', tahunAjaran: ACADEMIC_YEAR, adminUser: DEFAULT_ADMIN_USER, adminPin: DEFAULT_ADMIN_PIN };
+  const l = existing || { nama: '', singkatan: '', npsn: '', alamat: '', kepala: '', telepon: '', email: '', tahunAjaran: activeAcademicYearLabel(), adminUser: DEFAULT_ADMIN_USER, adminPin: DEFAULT_ADMIN_PIN };
   openModal({
     title: existing ? 'Edit Profil Lembaga' : 'Tambah Lembaga',
     subtitle: 'Isian bertanda * wajib dilengkapi. Nama dan alamat akan tampil pada kop rapor.',
@@ -5494,7 +5664,7 @@ function openLembagaModal(id) {
       <div><label class="label" for="lemNpsn">NPSN</label><input class="input" id="lemNpsn" name="npsn" type="text" maxlength="20" value="${esc(l.npsn || '')}" placeholder="Opsional"></div>
       <div class="full"><label class="label" for="lemAlamat">Alamat Lengkap <span class="req">*</span></label><textarea class="textarea" id="lemAlamat" name="alamat" required rows="2" placeholder="Jalan, kecamatan, kabupaten, provinsi, kode pos">${esc(l.alamat)}</textarea></div>
       <div><label class="label" for="lemKepala">Kepala Madrasah <span class="req">*</span></label><input class="input" id="lemKepala" name="kepala" type="text" required maxlength="100" value="${esc(l.kepala)}" placeholder="Nama lengkap dan gelar"></div>
-      <div><label class="label" for="lemTahun">Tahun Ajaran <span class="req">*</span></label><input class="input" id="lemTahun" name="tahunAjaran" type="text" required maxlength="60" value="${esc(l.tahunAjaran || ACADEMIC_YEAR)}"></div>
+      <div><label class="label" for="lemTahun">Tahun Ajaran <span class="req">*</span></label><input class="input" id="lemTahun" name="tahunAjaran" type="text" required maxlength="60" value="${esc(l.tahunAjaran || activeAcademicYearLabel())}"></div>
       <div><label class="label" for="lemTelepon">Telepon</label><input class="input" id="lemTelepon" name="telepon" type="text" maxlength="30" value="${esc(l.telepon || '')}" placeholder="(0262) 123-456"></div>
       <div><label class="label" for="lemEmail">Email</label><input class="input" id="lemEmail" name="email" type="email" maxlength="100" value="${esc(l.email || '')}" placeholder="info@sekolah.sch.id"></div>
       ${isPusatSession() ? `<div class="full" style="padding:12px;border:1px dashed #b9dcc8;border-radius:12px;background:#f5faf7">
@@ -5666,7 +5836,7 @@ function kartuSantriHTML(s) {
   const namaSekolah = (lembaga && lembaga.nama) || (branch && branch.nama) || 'Askar Kauny School';
   const cabang = branch ? branch.nama : '';
   const inisial = String(s.nama || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
-  const tahunAjaran = (lembaga && lembaga.tahunAjaran) || ACADEMIC_YEAR;
+  const tahunAjaran = (lembaga && lembaga.tahunAjaran) || activeAcademicYearLabel();
   const alamat = (branch && branch.alamat) || (lembaga && lembaga.alamat) || '';
   return `<div class="kts-card">
     <div class="kts-head">
@@ -6400,7 +6570,7 @@ function bukaDaftarKodeHTML() {
         <div class="rp-inst">${esc(lembaga.nama || '—')}</div>
         <div class="rp-addr">${esc(lembaga.alamat || '—')}</div>
         <div class="rp-title">Daftar Kode Akses Portal Wali Santri</div>
-        <div class="rp-year">${esc(ACADEMIC_YEAR)}</div>
+        <div class="rp-year">${esc(activeAcademicYearLabel())}</div>
       </div>
     </div>
     <div class="rp-section">
@@ -6644,7 +6814,7 @@ function bukaDaftarKodeWakifHTML() {
         <div class="rp-inst">${esc(lembaga.nama || '—')}</div>
         <div class="rp-addr">${esc(lembaga.alamat || '—')}</div>
         <div class="rp-title">Daftar Kode Akses Portal Wakif</div>
-        <div class="rp-year">${esc(branch ? branch.nama : '')} (${esc(branch ? branch.kode : '—')}) · ${esc(ACADEMIC_YEAR)}</div>
+        <div class="rp-year">${esc(branch ? branch.nama : '')} (${esc(branch ? branch.kode : '—')}) · ${esc(activeAcademicYearLabel())}</div>
       </div>
     </div>
     <div class="rp-section">
@@ -6844,7 +7014,7 @@ function openPindahHalaqahModal(asalId) {
         if (kelasBaru) s.kelas = kelasBaru;
         state.riwayatLevel.push({
           id: riwayatId(), santriId: s.id, dariLevel, keLevel: levelBaru, jenis: 'pindah',
-          tahunAjaran: ACADEMIC_YEAR, tanggal,
+          tahunAjaran: activeAcademicYearLabel(), tanggal,
           catatan: `Pindah halaqah: ${asal.nama} → ${tujuan.nama}${dariKelas && kelasBaru ? ` · kelas ${dariKelas} → ${kelasBaru}` : ''}${alasan ? ' · ' + alasan : ''}`,
           dibuatOleh: oleh
         });
@@ -7795,7 +7965,7 @@ function tasmiKopForBranch(branch, lembaga, judul) {
         <div class="rp-inst">${esc(branch && branch.nama ? branch.nama : (lem.nama || '—'))}</div>
         <div class="rp-addr">${esc((branch && branch.alamat) || lem.alamat || '—')}${kontak ? ` · ${esc(kontak)}` : ''}</div>
         <div class="rp-title">${esc(judul)}</div>
-        <div class="rp-year">${esc(ACADEMIC_YEAR)} · Askar Kauny Pesantren</div>
+        <div class="rp-year">${esc(activeAcademicYearLabel())} · Askar Kauny Pesantren</div>
       </div>
     </div>`;
 }
@@ -7807,7 +7977,7 @@ function tasmiRekapBranchHTML(b, rk) {
       <div>
         <div class="rp-id-row"><span class="k">Lembaga</span><span>:</span><span class="v">${esc(lembaga.nama || branch.nama || '—')}</span></div>
         <div class="rp-id-row"><span class="k">Cabang</span><span>:</span><span class="v">${esc((branch.nama || '—') + (branch.kode ? ' (' + branch.kode + ')' : ''))}</span></div>
-        <div class="rp-id-row"><span class="k">Tahun Ajaran / Semester</span><span>:</span><span class="v">${esc(ACADEMIC_YEAR)}</span></div>
+        <div class="rp-id-row"><span class="k">Tahun Ajaran / Semester</span><span>:</span><span class="v">${esc(activeAcademicYearLabel())}</span></div>
       </div>
       <div>
         <div class="rp-id-row"><span class="k">Jumlah Santri</span><span>:</span><span class="v">${b.santriCount} santri</span></div>
@@ -8776,7 +8946,7 @@ function penilaianPreviewHTML(nilaiAkhir) {
   return `<div><div class="pb-label">Nilai Akhir Terbobot</div><div class="pb-value"><span class="big">${fmtAngka(nilaiAkhir)}</span>${predikatBadge(nilaiAkhir)}${lulusBadge(nilaiAkhir)}</div></div><div class="pb-desc">${esc(p.deskripsi)} KKM: ${fmtAngka(getKkm())}. Total bobot aktif: ${fmtAngka(totalBobot())}%.</div>`;
 }
 function penilaianPeriodeList() {
-  const set = new Set([PERIODE]);
+  const set = new Set([activePeriode()]);
   (state.penilaian || []).forEach(p => { if (p && p.periode) set.add(String(p.periode)); });
   return Array.from(set).sort();
 }
@@ -8784,11 +8954,11 @@ function penilaianPeriodeAktif() {
   const list = penilaianPeriodeList();
   if (ui.penilaianPeriode === 'all') return 'all';
   if (ui.penilaianPeriode && list.includes(ui.penilaianPeriode)) return ui.penilaianPeriode;
-  return PERIODE;
+  return activePeriode();
 }
-function penilaianPeriodeLabel(p) { return p === 'all' ? 'Semua Semester' : (p || PERIODE); }
+function penilaianPeriodeLabel(p) { return p === 'all' ? 'Semua Semester' : (p || activePeriode()); }
 function penilaianSetPeriode(val) {
-  ui.penilaianPeriode = val === 'all' ? 'all' : (penilaianPeriodeList().includes(val) ? val : PERIODE);
+  ui.penilaianPeriode = val === 'all' ? 'all' : (penilaianPeriodeList().includes(val) ? val : activePeriode());
   renderApp();
 }
 function penilaianBobotTerisi(p) {
@@ -8803,7 +8973,7 @@ function filteredPenilaian() {
   const per = penilaianPeriodeAktif();
   return state.penilaian
     .filter(p => per === 'all' || p.periode === per)
-    .map(p => ({ p, s: getSantri(p.santriId), nilaiAkhir: hitungNilaiAkhir(p.nilai), periode: p.periode || PERIODE }))
+    .map(p => ({ p, s: getSantri(p.santriId), nilaiAkhir: hitungNilaiAkhir(p.nilai), periode: p.periode || activePeriode() }))
     .filter(x => x.s)
     .filter(x => !q || [x.s.nama, x.s.nis, x.s.kelas, x.periode].join(' ').toLowerCase().includes(q))
     .sort((a, b) => String(a.periode).localeCompare(String(b.periode)) || a.s.nama.localeCompare(b.s.nama));
@@ -8847,11 +9017,11 @@ function penilaianRekapHTML() {
   return `${statsHtml}<div class="table-wrap table-scroll"><table class="table compact" style="min-width:${semua ? 760 : 620}px">
     <thead><tr><th class="col-no">No</th><th>Santri</th>${semua ? '<th>Semester / Periode</th>' : ''}<th>Nilai Akhir</th><th>Predikat</th><th>Kelulusan</th><th style="text-align:right">Aksi</th></tr></thead>
     <tbody>${rows.map((r, i) => {
-      const bisaEdit = r.periode === PERIODE;
+      const bisaEdit = r.periode === activePeriode();
       return `<tr>
       <td class="col-no">${i + 1}</td>
       <td><div class="person">${avatarHTML(r.s.nama, 'sm')}<div class="person-text"><div class="person-name">${esc(r.s.nama)}</div><div class="person-sub">NIS ${esc(r.s.nis)} · ${esc(r.s.kelas)}</div></div></div></td>
-      ${semua ? `<td>${esc(r.periode)}${r.periode === PERIODE ? ' <span class="badge green" style="font-size:8px;padding:0 5px">Aktif</span>' : ''}</td>` : ''}
+      ${semua ? `<td>${esc(r.periode)}${r.periode === activePeriode() ? ' <span class="badge green" style="font-size:8px;padding:0 5px">Aktif</span>' : ''}</td>` : ''}
       <td><b style="font-size:13px">${fmtAngka(r.nilaiAkhir)}</b></td>
       <td>${predikatBadge(r.nilaiAkhir)}</td>
       <td>${lulusBadge(r.nilaiAkhir)}</td>
@@ -9150,7 +9320,7 @@ function simpanPenilaian() {
     existing.nilai = Object.assign({}, existing.nilai || {}, nilai);
     existing.catatan = catatan;
   } else {
-    state.penilaian.push({ id: uid('pen'), santriId, periode: PERIODE, nilai, catatan });
+    state.penilaian.push({ id: uid('pen'), santriId, periode: activePeriode(), nilai, catatan });
   }
   saveState();
   renderApp();
@@ -9376,13 +9546,13 @@ PAGES.penilaian = {
     const perAktif = penilaianPeriodeAktif();
     const perList = penilaianPeriodeList();
     const rekapCount = perAktif === 'all' ? state.penilaian.length : state.penilaian.filter(p => p.periode === perAktif).length;
-    const perOpts = `<option value="all"${perAktif === 'all' ? ' selected' : ''}>Semua Semester</option>` + perList.slice().reverse().map(p => `<option value="${esc(p)}"${perAktif === p ? ' selected' : ''}>${esc(p)}${p === PERIODE ? ' (Aktif)' : ''}</option>`).join('');
+    const perOpts = `<option value="all"${perAktif === 'all' ? ' selected' : ''}>Semua Semester</option>` + perList.slice().reverse().map(p => `<option value="${esc(p)}"${perAktif === p ? ' selected' : ''}>${esc(p)}${p === activePeriode() ? ' (Aktif)' : ''}</option>`).join('');
     const canManage = rolePerm('manage_weights');
     const kkm = getKkm();
     const inputHTML = s ? `
       <div class="form-body">
         <div><label class="label" for="penilaianSantri">Pilih Santri <span class="req">*</span></label><select class="select" id="penilaianSantri" onchange="onPenilaianSantriChange(this.value)">${santriOptions(sid)}</select></div>
-        <div class="form-note">${icon('info', 15)}<div>Periode penilaian: <b>${esc(ACADEMIC_YEAR)}</b>. ${existing ? 'Santri ini sudah memiliki nilai; perubahan akan menimpa nilai sebelumnya.' : 'Santri ini belum memiliki nilai untuk periode ini.'}</div></div>
+        <div class="form-note">${icon('info', 15)}<div>Periode penilaian: <b>${esc(activeAcademicYearLabel())}</b>. ${existing ? 'Santri ini sudah memiliki nilai; perubahan akan menimpa nilai sebelumnya.' : 'Santri ini belum memiliki nilai untuk periode ini.'}</div></div>
         <div class="pen-inputs">
           ${komp.map(b => `<div class="pen-field">
             <label for="pen_${b.id}"><span>${esc(b.nama)}${b.kauny ? ' <span class="badge amber" style="font-size:8px;padding:0 5px">Kauny</span>' : ''}</span><small>Bobot ${fmtAngka(b.bobot)}%</small></label>
@@ -9423,7 +9593,7 @@ PAGES.penilaian = {
         <div class="card">
           <div class="history-head">
             <div class="card-head" style="padding:0 0 11px">
-              <div><h3 class="card-title">${icon('award', 17)} Rekap Nilai Semester <span class="history-count" id="penilaianRekapCount">${filteredPenilaian().length} dari ${rekapCount} nilai</span></h3><p class="card-sub">Periode <b>${esc(penilaianPeriodeLabel(perAktif))}</b>${perAktif === 'all' ? ' (lintas semester)' : ' · ' + esc(ACADEMIC_YEAR)}. Nilai akhir dihitung dari ${komp.length} komponen aktif.</p></div>
+              <div><h3 class="card-title">${icon('award', 17)} Rekap Nilai Semester <span class="history-count" id="penilaianRekapCount">${filteredPenilaian().length} dari ${rekapCount} nilai</span></h3><p class="card-sub">Periode <b>${esc(penilaianPeriodeLabel(perAktif))}</b>${perAktif === 'all' ? ' (lintas semester)' : ' · ' + esc(activeAcademicYearLabel())}. Nilai akhir dihitung dari ${komp.length} komponen aktif.</p></div>
             </div>
             <div class="toolbar" style="gap:8px;margin-bottom:11px;flex-wrap:wrap">
               <div style="min-width:200px"><label class="label" for="penilaianPeriode">Semester / Periode</label><select class="select" id="penilaianPeriode" onchange="penilaianSetPeriode(this.value)">${perOpts}</select></div>
@@ -11449,7 +11619,7 @@ function ppdbImportExportRow(p) {
   return [p.nomor || '', p.nis || '', p.nama || '', p.jk === 'P' ? 'P' : 'L', p.tempatLahir || '', p.tanggalLahir || '', p.asalSekolah || '', p.alamat || '', p.namaOrtu || '', p.noHp || '', p.email || '', p.level || 'Level 1', Number(p.targetJuz) || 1, p.program || '', p.gelombang || '', p.tahunAjaran || '', p.statusKeluarga || 'Lengkap', p.statusEkonomi || 'Mampu', p.status || 'Baru', Number(p.biayaPendaftaran) || 0, p.statusBayar || 'Belum Bayar', p.catatan || ''].concat(bio);
 }
 function ppdbTemplateRows() {
-  const mk = (no, nama, jk, tgl, asal, ortu, hp, lvl, prog, gel, status) => [no, '', nama, jk, 'Garut', tgl, asal, 'Kp. Cikundul RT 01/RW 02, Garut', ortu, hp, '', lvl, '2', prog, gel, ACADEMIC_YEAR, 'Lengkap', 'Mampu', status, '100000', 'Lunas', ''].concat(['3201010101010001', '0091234567', 'Mukim', 'MAK 1', 'Kelas 7A', '1', '3', '2024', 'SD/MI', 'O', ortu, hp, '1980-05-12', 'Wiraswasta', 'Rp 2.500.000', 'SMA', '3201010101010002', 'Siti Aminah', hp, '1983-08-20', 'Ibu Rumah Tangga', 'Rp 0', 'SMA', '3201010101010000', 'Kp. Cikundul RT 01/RW 02, Garut', ortu, hp, 'Kp. Cikundul RT 01/RW 02, Garut', 'Wiraswasta', 'Rp 2.500.000', 'SMA']);
+  const mk = (no, nama, jk, tgl, asal, ortu, hp, lvl, prog, gel, status) => [no, '', nama, jk, 'Garut', tgl, asal, 'Kp. Cikundul RT 01/RW 02, Garut', ortu, hp, '', lvl, '2', prog, gel, activeAcademicYearLabel(), 'Lengkap', 'Mampu', status, '100000', 'Lunas', ''].concat(['3201010101010001', '0091234567', 'Mukim', 'MAK 1', 'Kelas 7A', '1', '3', '2024', 'SD/MI', 'O', ortu, hp, '1980-05-12', 'Wiraswasta', 'Rp 2.500.000', 'SMA', '3201010101010002', 'Siti Aminah', hp, '1983-08-20', 'Ibu Rumah Tangga', 'Rp 0', 'SMA', '3201010101010000', 'Kp. Cikundul RT 01/RW 02, Garut', ortu, hp, 'Kp. Cikundul RT 01/RW 02, Garut', 'Wiraswasta', 'Rp 2.500.000', 'SMA']);
   return [
     mk('PPDB-2026-0001', 'Aisyah Nurhaliza', 'P', '2013-05-14', 'SDN 1 Garut', 'Rina Marlina', '0812-9000-1001', 'Level 1', 'Tahfidz', 'Gelombang 1', 'Baru'),
     mk('PPDB-2026-0002', 'Muhammad Hafiz Alfarizi', 'L', '2012-09-03', 'SMPN 2 Garut', 'Agus Salim', '0813-9000-1002', 'Level 2', 'Tahfidz', 'Gelombang 1', 'Seleksi')
@@ -11558,7 +11728,7 @@ function buildPpdbPreview(rows, mode) {
       nomor: finalNomor, nis: String(r.nis || '').trim(), nama, jk, tempatLahir: String(r.tempatLahir || '').trim(), tanggalLahir: tgl,
       asalSekolah: String(r.asalSekolah || '').trim(), alamat: String(r.alamat || '').trim(), namaOrtu: String(r.namaOrtu || '').trim(),
       noHp: String(r.noHp || '').trim(), email: String(r.email || '').trim(), level: normalizeLevel(r.level || 'Level 1'), targetJuz,
-      program: String(r.program || '').trim(), gelombang: String(r.gelombang || '').trim(), tahunAjaran: String(r.tahunAjaran || '').trim() || ACADEMIC_YEAR,
+      program: String(r.program || '').trim(), gelombang: String(r.gelombang || '').trim(), tahunAjaran: String(r.tahunAjaran || '').trim() || activeAcademicYearLabel(),
       statusKeluarga: ['Yatim','Piatu','Yatim Piatu','Lengkap'].includes(String(r.statusKeluarga || '')) ? String(r.statusKeluarga) : 'Lengkap',
       statusEkonomi: ['Dhuafa','Mampu'].includes(String(r.statusEkonomi || '')) ? String(r.statusEkonomi) : 'Mampu',
       status, biayaPendaftaran: Math.max(0, biaya), statusBayar: ['Belum Bayar', 'Sebagian', 'Lunas'].find(x => x.toLowerCase() === String(r.statusBayar || '').toLowerCase()) || 'Belum Bayar',
@@ -12782,20 +12952,18 @@ PAGES.impor = {
 const RAPOR_BULAN_NAMA = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 function raporTahunAjaranDari(mulaiIso) {
   const m = /^(\d{4})-(\d{2})/.exec(String(mulaiIso || ''));
-  if (!m) return ACADEMIC_YEAR.replace(/^TA\s*/i, '').replace(/\s*-.*$/, '');
+  if (!m) return activeTahunAjaran();
   const y = Number(m[1]), mo = Number(m[2]);
   return mo >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
 }
 function raporPeriodeDefault() {
   const now = new Date();
-  const y = now.getFullYear(), mo = now.getMonth() + 1;
-  const ta = mo >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
   return {
     jenis: 'semester',
-    semester: mo >= 7 ? 'Ganjil' : 'Genap',
-    tahunAjaran: ta,
-    bulan: mo,
-    tahun: y,
+    semester: activeSemester(),
+    tahunAjaran: activeTahunAjaran(),
+    bulan: now.getMonth() + 1,
+    tahun: now.getFullYear(),
     mulai: '',
     selesai: '',
     nama: ''
@@ -13116,8 +13284,8 @@ function buildLiveRapor(santriId, periode) {
       alamat: lembaga.alamat || '—', kepala: lembaga.kepala || '—', npsn: lembaga.npsn || '—',
       telepon: lembaga.telepon || '', email: lembaga.email || ''
     },
-    tahunAjaran: per ? per.tahunAjaran : ACADEMIC_YEAR,
-    periode: per ? per.label : PERIODE,
+    tahunAjaran: per ? per.tahunAjaran : activeTahunAjaran(),
+    periode: per ? per.label : activePeriode(),
     periodeLabel: per ? per.label : '',
     periodeJenis: per ? per.jenis : 'semester',
     periodeMulai: pStart,
@@ -13406,10 +13574,10 @@ function raporBuatSnapshotObj(santriId, per, status, opts) {
     kelas: live.kelas || s.kelas || '',
     halaqahId: s.halaqahId || '',
     halaqahNama: h ? h.nama : (live.halaqah || '—'),
-    tahunAjaran: live.tahunAjaran || ACADEMIC_YEAR,
+    tahunAjaran: live.tahunAjaran || activeTahunAjaran(),
     jenisPeriode: per.jenis || 'semester',
-    periodeLabel: live.periodeLabel || per.label || PERIODE,
-    periode: live.periodeLabel || per.label || PERIODE,
+    periodeLabel: live.periodeLabel || per.label || activePeriode(),
+    periode: live.periodeLabel || per.label || activePeriode(),
     tanggalMulai: per.mulai || '',
     tanggalSelesai: per.selesai || '',
     tanggalTerbit: now.toISOString(),
@@ -13909,7 +14077,7 @@ PAGES.rapor = {
             <div><label class="label" for="raporMulai">Tanggal Mulai</label><input class="input" id="raporMulai" type="date" value="${esc(perCfg.mulai || per.mulai)}" onchange="raporSetPeriode({mulai:this.value})"></div>
             <div><label class="label" for="raporSelesai">Tanggal Selesai</label><input class="input" id="raporSelesai" type="date" value="${esc(perCfg.selesai || per.selesai)}" onchange="raporSetPeriode({selesai:this.value})"></div>` : ''}
           ${(perCfg.jenis === 'semester' || perCfg.jenis === 'tahunan') ? `
-            <div><label class="label" for="raporTA">Tahun Ajaran</label><input class="input" id="raporTA" type="text" placeholder="2025/2026" value="${esc(perCfg.tahunAjaran || '')}" onchange="raporSetPeriode({tahunAjaran:this.value})"></div>` : ''}
+            <div><label class="label" for="raporTA">Tahun Ajaran</label><input class="input" id="raporTA" type="text" list="raporTADatalist" placeholder="2025/2026" value="${esc(perCfg.tahunAjaran || '')}" onchange="raporSetPeriode({tahunAjaran:this.value})"><datalist id="raporTADatalist">${tahunAjaranSaran().map(t => `<option value="${esc(t)}"></option>`).join('')}</datalist><div class="field-hint">Pilih tahun lama untuk melihat/mencetak rapor tahun sebelumnya.</div></div>` : ''}
           ${perCfg.jenis === 'semester' ? `
             <div><label class="label" for="raporSemester">Semester</label><select class="select" id="raporSemester" onchange="raporSetPeriode({semester:this.value})">
               <option value="Ganjil"${perCfg.semester === 'Ganjil' ? ' selected' : ''}>Ganjil (1 Jul – 31 Des)</option>
@@ -14567,7 +14735,7 @@ function renderLogin() {
           <div class="login-logo"><img src="${LOGO_DATA_URI}" alt="Logo Askar Kauny"></div>
           <div>
             <div class="login-brand-title">Askar Kauny Pesantren<small>Sistem Manajemen Pondok Pesantren</small></div>
-            <div class="login-brand-sub">${esc(brandBranch ? brandBranch.nama : 'Jaringan Cabang')} · ${esc(ACADEMIC_YEAR)}</div>
+            <div class="login-brand-sub">${esc(brandBranch ? brandBranch.nama : 'Jaringan Cabang')} · ${esc(activeAcademicYearLabel())}</div>
           </div>
         </div>
         ${brandBranch ? `<div class="login-branch-banner">${icon('building', 15)}<div><span>Tautan Cabang</span><b>${esc(brandBranch.nama)}</b><small>Kode cabang ${esc(brandBranch.kode)} · data terisolasi dari cabang lain</small></div></div>` : ''}
@@ -15081,7 +15249,7 @@ function switchBranch(branchId) {
   ui.abgStaff = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all' };
   ui.abgRekap = { dari: '', sampai: '', cabang: 'all', guru: 'all', status: 'all', expanded: {} };
   ui.penilaianSearch = '';
-  ui.penilaianPeriode = PERIODE;
+  ui.penilaianPeriode = null;
   ui.targetSearch = '';
   ui.absenTanggal = todayISO();
   ui.absenHalaqahId = null;
@@ -15738,8 +15906,32 @@ function rekapFormatTanggal(iso) {
 function rekapRangeLabel(start, end) {
   return `${rekapFormatTanggal(start)} – ${rekapFormatTanggal(end)}`;
 }
+function rekapTahunAjaranList() {
+  const set = new Set([activeTahunAjaran()]);
+  ['setoran', 'murojaah', 'tasmi', 'tilawah', 'absensi'].forEach(k => (state[k] || []).forEach(r => {
+    const t = String(r && r.tanggal || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return;
+    const y = Number(t.slice(0, 4)), mo = Number(t.slice(5, 7));
+    const y1 = mo >= 7 ? y : y - 1;
+    set.add(`${y1}/${y1 + 1}`);
+  }));
+  if (ui.rekapTA) set.add(ui.rekapTA);
+  return Array.from(set).sort().reverse();
+}
+function rekapSetTahunAjaran(ta) {
+  const v = String(ta || '');
+  if (!v) { ui.rekapTA = ''; rekapSetPreset('all'); return; }
+  const m = /^(\d{4})\/(\d{4})$/.exec(v);
+  if (!m || Number(m[2]) !== Number(m[1]) + 1) { ui.rekapTA = ''; renderApp(); return; }
+  ui.rekapTA = v;
+  ui.rekapPreset = 'kustom';
+  ui.rekapStart = `${m[1]}-07-01`;
+  ui.rekapEnd = `${m[2]}-06-30`;
+  renderApp();
+}
 function rekapSetPreset(preset) {
   const p = REKAP_PRESETS.some(x => x[0] === preset) ? preset : '1m';
+  ui.rekapTA = '';
   ui.rekapPreset = p;
   const end = /^\d{4}-\d{2}-\d{2}$/.test(ui.rekapEnd || '') ? ui.rekapEnd : todayISO();
   const r = rekapRangeFromPreset(p, end);
@@ -15756,6 +15948,7 @@ function rekapSetTanggal(which, value) {
     else ui.rekapStart = ui.rekapEnd;
   }
   ui.rekapPreset = 'kustom';
+  ui.rekapTA = '';
   renderApp();
 }
 function rekapSetHalaqah(value) { ui.rekapHalaqah = String(value || ''); renderApp(); }
@@ -16035,7 +16228,7 @@ function rekapDokKopHTML(judul, subjudul, infoKiri, infoKanan) {
         <div class="rp-inst">${esc(branch ? branch.nama : (lembaga.nama || '—'))}</div>
         <div class="rp-addr">${esc(branch ? (branch.alamat || '—') : (lembaga.alamat || '—'))}${kontak ? ` · ${esc(kontak)}` : ''}</div>
         <div class="rp-title">${esc(judul)}</div>
-        <div class="rp-year">${esc(subjudul || ACADEMIC_YEAR)}</div>
+        <div class="rp-year">${esc(subjudul || activeAcademicYearLabel())}</div>
       </div>
     </div>
     <div class="rp-ident">
@@ -16062,7 +16255,7 @@ function buildRekapCetakHTML(start, end) {
   const tot = rekapTotal(rows);
   const branch = getActiveBranch();
   const lembaga = getActiveLembaga();
-  const kop = rekapDokKopHTML('Rekap Keseluruhan Santri', `${ACADEMIC_YEAR} · Tahfidz Metode Kauny`,
+  const kop = rekapDokKopHTML('Rekap Keseluruhan Santri', `${activeAcademicYearLabel()} · Tahfidz Metode Kauny`,
     [['Lembaga', lembaga.nama || '—'], ['Cabang', branch ? `${branch.nama} (${branch.kode})` : '—'], ['Rentang Tanggal', rekapRangeLabel(start, end)]],
     [['Jumlah Santri', `${rows.length} santri`], ['Tanggal Cetak', formatDateLong(todayISO())], ['Cakupan', rekapCakupanLabel()]]
   );
@@ -16198,7 +16391,7 @@ function buildRekapRaporSantriHTML(santriId) {
   const h = (state.halaqah || []).find(x => x.id === s.halaqahId) || null;
   const p = h ? (state.pengajar || []).find(x => x.id === h.pengajarId) : null;
   const w = (state.wali || []).find(x => x.id === s.waliId) || null;
-  const kop = rekapDokKopHTML('Rapor Capaian Tahfidz (Periode Rentang)', `${ACADEMIC_YEAR} · Tahfidz Metode Kauny`,
+  const kop = rekapDokKopHTML('Rapor Capaian Tahfidz (Periode Rentang)', `${activeAcademicYearLabel()} · Tahfidz Metode Kauny`,
     [['Nama Santri', s.nama], ['NIS', s.nis], ['Kelas', s.kelas || '—'], ['Halaqah', h ? h.nama : '—'], ['Pembimbing', p ? p.nama : '—']],
     [['Cabang', branch ? `${branch.nama} (${branch.kode})` : '—'], ['Periode', rekapRangeLabel(start, end)], ['Wali', w ? w.nama : '—'], ['Target Juz', `${row.target} juz`], ['Tanggal Cetak', formatDateLong(todayISO())]]
   );
@@ -16256,6 +16449,7 @@ PAGES.rekap_santri = {
     const tot = rekapTotal(rows);
     const readOnly = isWakifSession();
     const presetBtn = (k, label) => `<button type="button" class="btn ${info.r.preset === k ? 'primary' : 'outline'} sm" onclick="rekapSetPreset('${k}')">${esc(label)}</button>`;
+    const taOptsRK = `<option value=""${!ui.rekapTA ? ' selected' : ''}>Semua Tahun</option>` + rekapTahunAjaranList().map(t => `<option value="${esc(t)}"${ui.rekapTA === t ? ' selected' : ''}>TA ${esc(t)}</option>`).join('');
     const body = rows.length ? rows.map((r, i) => `<tr>
         <td class="col-no">${i + 1}</td>
         <td><span class="mono">${esc(r.s.nis)}</span></td>
@@ -16315,9 +16509,10 @@ PAGES.rekap_santri = {
       <div class="card section-gap">
         <div class="card-body" style="padding:13px 16px">
           <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:6px">
-            <span class="label" style="margin:0;white-space:nowrap">Rentang:</span>
+            <div style="min-width:170px"><label class="label" for="rekapTA">Tahun Ajaran</label><select class="select" id="rekapTA" onchange="rekapSetTahunAjaran(this.value)">${taOptsRK}</select></div>
+            <span class="label" style="margin:0;white-space:nowrap;align-self:flex-end;padding-bottom:8px">Rentang:</span>
             ${REKAP_PRESETS.map(p => presetBtn(p[0], p[1])).join('')}
-            ${info.r.preset === 'kustom' ? `<span class="badge blue">Kustom</span>` : ''}
+            ${info.r.preset === 'kustom' ? `<span class="badge blue" style="align-self:flex-end">Kustom</span>` : ''}
           </div>
           <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:10px">
             <div><label class="label" for="rekapMulai">Tanggal Mulai</label><input class="input" id="rekapMulai" type="date" value="${esc(info.r.start)}" onchange="rekapSetTanggal('start', this.value)"></div>
@@ -16494,7 +16689,7 @@ PAGES.alumni = {
    ========================================================================== */
 function kenTahunDefault() {
   const lem = (typeof getActiveLembaga === 'function') ? getActiveLembaga() : null;
-  const ta = (lem && lem.tahunAjaran) ? String(lem.tahunAjaran) : ACADEMIC_YEAR;
+  const ta = (lem && lem.tahunAjaran) ? String(lem.tahunAjaran) : activeAcademicYearLabel();
   const m = ta.match(/(\d{4})\s*[\/\-]\s*(\d{4})/);
   if (!m) return ta;
   return `${Number(m[1]) + 1}/${Number(m[2]) + 1}`;
@@ -17246,7 +17441,7 @@ function monBuildLaporanHTML() {
         <div class="rp-inst">${esc(lem.nama || (branch ? branch.nama : '—'))}</div>
         <div class="rp-addr">${esc(lem.alamat || (branch ? branch.alamat : '—'))}${kontak ? ` · ${esc(kontak)}` : ''}</div>
         <div class="rp-title">Laporan Monitoring Progres Pengisian &amp; Capaian</div>
-        <div class="rp-year">${esc(ACADEMIC_YEAR)} · <b>Tahfidz Metode Kauny</b></div>
+        <div class="rp-year">${esc(activeAcademicYearLabel())} · <b>Tahfidz Metode Kauny</b></div>
       </div>
     </div>
     <div class="rp-ident">
@@ -18025,7 +18220,7 @@ function emptyBranchData(branch) {
     activeLembagaId: lembagaId,
     lembaga: [{
       id: lembagaId, nama: branch.nama, singkatan: String(branch.nama || '').toUpperCase().slice(0, 30), npsn: '',
-      alamat: branch.alamat || '—', kepala: branch.kepala || '—', telepon: '', email: '', tahunAjaran: ACADEMIC_YEAR,
+      alamat: branch.alamat || '—', kepala: branch.kepala || '—', telepon: '', email: '', tahunAjaran: activeAcademicYearLabel(),
       adminUser: db.settings.adminUser || DEFAULT_ADMIN_USER, adminPin: db.settings.adminPin || DEFAULT_ADMIN_PIN, aktif: true
     }],
     pengajar: [], halaqah: [], wali: [], wakif: [], santri: [], setoran: [], murojaah: [], tasmi: [], absensi: [], penilaian: [],
@@ -18712,7 +18907,7 @@ function buildLaporanWakifHTML(periode) {
         <div class="rp-inst">${esc(branch ? branch.nama : '—')}</div>
         <div class="rp-addr">${esc(branch ? branch.alamat : '—')}${kontak ? ` · ${esc(kontak)}` : ''}</div>
         <div class="rp-title">Laporan Capaian Program Tahfidz untuk Wakif</div>
-        <div class="rp-year">${esc(ACADEMIC_YEAR)} · <b>Tahfidz Metode Kauny</b></div>
+        <div class="rp-year">${esc(activeAcademicYearLabel())} · <b>Tahfidz Metode Kauny</b></div>
       </div>
     </div>
 
@@ -19962,7 +20157,7 @@ function tabunganKopHTML(judul, sub) {
         <div class="rp-inst">${esc(branch ? branch.nama : (lem.nama || '—'))}</div>
         <div class="rp-addr">${esc(branch ? (branch.alamat || '—') : (lem.alamat || '—'))}${kontak ? ` · ${esc(kontak)}` : ''}</div>
         <div class="rp-title">${esc(judul)}</div>
-        <div class="rp-year">${esc(sub || ACADEMIC_YEAR)} · <b>Tahfidz Metode Kauny</b></div>
+        <div class="rp-year">${esc(sub || activeAcademicYearLabel())} · <b>Tahfidz Metode Kauny</b></div>
       </div>
     </div>`;
 }
@@ -19988,7 +20183,7 @@ function cetakBukuTabungan(santriId) {
       <td class="r">${formatRupiah(m.jumlah)}</td><td>${esc(m.metode || 'tunai')}</td><td>${esc(m.keterangan || '—')}</td><td>${esc(m.petugas || '—')}</td><td class="r">${formatRupiah(m.saldoBerjalan)}</td>
     </tr>`).join('') : '<tr><td colspan="8" class="c">Belum ada mutasi tabungan.</td></tr>';
   const html = `<article class="rapor-doc rekap-report" aria-label="Buku Tabungan Santri">
-    ${tabunganKopHTML('Buku Tabungan Santri', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Buku Tabungan Santri', activeAcademicYearLabel())}
     <div class="rp-ident">
       <div>
         <div class="rp-id-row"><span class="k">Nama Santri</span><span>:</span><span class="v">${esc(s.nama)}</span></div>
@@ -20049,7 +20244,7 @@ function cetakRekapTabungan() {
     ? `<th class="c" style="width:22px">No</th><th>Halaqah</th><th>Level</th><th>Pembimbing</th><th class="c">Santri</th><th class="c">Menabung</th><th class="r">Saldo</th><th class="r">Setor</th><th class="r">Tarik</th><th class="r">Rata Saldo</th>`
     : `<th class="c" style="width:22px">No</th><th>NIS</th><th>Nama Santri</th><th>Kelas</th><th>Level</th><th>Halaqah</th><th class="r">Setor</th><th class="r">Tarik</th><th class="r">Saldo</th><th class="c">Trx</th><th>Terakhir</th>`;
   const html = `<article class="rapor-doc rekap-report" aria-label="Rekap Tabungan Santri">
-    ${tabunganKopHTML('Rekap Tabungan Santri', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Rekap Tabungan Santri', activeAcademicYearLabel())}
     <div class="rp-ident">
       <div>
         <div class="rp-id-row"><span class="k">Lingkup Rekap</span><span>:</span><span class="v">${esc(tabFilterLabel())}</span></div>
@@ -21583,7 +21778,7 @@ function kljCetakSuratTagihan(santriId) {
   const lem = getActiveLembaga();
   const branch = getActiveBranch();
   const html = `<article class="rapor-doc rekap-report" aria-label="Surat Tagihan">
-    ${tabunganKopHTML('Surat Tagihan Sahriyah', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Surat Tagihan Sahriyah', activeAcademicYearLabel())}
     <div class="rp-ident">
       <div><div class="rp-id-row"><span class="k">Nama Santri</span><span>:</span><span class="v">${esc(s.nama)}</span></div>
       <div class="rp-id-row"><span class="k">NIS</span><span>:</span><span class="v">${esc(s.nis || '—')}</span></div>
@@ -21616,7 +21811,7 @@ function kljCetakKartuSantri(santriId) {
     .sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')));
   const tagsAsc = r.tags.slice().sort((a, b) => String(a.bulan || '').localeCompare(String(b.bulan || '')));
   const html = `<article class="rapor-doc rekap-report" aria-label="Kartu Rekap Sahriyah Santri">
-    ${tabunganKopHTML('Kartu Rekap Sahriyah Santri', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Kartu Rekap Sahriyah Santri', activeAcademicYearLabel())}
     <div class="rp-ident">
       <div>
         <div class="rp-id-row"><span class="k">Nama Santri</span><span>:</span><span class="v">${esc(s.nama)}</span></div>
@@ -21663,7 +21858,7 @@ function kljCetakRekapSantri() {
     return `<tr><td class="c">${i + 1}</td><td>${esc(s.nis || '')}</td><td>${esc(s.nama)}</td><td>${esc(s.kelas || '—')}</td><td>${esc(h ? h.nama : '—')}</td><td class="r">${k ? kljRupiah(kljKesepakatanNominal(k)) : '—'}</td><td class="r">${kljRupiah(r.totalTagihan)}</td><td class="r">${kljRupiah(r.totalDibayar)}</td><td class="r">${kljRupiah(r.sisa)}</td><td class="r">${kljRupiah(r.lebih)}</td><td class="c">${esc(kljStatusLabel(r.status))}</td><td>${esc(ket)}</td></tr>`;
   }).join('');
   const html = `<article class="rapor-doc rekap-report" aria-label="Rekap Sahriyah per Santri">
-    ${tabunganKopHTML('Rekap Sahriyah per Santri', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Rekap Sahriyah per Santri', activeAcademicYearLabel())}
     <div class="rp-section"><h4 class="rp-section-title">Daftar Santri (${rows.length} santri)</h4>
       <table class="rp-table"><thead><tr><th class="c" style="width:20px">No</th><th>NIS</th><th>Nama Santri</th><th>Kelas</th><th>Halaqah</th><th class="r">Kesepakatan/bln</th><th class="r">Total Tagihan</th><th class="r">Total Dibayar</th><th class="r">Sisa</th><th class="r">Lebih</th><th class="c">Status</th><th>Keterangan</th></tr></thead>
       <tbody>${bodyRows}</tbody>
@@ -21683,7 +21878,7 @@ function kljCetakRekapTunggakan() {
   if (!rows.length) { toast('Tidak ada tunggakan pada filter ini.', 'warn'); return; }
   const total = rows.reduce((a, t) => a + kljSisaTagihan(t), 0);
   const html = `<article class="rapor-doc rekap-report" aria-label="Rekap Tunggakan">
-    ${tabunganKopHTML('Rekap Tunggakan Sahriyah', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Rekap Tunggakan Sahriyah', activeAcademicYearLabel())}
     <div class="rp-section"><h4 class="rp-section-title">Daftar Tunggakan (${rows.length} tagihan)</h4>
       <table class="rp-table"><thead><tr><th class="c" style="width:22px">No</th><th>NIS</th><th>Nama Santri</th><th>Kelas</th><th>Bulan</th><th class="r">Tagihan</th><th class="r">Dibayar</th><th class="r">Sisa</th></tr></thead>
       <tbody>${rows.map((t, i) => { const s = (state.santri || []).find(x => x.id === t.santriId) || {}; return `<tr><td class="c">${i + 1}</td><td>${esc(s.nis || '')}</td><td>${esc(s.nama || '—')}</td><td>${esc(s.kelas || '—')}</td><td>${esc(kljBulanLabel(t.bulan))}</td><td class="r">${kljRupiah(t.jumlah)}</td><td class="r">${kljRupiah(kljDibayar(t.id))}</td><td class="r">${kljRupiah(kljSisaTagihan(t))}</td></tr>`; }).join('')}</tbody>
@@ -21856,7 +22051,7 @@ function kljCetakKeringanan() {
   const list = kljList('keringanan');
   if (!list.length) { toast('Belum ada data keringanan.', 'warn'); return; }
   const html = `<article class="rapor-doc rekap-report" aria-label="Daftar Keringanan">
-    ${tabunganKopHTML('Daftar Beasiswa & Subsidi Santri', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Daftar Beasiswa & Subsidi Santri', activeAcademicYearLabel())}
     <div class="rp-section"><h4 class="rp-section-title">Keringanan Santri (${list.length})</h4>
       <table class="rp-table"><thead><tr><th class="c">No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Jenis</th><th>Program</th><th class="c">Persen</th><th class="r">Nominal</th><th>Sumber</th><th>Status</th></tr></thead>
       <tbody>${list.map((x, i) => { const s = (state.santri || []).find(y => y.id === x.santriId) || {}; return `<tr><td class="c">${i + 1}</td><td>${esc(s.nis || '')}</td><td>${esc(s.nama || '')}</td><td>${esc(s.kelas || '')}</td><td>${esc(x.jenis)}</td><td>${esc(x.namaProgram || '')}</td><td class="c">${x.persen || 0}%</td><td class="r">${kljRupiah(x.nominal)}</td><td>${esc(x.sumberDana || '')}</td><td>${esc(x.status)}</td></tr>`; }).join('')}</tbody></table>
@@ -22156,7 +22351,7 @@ function kljBuildLpjHTML() {
       <div class="rp-kop-text"><div class="rp-inst">${esc(lem.nama || (branch ? branch.nama : '—'))}</div>
       <div class="rp-addr">${esc(lem.alamat || (branch ? branch.alamat : '—'))}${kontak ? ` · ${esc(kontak)}` : ''}</div>
       <div class="rp-title">Laporan Pertanggungjawaban (LPJ) Keuangan</div>
-      <div class="rp-year">${esc(ACADEMIC_YEAR)} · Periode ${esc(d.periodeLabel)} · <b>Tahfidz Metode Kauny</b></div></div></div>
+      <div class="rp-year">${esc(activeAcademicYearLabel())} · Periode ${esc(d.periodeLabel)} · <b>Tahfidz Metode Kauny</b></div></div></div>
     <div class="rp-ident">
       <div><div class="rp-id-row"><span class="k">Cabang</span><span>:</span><span class="v">${esc(branch ? `${branch.nama} (${branch.kode})` : '—')}</span></div>
       <div class="rp-id-row"><span class="k">Periode</span><span>:</span><span class="v">${esc(d.periodeLabel)}</span></div></div>
@@ -22544,7 +22739,7 @@ function kljCetakSlipHonor(id) {
   const h = kljList('honor').find(x => x.id === id);
   if (!h) return;
   const html = `<article class="rapor-doc rekap-report" aria-label="Slip Honor">
-    ${tabunganKopHTML('Slip Honor Guru', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Slip Honor Guru', activeAcademicYearLabel())}
     <div class="rp-ident">
       <div><div class="rp-id-row"><span class="k">Nama Pengajar</span><span>:</span><span class="v">${esc(h.namaPengajar)}</span></div>
       <div class="rp-id-row"><span class="k">Periode</span><span>:</span><span class="v">${esc(h.periode)}</span></div></div>
@@ -22946,7 +23141,7 @@ function kljCetakLaporanProgram() {
   pen.forEach(d => { const p = d.program || 'Umum'; if (!prog[p]) prog[p] = { masuk: 0, keluar: 0 }; prog[p].keluar += Number(d.jumlah) || 0; });
   const rows = Object.keys(prog).map(p => ({ p, ...prog[p], sisa: prog[p].masuk - prog[p].keluar }));
   const html = `<article class="rapor-doc rekap-report">
-    ${tabunganKopHTML('Laporan Pertanggungjawaban Dana per Program', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Laporan Pertanggungjawaban Dana per Program', activeAcademicYearLabel())}
     <div class="rp-section"><h4 class="rp-section-title">Rekap Dana Masuk &amp; Penyaluran per Program</h4>
       <table class="rp-table"><thead><tr><th class="c">No</th><th>Program</th><th class="r">Dana Masuk</th><th class="r">Disalurkan</th><th class="r">Saldo</th></tr></thead>
       <tbody>${rows.length ? rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${esc(r.p)}</td><td class="r">${kljRupiah(r.masuk)}</td><td class="r">${kljRupiah(r.keluar)}</td><td class="r">${kljRupiah(r.sisa)}</td></tr>`).join('') : '<tr><td colspan="5" class="c">Belum ada data.</td></tr>'}</tbody></table>
@@ -23094,7 +23289,7 @@ function kljCetakArusKas() {
   if (!rolePerm('view_keuangan')) return;
   const arus = kljArusKasBulanan();
   const html = `<article class="rapor-doc rekap-report">
-    ${tabunganKopHTML('Laporan Arus Kas', ACADEMIC_YEAR)}
+    ${tabunganKopHTML('Laporan Arus Kas', activeAcademicYearLabel())}
     <div class="rp-section"><h4 class="rp-section-title">Arus Kas per Bulan</h4>
       <table class="rp-table"><thead><tr><th>Bulan</th><th class="r">Kas Awal</th><th class="r">Penerimaan</th><th class="r">Pengeluaran</th><th class="r">Kas Akhir</th></tr></thead>
       <tbody>${arus.length ? arus.map(r => `<tr><td>${esc(r.ym)}</td><td class="r">${kljRupiah(r.awal)}</td><td class="r">${kljRupiah(r.masuk)}</td><td class="r">${kljRupiah(r.keluar)}</td><td class="r">${kljRupiah(r.akhir)}</td></tr>`).join('') : '<tr><td colspan="5" class="c">Belum ada mutasi kas.</td></tr>'}</tbody></table>
@@ -23366,7 +23561,7 @@ function buildLaporanKeuanganHTML(period, branchArg) {
         <div class="rp-inst">${esc(branch ? branch.nama : (lembaga.nama || '—'))}</div>
         <div class="rp-addr">${esc(branch ? branch.alamat : (lembaga.alamat || '—'))}${kontak ? ` · ${esc(kontak)}` : ''}</div>
         <div class="rp-title">Laporan Keuangan Madrasah</div>
-        <div class="rp-year">${esc(ACADEMIC_YEAR)} · Periode ${esc(h.label)} · <b>Tahfidz Metode Kauny</b></div>
+        <div class="rp-year">${esc(activeAcademicYearLabel())} · Periode ${esc(h.label)} · <b>Tahfidz Metode Kauny</b></div>
       </div>
     </div>
     <div class="rp-ident">
@@ -23554,7 +23749,7 @@ function buildRekapKeuanganHTML(period) {
         <div class="rp-inst">${esc(lembaga.nama || 'Askar Kauny Pesantren')} — Pusat</div>
         <div class="rp-addr">${esc(lembaga.alamat || '—')}</div>
         <div class="rp-title">Rekap Keuangan Seluruh Cabang</div>
-        <div class="rp-year">${esc(ACADEMIC_YEAR)} · Periode ${esc(perLabel)} · <b>Tahfidz Metode Kauny</b></div>
+        <div class="rp-year">${esc(activeAcademicYearLabel())} · Periode ${esc(perLabel)} · <b>Tahfidz Metode Kauny</b></div>
       </div>
     </div>
     <div class="rp-ident">
@@ -24678,7 +24873,7 @@ function abgKopForBranch(branch, lembaga, judul, sub) {
         <div class="rp-inst">${esc((branch && branch.nama) || lem.nama || '—')}</div>
         <div class="rp-addr">${esc((branch && branch.alamat) || lem.alamat || '—')}${kontak ? ` · ${esc(kontak)}` : ''}</div>
         <div class="rp-title">${esc(judul)}</div>
-        <div class="rp-year">${esc(sub || (ACADEMIC_YEAR + ' · Askar Kauny Pesantren'))}</div>
+        <div class="rp-year">${esc(sub || (activeAcademicYearLabel() + ' · Askar Kauny Pesantren'))}</div>
       </div>
     </div>`;
 }
@@ -24993,7 +25188,7 @@ function mapRowsToState(branchRow, rows, adminRow) {
     kepala: (lembagaRow && lembagaRow.kepala) || branchRow.kepala || '',
     telepon: (lembagaRow && lembagaRow.telepon) || '',
     email: (lembagaRow && lembagaRow.email) || '',
-    tahunAjaran: (lembagaRow && lembagaRow.tahun_ajaran) || ACADEMIC_YEAR,
+    tahunAjaran: (lembagaRow && lembagaRow.tahun_ajaran) || activeAcademicYearLabel(),
     adminUser: '', adminPin: '', aktif: true
   }];
 
@@ -25541,7 +25736,7 @@ function buildRowsForBranch(branch) {
   rows.lembaga = [{
     branch_id: bid, nama: l.nama || branch.nama || '', singkatan: l.singkatan || '',
     npsn: l.npsn || '', alamat: l.alamat || '', kepala: l.kepala || '',
-    telepon: l.telepon || '', email: l.email || '', tahun_ajaran: l.tahunAjaran || ACADEMIC_YEAR
+    telepon: l.telepon || '', email: l.email || '', tahun_ajaran: l.tahunAjaran || activeAcademicYearLabel()
   }];
   rows.pengajar = (data.pengajar || []).map(p => ({
     id: p.id, branch_id: bid, nip: p.nip || '', nama: p.nama || '', jk: p.jenisKelamin === 'P' ? 'P' : 'L',
@@ -25644,16 +25839,16 @@ function buildRowsForBranch(branch) {
     lulus: !!p.lulus, warna: p.warna || 'gray', deskripsi: p.desc || '', urutan: idx
   }));
   rows.penilaian = (data.penilaian || []).map(p => ({
-    id: p.id, branch_id: bid, santri_id: p.santriId, periode: p.periode || PERIODE,
+    id: p.id, branch_id: bid, santri_id: p.santriId, periode: p.periode || activePeriode(),
     nilai: p.nilai && typeof p.nilai === 'object' ? p.nilai : {},
     nilai_akhir: cloudNum(p.nilaiAkhir), predikat: p.predikat || '',
     lulus: p.lulus === null || p.lulus === undefined ? null : !!p.lulus, catatan: p.catatan || ''
   }));
   rows.rapor_snapshots = (data.raporSnapshots || []).map(s => ({
-    id: s.id, branch_id: bid, santri_id: s.santriId, periode: s.periode || s.periodeLabel || PERIODE,
+    id: s.id, branch_id: bid, santri_id: s.santriId, periode: s.periode || s.periodeLabel || activePeriode(),
     nomor: s.nomor || '',
     jenis_periode: ['bulanan','khusus','semester','tahunan'].includes(s.jenisPeriode) ? s.jenisPeriode : 'semester',
-    tahun_ajaran: s.tahunAjaran || ACADEMIC_YEAR,
+    tahun_ajaran: s.tahunAjaran || activeAcademicYearLabel(),
     tanggal_mulai: cloudDateOrNull(s.tanggalMulai),
     tanggal_selesai: cloudDateOrNull(s.tanggalSelesai),
     status: ['Draft','Menunggu Verifikasi','Disetujui','Diterbitkan'].includes(s.status) ? s.status : 'Diterbitkan',
@@ -26612,6 +26807,7 @@ async function loadDataForSession(sess) {
   state = getActiveBranch().data;
   if (sess && sess.role === 'guru') enforceGuruScope();
   branches.forEach(b => refreshBranchSnapshot(b));
+  try { await loadPengaturanAkademik(); } catch (e) { /* fallback lokal */ }
 }
 
 /* ---------- Sesi & login Supabase ---------- */
@@ -28166,7 +28362,7 @@ function psBuildRaporDiniyahHTML(santriId, semester) {
         <div class="rp-inst">${esc(lembaga.nama || '—')}</div>
         <div class="rp-addr">${esc(lembaga.alamat || '—')}${branch ? ` · ${esc(branch.nama)} (${esc(branch.kode)})` : ''}</div>
         <div class="rp-title">Rapor Diniyah &amp; Kitab Kuning</div>
-        <div class="rp-year">${esc(psSemesterLabel(semester))} · ${esc(lembaga.tahunAjaran || ACADEMIC_YEAR)}</div>
+        <div class="rp-year">${esc(psSemesterLabel(semester))} · ${esc(lembaga.tahunAjaran || activeAcademicYearLabel())}</div>
       </div>
     </div>
     <div class="rp-ident">
@@ -30594,7 +30790,7 @@ function kpTahunAjaranList() {
 }
 function kpDefaultTahunAjaran() {
   const l = (state.lembaga && state.lembaga[0]) || {};
-  return l.tahunAjaran || ACADEMIC_YEAR || '';
+  return l.tahunAjaran || activeAcademicYearLabel() || '';
 }
 function kpGenerateKode() {
   const d = todayISO().replace(/-/g, '');
@@ -31542,10 +31738,10 @@ function mqResetFilter() { ui.mqFilter = { periode: '', cabang: '', status: '', 
 function mqPeriodeList() {
   const set = new Set();
   ['mqKpiCapaian', 'mqEvaluasiMutu', 'mqSopKepatuhan', 'mqEvaluasiKepala', 'mqKpiIndikator'].forEach(k => mqList(k).forEach(x => { if (x.periode) set.add(x.periode); }));
-  set.add(PERIODE);
+  set.add(activePeriode());
   return Array.from(set);
 }
-function mqPeriodeDefault() { return PERIODE || '2025/2026 - Genap'; }
+function mqPeriodeDefault() { return activePeriode() || '2025/2026 - Genap'; }
 function mqMatchPeriode(x, f) { return !f.periode || String(x.periode || '') === f.periode; }
 
 /* ---------- Form: KPI Indikator ---------- */
@@ -32382,7 +32578,7 @@ function ppPengajarOptions(selected, allowEmpty) {
 function ppHalaqahOptions(selected, allowEmpty) {
   return `${allowEmpty ? '<option value="">— Pilih halaqah —</option>' : ''}` + (state.halaqah || []).map(h => `<option value="${esc(h.id)}"${h.id === selected ? ' selected' : ''}>${esc(h.nama)}</option>`).join('');
 }
-function ppPeriodeDefault() { return (typeof PERIODE !== 'undefined' && PERIODE) ? PERIODE : '2025/2026 - Genap'; }
+function ppPeriodeDefault() { return (typeof activePeriode() !== 'undefined' && activePeriode()) ? activePeriode() : '2025/2026 - Genap'; }
 function ppToday() { return todayISO(); }
 function ppDaysUntil(d) { if (!d) return null; const dt = parseDateAny(d); if (!dt) return null; const n = new Date(); n.setHours(0, 0, 0, 0); return Math.ceil((dt.getTime() - n.getTime()) / 86400000); }
 function ppAudit(aksi, ket) { try { catatAudit(aksi, ket); } catch (e) { /* abaikan */ } }
@@ -32543,7 +32739,7 @@ function ppRekapDocHtml(forPrint) {
 function ppOpenKalender(id) {
   if (!ppCanKurikulum()) { toast('Akses ditolak.', 'error'); return; }
   const existing = id ? ppList('ppKalender').find(x => x.id === id) : null;
-  const k = existing || { nama: '', jenis: 'Kalender Akademik', tanggalMulai: todayISO(), tanggalSelesai: todayISO(), semester: 'Genap', tahunAjaran: (state.lembaga && state.lembaga[0] && state.lembaga[0].tahunAjaran) || ACADEMIC_YEAR, keterangan: '' };
+  const k = existing || { nama: '', jenis: 'Kalender Akademik', tanggalMulai: todayISO(), tanggalSelesai: todayISO(), semester: 'Genap', tahunAjaran: (state.lembaga && state.lembaga[0] && state.lembaga[0].tahunAjaran) || activeAcademicYearLabel(), keterangan: '' };
   openModal({
     title: existing ? 'Edit Agenda Kalender' : 'Tambah Agenda Kalender',
     body: `<div class="form-grid">
@@ -33377,7 +33573,7 @@ function ppKaldikById(id) { return ppKaldikList().find(x => x.id === id) || null
 function ppOpenKaldikFile(id) {
   if (!ppCanKurikulum()) { toast('Akses ditolak.', 'error'); return; }
   const existing = id ? ppKaldikById(id) : null;
-  const f = existing || { nama: '', tahunAjaran: (state.lembaga && state.lembaga[0] && state.lembaga[0].tahunAjaran) || ACADEMIC_YEAR, semester: 'Genap', keterangan: '', namaFile: '', mime: '', dataUrl: '', uploadedBy: '' };
+  const f = existing || { nama: '', tahunAjaran: (state.lembaga && state.lembaga[0] && state.lembaga[0].tahunAjaran) || activeAcademicYearLabel(), semester: 'Genap', keterangan: '', namaFile: '', mime: '', dataUrl: '', uploadedBy: '' };
   _ppKaldikDraft = existing && existing.dataUrl ? { dataUrl: existing.dataUrl, namaFile: existing.namaFile, mime: existing.mime } : null;
   openModal({
     title: existing ? 'Edit File Kalender Akademik' : 'Unggah File Kalender Akademik',
@@ -33964,7 +34160,7 @@ function ppdbNoDaftar() { const y = String(todayISO()).slice(0, 4); let i = nbLi
 function ppdbOpenPendaftar(id) {
   if (!nbCanManage('ppdb')) { toast('Akses ditolak.', 'error'); return; }
   const existing = id ? ppdbPendaftarById(id) : null;
-  const base = { nomor: ppdbNoDaftar(), nis: '', nama: '', jk: 'L', tempatLahir: '', tanggalLahir: '', asalSekolah: '', alamat: '', namaOrtu: '', noHp: '', email: '', program: 'Tahfidz', gelombang: 'Gelombang 1', tahunAjaran: (state.lembaga && state.lembaga[0] && state.lembaga[0].tahunAjaran) || ACADEMIC_YEAR, status: 'Baru', catatan: '', biayaPendaftaran: 0, statusBayar: 'Belum Bayar', level: 'Level 1', targetJuz: 1, statusKeluarga: 'Lengkap', statusEkonomi: 'Mampu', statusKesantrian: 'Mukim' };
+  const base = { nomor: ppdbNoDaftar(), nis: '', nama: '', jk: 'L', tempatLahir: '', tanggalLahir: '', asalSekolah: '', alamat: '', namaOrtu: '', noHp: '', email: '', program: 'Tahfidz', gelombang: 'Gelombang 1', tahunAjaran: (state.lembaga && state.lembaga[0] && state.lembaga[0].tahunAjaran) || activeAcademicYearLabel(), status: 'Baru', catatan: '', biayaPendaftaran: 0, statusBayar: 'Belum Bayar', level: 'Level 1', targetJuz: 1, statusKeluarga: 'Lengkap', statusEkonomi: 'Mampu', statusKesantrian: 'Mukim' };
   const p = existing ? { ...base, ...existing } : base;
   const bioField = (key, label, type) => {
     const idAttr = 'ppdb_' + key;
@@ -35582,7 +35778,7 @@ function mgOpenProfil(id) {
 function mgOpenKompetensi(id) {
   if (!mgCanManage()) { toast('Hanya Kepala Cabang atau Pusat yang dapat menilai kompetensi.', 'error'); return; }
   const existing = id ? mgList('guruKompetensi').find(x => x.id === id) : null;
-  const r = existing || { pengajarId: '', periode: PERIODE, tanggal: todayISO(), tahsin: 75, tahfizh: 75, tajwid: 75, pedagogik: 75, metodeKauny: 75, lainnya: 75, catatan: '', dinilaiOleh: mgNamaPelaku() };
+  const r = existing || { pengajarId: '', periode: activePeriode(), tanggal: todayISO(), tahsin: 75, tahfizh: 75, tajwid: 75, pedagogik: 75, metodeKauny: 75, lainnya: 75, catatan: '', dinilaiOleh: mgNamaPelaku() };
   openModal({
     title: existing ? 'Edit Kompetensi Guru' : 'Tambah Pemetaan Kompetensi',
     subtitle: 'Skor 0–100 untuk setiap kompetensi. Level otomatis: Sangat Baik (≥85), Baik (≥70), Cukup (≥60), Perlu Pembinaan (<60).',
@@ -35599,7 +35795,7 @@ function mgOpenKompetensi(id) {
       const pengajarId = String(fd.get('pengajarId') || '').trim();
       if (!pengajarId) throw new Error('Pilih guru terlebih dahulu.');
       const data = {
-        pengajarId, periode: String(fd.get('periode') || PERIODE).trim(),
+        pengajarId, periode: String(fd.get('periode') || activePeriode()).trim(),
         tanggal: String(fd.get('tanggal') || todayISO()),
         catatan: String(fd.get('catatan') || '').trim(),
         dinilaiOleh: String(fd.get('dinilaiOleh') || '').trim()
@@ -35783,7 +35979,7 @@ function mgOpenSupervisi(id) {
 function mgOpenKpi(id) {
   if (!mgCanManage()) { toast('Hanya Kepala Cabang atau Pusat yang dapat mengisi KPI guru.', 'error'); return; }
   const existing = id ? mgList('guruKpi').find(x => x.id === id) : null;
-  const r = existing || { pengajarId: '', periode: PERIODE, tanggal: todayISO(), disiplin: 80, kehadiran: 80, pelaksanaan: 80, kualitas: 80, target: 80, perkembangan: 80, catatan: '', evaluator: mgNamaPelaku() };
+  const r = existing || { pengajarId: '', periode: activePeriode(), tanggal: todayISO(), disiplin: 80, kehadiran: 80, pelaksanaan: 80, kualitas: 80, target: 80, perkembangan: 80, catatan: '', evaluator: mgNamaPelaku() };
   openModal({
     title: existing ? 'Edit KPI & Kinerja Guru' : 'Tambah KPI & Kinerja Guru',
     subtitle: 'Skor otomatis dihitung: Disiplin 15% + Kehadiran 15% + Pelaksanaan 20% + Kualitas 25% + Target 15% + Perkembangan 10%.',
@@ -35800,7 +35996,7 @@ function mgOpenKpi(id) {
       const pengajarId = String(fd.get('pengajarId') || '').trim();
       if (!pengajarId) throw new Error('Pilih guru terlebih dahulu.');
       const data = {
-        pengajarId, periode: String(fd.get('periode') || PERIODE).trim(),
+        pengajarId, periode: String(fd.get('periode') || activePeriode()).trim(),
         tanggal: String(fd.get('tanggal') || todayISO()),
         catatan: String(fd.get('catatan') || '').trim(),
         evaluator: String(fd.get('evaluator') || '').trim()
@@ -36175,14 +36371,14 @@ function mgJadwalSlug(txt) {
 }
 function mgJadwalTahunAjaran() {
   const l = (state && state.lembaga && state.lembaga[0]) || {};
-  const ta = String(l.tahunAjaran || ACADEMIC_YEAR || '');
+  const ta = String(l.tahunAjaran || activeAcademicYearLabel() || '');
   const m = ta.match(/(\d{4})\s*[\/\-]\s*(\d{4})/);
   if (m) return `${m[1]}-${m[2]}`;
   return String(new Date().getFullYear());
 }
 function mgJadwalPeriodeLabel() {
   const l = (state && state.lembaga && state.lembaga[0]) || {};
-  return String(l.tahunAjaran || ACADEMIC_YEAR || '—');
+  return String(l.tahunAjaran || activeAcademicYearLabel() || '—');
 }
 function mgJadwalVisibleList() { return mgFilterOwn(mgList('guruJadwal'), 'guruJadwal'); }
 function mgJadwalSort(list) {
