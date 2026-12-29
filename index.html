@@ -1673,6 +1673,18 @@ body{background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.6}
   .nav-item{font-size:14.5px;padding:11px 12px}
   .table{font-size:13px}
 }
+
+/* ===== Perbaikan kuat header brand sidebar (anti-tabrakan breadcrumb) ===== */
+.sidebar-brand{overflow:hidden;align-items:flex-start;max-width:100%;box-sizing:border-box}
+.sidebar-brand > div{min-width:0;flex:1 1 auto;overflow:hidden}
+.sidebar-brand .brand-title{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.sidebar-brand .brand-title small{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.3;letter-spacing:.02em;font-size:8.5px;font-weight:700}
+.sidebar-brand .brand-sub{white-space:normal;overflow-wrap:anywhere;font-size:10px}
+.brand-mark{flex:0 0 40px;width:40px;height:40px}
+@media (max-width:1200px){
+  .sidebar-brand .brand-title{font-size:13px}
+  .sidebar-brand .brand-title small{font-size:8px}
+}
 </style>
 </head>
 <body>
