@@ -4221,6 +4221,7 @@ const ui = {
   kljBantuanQ: '',
   psTab: 'asrama',
   psKamarId: null,
+  psFilterLevel: '',
   psAbsenTanggal: null,
   psAbsenDraft: null,
   psDiniyahTab: 'mapel',
@@ -25689,7 +25690,8 @@ function mapRowsToState(branchRow, rows, adminRow) {
   /* Modul Pesantren: 7 tabel baru. */
   const asramaKamar = (rows.asrama_kamar || []).map(k => ({
     id: k.id, nama: k.nama || '', gedung: k.gedung || '', jenis: k.jenis === 'Putri' ? 'Putri' : 'Putra',
-    kapasitas: Number(cloudNum(k.kapasitas)) || 0, musyrifId: k.musyrif_id || '', catatan: k.catatan || ''
+    kapasitas: Number(cloudNum(k.kapasitas)) || 0, musyrifId: k.musyrif_id || '', catatan: k.catatan || '',
+    level: k.level || 'Campuran'
   }));
   const asramaPenghuni = (rows.asrama_penghuni || []).map(p => ({
     id: p.id, kamarId: p.kamar_id || '', santriId: p.santri_id || '', tanggalMasuk: p.tanggal_masuk || '',
@@ -26237,7 +26239,7 @@ function buildRowsForBranch(branch) {
   rows.asrama_kamar = (data.asramaKamar || []).map(k => ({
     id: k.id, branch_id: bid, nama: k.nama || '', gedung: k.gedung || '',
     jenis: k.jenis === 'Putri' ? 'Putri' : 'Putra', kapasitas: Math.max(0, Math.round(Number(k.kapasitas) || 0)),
-    musyrif_id: k.musyrifId || null, catatan: k.catatan || ''
+    musyrif_id: k.musyrifId || null, catatan: k.catatan || '', level: k.level || 'Campuran'
   }));
   rows.asrama_penghuni = (data.asramaPenghuni || []).map(p => ({
     id: p.id, branch_id: bid, kamar_id: p.kamarId || null, santri_id: p.santriId || null,
@@ -27437,6 +27439,7 @@ const PS_TABLES = ['asrama_kamar', 'asrama_penghuni', 'asrama_absensi', 'diniyah
 const PS_TABLES_SANTRI = ['asrama_penghuni', 'asrama_absensi', 'diniyah_setoran', 'diniyah_ujian', 'mutabaah_ibadah'];
 const PS_MISSING_NOTE = 'Tabel modul pesantren belum ada di Supabase — jalankan database-schema-lengkap-v2.sql di SQL Editor.';
 const PS_KAMAR_JENIS = ['Putra', 'Putri'];
+const PS_KAMAR_LEVELS = ['Campuran'].concat(LEVEL_LIST);
 const PS_ABSEN_STATUS = ['Hadir', 'Izin', 'Sakit', 'Alpa'];
 const PS_MAPEL_JENIS = ['Kitab Kuning', 'Bahasa Arab', 'Akhlak', 'Fikih', 'Nahwu', 'Shorof', 'Tajwid', 'Lainnya'];
 const PS_SETORAN_JENIS = ['Sorogan', 'Bandongan', 'Hafalan'];
@@ -27472,7 +27475,8 @@ function psNormalizeState(s) {
     id: str(k.id) || uid('kamar'), nama: str(k.nama) || 'Kamar', gedung: str(k.gedung),
     jenis: J_KAMAR.includes(k.jenis) ? k.jenis : 'Putra',
     kapasitas: Math.max(0, Math.round(Number(k.kapasitas) || 0)),
-    musyrifId: str(k.musyrifId), catatan: str(k.catatan)
+    musyrifId: str(k.musyrifId), catatan: str(k.catatan),
+    level: PS_KAMAR_LEVELS.includes(str(k.level)) ? str(k.level) : (PS_KAMAR_LEVELS.find(x => x.toLowerCase() === str(k.level).toLowerCase()) || 'Campuran')
   }));
   s.asramaPenghuni = arr('asramaPenghuni').filter(x => x && typeof x === 'object').map(p => ({
     id: str(p.id) || uid('penghuni'), kamarId: str(p.kamarId), santriId: str(p.santriId),
@@ -27584,6 +27588,38 @@ function psPengajarNama(id) {
 function psSantriById(id) { return (state && state.santri || []).find(s => s.id === id) || null; }
 function psSantriNama(id) { const s = psSantriById(id); return s ? s.nama : '—'; }
 function psKamarById(id) { return psList('asramaKamar').find(k => k.id === id) || null; }
+function psKamarLevel(k) {
+  const v = String((k && k.level) || '').trim();
+  return PS_KAMAR_LEVELS.find(x => x.toLowerCase() === v.toLowerCase()) || 'Campuran';
+}
+function psKamarLevelBadge(k) {
+  const lv = psKamarLevel(k);
+  return lv === 'Campuran' ? psBadge('Campuran', 'gray') : psBadge(`Khusus ${lv}`, 'purple');
+}
+function psKamarLevelOptions(selected, includeAll) {
+  const sel = String(selected || '');
+  const head = includeAll ? `<option value="">Semua Level</option>` : '';
+  return head + PS_KAMAR_LEVELS.map(lv => `<option value="${esc(lv)}"${sel === lv ? ' selected' : ''}>${esc(lv === 'Campuran' ? 'Campuran (semua level)' : lv)}</option>`).join('');
+}
+function psCariLevelKamar(v) { const t = String(v || '').trim().toLowerCase(); return PS_KAMAR_LEVELS.find(x => x.toLowerCase() === t) || ''; }
+function psCariLevelSantri(v) { const t = String(v || '').trim().toLowerCase(); return LEVEL_LIST.find(x => x.toLowerCase() === t) || ''; }
+function psKamarLevelMismatch(santri, kamar) {
+  const lv = psKamarLevel(kamar);
+  if (lv === 'Campuran' || !santri) return '';
+  const sl = normalizeLevel(santri.level);
+  if (sl === lv) return '';
+  return `Kamar ini khusus ${lv}. Santri ${santri.nama || '—'} berada di ${sl}.`;
+}
+function psKamarPenghuniTidakSesuai(kamar, levelBaru) {
+  if (!kamar || levelBaru === 'Campuran') return [];
+  return psPenghuniKamar(kamar.id).filter(x => normalizeLevel(x.santri.level) !== levelBaru);
+}
+function psSetFilterLevel(v) {
+  ui.psFilterLevel = PS_KAMAR_LEVELS.includes(v) ? v : '';
+  ui.psKamarId = null;
+  ui.psAbsenDraft = null;
+  renderApp();
+}
 function psMapelById(id) { return psList('diniyahMapel').find(m => m.id === id) || null; }
 function psSantriOpts(selected, allowEmpty, emptyLabel) {
   const list = santriAktifList();
@@ -27592,8 +27628,9 @@ function psSantriOpts(selected, allowEmpty, emptyLabel) {
 function psPengajarOpts(selected, allowEmpty, emptyLabel) {
   return `${allowEmpty ? `<option value="">${esc(emptyLabel || '— Pilih Pengajar —')}</option>` : ''}` + (state && state.pengajar || []).map(p => `<option value="${esc(p.id)}"${String(p.id) === String(selected || '') ? ' selected' : ''}>${esc(p.nama)}</option>`).join('');
 }
-function psKamarOpts(selected, allowEmpty, emptyLabel) {
-  return `${allowEmpty ? `<option value="">${esc(emptyLabel || 'Semua Kamar')}</option>` : ''}` + psList('asramaKamar').map(k => `<option value="${esc(k.id)}"${String(k.id) === String(selected || '') ? ' selected' : ''}>${esc(k.nama)}${k.gedung ? ` (${esc(k.gedung)})` : ''}</option>`).join('');
+function psKamarOpts(selected, allowEmpty, emptyLabel, list) {
+  const arr = Array.isArray(list) ? list : psList('asramaKamar');
+  return `${allowEmpty ? `<option value="">${esc(emptyLabel || 'Semua Kamar')}</option>` : ''}` + arr.map(k => `<option value="${esc(k.id)}"${String(k.id) === String(selected || '') ? ' selected' : ''}>${esc(k.nama)}${k.gedung ? ` (${esc(k.gedung)})` : ''} — ${esc(psKamarLevel(k))}</option>`).join('');
 }
 function psMapelOpts(selected, allowEmpty, emptyLabel) {
   return `${allowEmpty ? `<option value="">${esc(emptyLabel || 'Semua Mapel')}</option>` : ''}` + psList('diniyahMapel').map(m => `<option value="${esc(m.id)}"${String(m.id) === String(selected || '') ? ' selected' : ''}>${esc(m.nama)}</option>`).join('');
@@ -27648,6 +27685,7 @@ function psEnsureUi() {
   if (!ui.psTab || !['asrama', 'diniyah', 'mutabaah'].includes(ui.psTab)) ui.psTab = 'asrama';
   const kamarList = psList('asramaKamar');
   if (!kamarList.some(k => k.id === ui.psKamarId)) ui.psKamarId = kamarList[0] ? kamarList[0].id : null;
+  if (ui.psFilterLevel === undefined || ui.psFilterLevel === null || (ui.psFilterLevel !== '' && !PS_KAMAR_LEVELS.includes(ui.psFilterLevel))) ui.psFilterLevel = '';
   if (!ui.psAbsenTanggal) ui.psAbsenTanggal = todayISO();
   if (!ui.psDiniyahTab || !['mapel', 'setoran', 'ujian', 'rapor'].includes(ui.psDiniyahTab)) ui.psDiniyahTab = 'mapel';
   if (!ui.psSetoranFilter || typeof ui.psSetoranFilter !== 'object') ui.psSetoranFilter = { santriId: '', mapelId: '', tanggal: '' };
@@ -27714,7 +27752,7 @@ function psKamarHunianHTML(k) {
 function psOpenKamarModal(id) {
   if (!psCanManage()) { toast('Akses ditolak. Data kamar hanya dapat diubah oleh Pusat atau Admin Cabang.', 'error'); return; }
   const existing = id ? psKamarById(id) : null;
-  const k = existing || { nama: '', gedung: '', jenis: 'Putra', kapasitas: 6, musyrifId: '', catatan: '' };
+  const k = existing || { nama: '', gedung: '', jenis: 'Putra', level: 'Campuran', kapasitas: 6, musyrifId: '', catatan: '' };
   openModal({
     title: existing ? 'Edit Kamar Asrama' : 'Tambah Kamar Asrama',
     subtitle: 'Nama kamar, gedung, dan musyrif akan tampil pada data hunian santri.',
@@ -27723,6 +27761,7 @@ function psOpenKamarModal(id) {
       <div><label class="label" for="psKNama">Nama Kamar <span class="req">*</span></label><input class="input" id="psKNama" name="nama" type="text" required maxlength="60" value="${esc(k.nama)}" placeholder="Contoh: Kamar Abu Bakar"></div>
       <div><label class="label" for="psKGedung">Gedung / Asrama</label><input class="input" id="psKGedung" name="gedung" type="text" maxlength="60" value="${esc(k.gedung)}" placeholder="Contoh: Gedung A"></div>
       <div><label class="label" for="psKJenis">Jenis Kamar <span class="req">*</span></label><select class="select" id="psKJenis" name="jenis" required>${psSelectOpts(PS_KAMAR_JENIS, k.jenis)}</select></div>
+      <div><label class="label" for="psKLevel">Peruntukan Level <span class="req">*</span></label><select class="select" id="psKLevel" name="level" required>${psKamarLevelOptions(psKamarLevel(k))}</select><div class="field-hint">Campuran = untuk semua level. Level khusus hanya boleh diisi santri dengan level yang sama.</div></div>
       <div><label class="label" for="psKKapasitas">Kapasitas (santri) <span class="req">*</span></label><input class="input" id="psKKapasitas" name="kapasitas" type="number" required min="1" max="100" step="1" value="${esc(k.kapasitas || 0)}"></div>
       <div><label class="label" for="psKMusyrif">Musyrif / Pembina Kamar</label><select class="select" id="psKMusyrif" name="musyrifId">${psPengajarOpts(k.musyrifId, true, '— Belum ditentukan —')}</select></div>
       <div><label class="label" for="psKCatatan">Catatan</label><input class="input" id="psKCatatan" name="catatan" type="text" maxlength="160" value="${esc(k.catatan)}" placeholder="Fasilitas, lokasi, dll."></div>
@@ -27732,10 +27771,17 @@ function psOpenKamarModal(id) {
       const kapasitas = Math.round(Number(fd.get('kapasitas')) || 0);
       if (!nama) throw new Error('Nama kamar wajib diisi.');
       if (!(kapasitas > 0)) throw new Error('Kapasitas kamar minimal 1 santri.');
+      const level = psCariLevelKamar(fd.get('level')) || 'Campuran';
+      if (existing && level !== 'Campuran') {
+        const tidakSesuai = psKamarPenghuniTidakSesuai(existing, level);
+        if (tidakSesuai.length) {
+          throw new Error(`Kamar ini masih berisi penghuni yang tidak sesuai dengan peruntukan ${level}: ${tidakSesuai.map(x => `${x.santri.nama} (${normalizeLevel(x.santri.level)})`).join(', ')}. Sesuaikan atau keluarkan penghuni tersebut terlebih dahulu sebelum mengubah peruntukan level kamar.`);
+        }
+      }
       const data = {
         nama, gedung: String(fd.get('gedung') || '').trim(),
         jenis: PS_KAMAR_JENIS.includes(String(fd.get('jenis'))) ? String(fd.get('jenis')) : 'Putra',
-        kapasitas, musyrifId: String(fd.get('musyrifId') || ''), catatan: String(fd.get('catatan') || '').trim()
+        level, kapasitas, musyrifId: String(fd.get('musyrifId') || ''), catatan: String(fd.get('catatan') || '').trim()
       };
       if (existing) Object.assign(existing, data);
       else state.asramaKamar.push({ id: uid('kamar'), ...data });
@@ -27784,7 +27830,7 @@ function psOpenPenghuniModal(santriIdExisting) {
     submitLabel: 'Simpan Penempatan',
     body: `<div class="form-grid">
       <div><label class="label" for="psPenSantri">Santri <span class="req">*</span></label><select class="select" id="psPenSantri" name="santriId" required${existing ? ' disabled' : ''}>${tersedia.map(s => `<option value="${esc(s.id)}"${s.id === rec.santriId ? ' selected' : ''}>${esc(s.nama)} — ${s.jenisKelamin === 'P' ? 'Putri' : 'Putra'}${s.kelas ? ` · ${esc(s.kelas)}` : ''}</option>`).join('')}</select></div>
-      <div><label class="label" for="psPenKamar">Kamar <span class="req">*</span></label><select class="select" id="psPenKamar" name="kamarId" required>${kamarList.map(k => `<option value="${esc(k.id)}"${k.id === rec.kamarId ? ' selected' : ''}>${esc(k.nama)}${k.gedung ? ` (${esc(k.gedung)})` : ''} — ${k.jenis}</option>`).join('')}</select></div>
+      <div><label class="label" for="psPenKamar">Kamar <span class="req">*</span></label><select class="select" id="psPenKamar" name="kamarId" required>${kamarList.map(k => `<option value="${esc(k.id)}"${k.id === rec.kamarId ? ' selected' : ''}>${esc(k.nama)}${k.gedung ? ` (${esc(k.gedung)})` : ''} — ${k.jenis} · ${esc(psKamarLevel(k))}</option>`).join('')}</select></div>
       <div><label class="label" for="psPenTanggal">Tanggal Masuk <span class="req">*</span></label><input class="input" id="psPenTanggal" name="tanggalMasuk" type="date" required value="${esc(rec.tanggalMasuk || todayISO())}"></div>
       <div><label class="label" for="psPenCatatan">Catatan</label><input class="input" id="psPenCatatan" name="catatan" type="text" maxlength="160" value="${esc(rec.catatan || '')}" placeholder="Opsional"></div>
       ${existing ? `<input type="hidden" name="santriId" value="${esc(existing.santriId)}">` : ''}
@@ -27796,6 +27842,13 @@ function psOpenPenghuniModal(santriIdExisting) {
       if (!santriId || !kamarId) throw new Error('Santri dan kamar wajib dipilih.');
       const santri = psSantriById(santriId);
       if (!santri) throw new Error('Santri tidak ditemukan.');
+      const kamar = psKamarById(kamarId);
+      if (!kamar) throw new Error('Kamar tidak ditemukan.');
+      const mismatch = psKamarLevelMismatch(santri, kamar);
+      if (mismatch) throw new Error(mismatch);
+      const penghuniLain = psPenghuniKamar(kamarId).filter(x => !existing || x.pen.id !== existing.id);
+      const kapasitas = Number(kamar.kapasitas) || 0;
+      if (penghuniLain.length >= kapasitas) throw new Error(`Kamar ${kamar.nama} sudah penuh (${penghuniLain.length}/${kapasitas} santri).`);
       if (existing) {
         existing.kamarId = kamarId; existing.tanggalMasuk = tanggalMasuk; existing.catatan = String(fd.get('catatan') || '').trim();
       } else {
@@ -27908,15 +27961,234 @@ function psAbsenKamarHTML(kamar) {
   }).join('')}</div>
   <div class="absen-summary">${icon('info', 13)} <span>Absensi disimpan sekaligus untuk satu kamar. Satu santri hanya memiliki satu catatan absensi asrama per tanggal (menyimpan ulang akan memperbarui data).</span></div>`;
 }
+/* ---------- Data lengkap, template, dan impor CSV Asrama & Kamar ---------- */
+const PS_KAMAR_EXPORT_HEADERS = ['Kode Cabang', 'Nama Cabang', 'Nama Kamar', 'Gedung', 'Jenis', 'Peruntukan Level', 'Kapasitas', 'Musyrif', 'NIS', 'Nama Santri', 'Level Santri', 'Kelas', 'Halaqah', 'Tanggal Masuk', 'Status Penghuni', 'Catatan'];
+const PS_KAMAR_IMPORT_HEADERS = ['nama_kamar', 'gedung', 'jenis', 'peruntukan_level', 'kapasitas', 'nama_musyrif', 'nis', 'nama_santri', 'level_santri', 'kelas', 'tanggal_masuk', 'status', 'catatan'];
+const PS_KAMAR_IMPORT_CONTOH = [
+  ['Kamar Abu Bakar', 'Gedung A', 'Putra', 'Campuran', '6', 'Ustadz Ahmad Fauzi', '24001', 'Khalila Rizda', 'Level 1', '7A', '2026-01-10', 'Aktif', 'Contoh baris 1 — ganti dengan data santri Anda'],
+  ['Kamar Umar bin Khattab', 'Gedung A', 'Putra', 'Level 2', '4', '', '24002', 'Ahmad Fauzan Ramadhan', 'Level 2', '8A', '2026-01-10', 'Aktif', 'Contoh baris 2 — kamar khusus Level 2'],
+  ['Kamar Aisyah', 'Gedung B', 'Putri', 'Takhassus', '4', '', '24003', 'Siti Aisyah Nur Fadhilah', 'Takhassus', '9A', '2026-01-10', 'Aktif', 'Contoh baris 3 — kamar khusus Takhassus']
+];
+function psDataLengkapRows() {
+  const rows = [];
+  const branches = (isAllBranchMode() && db && Array.isArray(db.branches)) ? db.branches : [getActiveBranch()];
+  branches.forEach(br => {
+    if (!br) return;
+    const d = br.data || {};
+    const kamarList = Array.isArray(d.asramaKamar) ? d.asramaKamar : [];
+    const penList = Array.isArray(d.asramaPenghuni) ? d.asramaPenghuni : [];
+    const santriList = Array.isArray(d.santri) ? d.santri : [];
+    const pengajarList = Array.isArray(d.pengajar) ? d.pengajar : [];
+    const halaqahList = Array.isArray(d.halaqah) ? d.halaqah : [];
+    kamarList.forEach(k => {
+      const musyrif = pengajarList.find(p => p.id === k.musyrifId);
+      const base = [br.kode || '', br.nama || '', k.nama || '', k.gedung || '', k.jenis || 'Putra', psKamarLevel(k), Number(k.kapasitas) || 0, musyrif ? musyrif.nama : ''];
+      const seen = new Set();
+      const aktif = penList.filter(p => p.status !== 'Keluar' && p.kamarId === k.id)
+        .map(p => ({ pen: p, santri: santriList.find(s => s.id === p.santriId) }))
+        .filter(x => x.santri && !seen.has(x.santri.id) && seen.add(x.santri.id));
+      if (!aktif.length) { rows.push(base.concat(['', '', '', '', '', '', '', ''])); return; }
+      aktif.forEach(x => {
+        const s = x.santri;
+        const h = halaqahList.find(y => y.id === s.halaqahId);
+        rows.push(base.concat([s.nis || '', s.nama || '', normalizeLevel(s.level), s.kelas || '', h ? h.nama : '', x.pen.tanggalMasuk || '', x.pen.status || 'Aktif', x.pen.catatan || '']));
+      });
+    });
+  });
+  return rows;
+}
+function psUnduhDataLengkapAsrama() {
+  if (!psIsStaffRole()) { toast('Akses ditolak.', 'error'); return; }
+  const rows = psDataLengkapRows();
+  if (!rows.length) { toast('Belum ada data kamar untuk diunduh.', 'warn'); return; }
+  downloadCSV(`data-lengkap-asrama-kamar-${todayISO()}.csv`, PS_KAMAR_EXPORT_HEADERS, rows);
+  toast(`${rows.length} baris data lengkap Asrama & Kamar berhasil diunduh.`);
+}
+function psUnduhTemplateKamar() {
+  if (!psIsStaffRole()) { toast('Akses ditolak.', 'error'); return; }
+  downloadCSV('template-impor-kamar-penghuni.csv', PS_KAMAR_IMPORT_HEADERS, PS_KAMAR_IMPORT_CONTOH);
+  toast('Template impor kamar & penghuni (CSV) berhasil diunduh.');
+}
+function psImportKamarKlik() {
+  if (!psCanManage()) { toast('Akses ditolak. Impor data kamar hanya dapat dilakukan oleh Pusat atau Admin Cabang.', 'error'); return; }
+  const el = document.getElementById('psImportKamarFile');
+  if (el) { el.value = ''; el.click(); }
+}
+function psHandleImportKamarFile(input) {
+  const f = input && input.files && input.files[0];
+  if (!f) return;
+  if (!psCanManage()) { toast('Akses ditolak. Impor data kamar hanya dapat dilakukan oleh Pusat atau Admin Cabang.', 'error'); input.value = ''; return; }
+  readFileAsText(f, (err, text) => {
+    input.value = '';
+    if (err) { toast('File tidak dapat dibaca.', 'error'); return; }
+    psImportKamarCSV(f.name || 'file.csv', text);
+  });
+}
+function psImportKamarCSV(name, text) {
+  const parsed = parseCSV(text);
+  if (parsed.length < 2) { toast('File CSV kosong atau tidak memiliki baris data.', 'error'); return; }
+  const headerMap = mapHeaderRow(parsed[0]);
+  const idx = {
+    namaKamar: colIndex(headerMap, ['nama_kamar', 'Nama Kamar', 'kamar']),
+    gedung: colIndex(headerMap, ['gedung', 'Gedung']),
+    jenis: colIndex(headerMap, ['jenis', 'Jenis']),
+    peruntukanLevel: colIndex(headerMap, ['peruntukan_level', 'Peruntukan Level', 'level_kamar', 'level']),
+    kapasitas: colIndex(headerMap, ['kapasitas', 'Kapasitas']),
+    namaMusyrif: colIndex(headerMap, ['nama_musyrif', 'Nama Musyrif', 'musyrif']),
+    nis: colIndex(headerMap, ['nis', 'NIS']),
+    namaSantri: colIndex(headerMap, ['nama_santri', 'Nama Santri', 'nama']),
+    levelSantri: colIndex(headerMap, ['level_santri', 'Level Santri']),
+    kelas: colIndex(headerMap, ['kelas', 'Kelas']),
+    tanggalMasuk: colIndex(headerMap, ['tanggal_masuk', 'Tanggal Masuk']),
+    status: colIndex(headerMap, ['status', 'Status', 'status_penghuni']),
+    catatan: colIndex(headerMap, ['catatan', 'Catatan'])
+  };
+  const missing = [];
+  if (idx.namaKamar < 0) missing.push('nama_kamar');
+  if (idx.jenis < 0) missing.push('jenis');
+  if (missing.length) {
+    toast(`Header CSV tidak lengkap. Kolom wajib tidak ditemukan: ${missing.join(', ')}. Gunakan template impor yang disediakan.`, 'error');
+    return;
+  }
+  if (isAllBranchMode()) { toast('Pilih cabang tertentu terlebih dahulu. Impor data dibatasi untuk cabang aktif.', 'warn'); return; }
+  const branch = getActiveBranch();
+  if (!branch) { toast('Cabang aktif tidak ditemukan.', 'error'); return; }
+  if (!Array.isArray(state.asramaKamar)) state.asramaKamar = [];
+  if (!Array.isArray(state.asramaPenghuni)) state.asramaPenghuni = [];
+  const pengajarList = Array.isArray(state.pengajar) ? state.pengajar : [];
+  const santriList = Array.isArray(state.santri) ? state.santri : [];
+  let berhasil = 0, dilewati = 0, gagal = 0, changed = false;
+  const hasil = [];
+  const catat = (rowNo, status, alasan) => {
+    if (status === 'Berhasil') berhasil++;
+    else if (status === 'Dilewati') dilewati++;
+    else gagal++;
+    hasil.push({ rowNo, status, alasan: alasan || '' });
+  };
+  for (let i = 1; i < parsed.length; i++) {
+    const r = parsed[i];
+    const rowNo = i + 1;
+    const namaKamar = cell(r, idx.namaKamar);
+    if (!namaKamar) { catat(rowNo, 'Gagal', 'Nama kamar (nama_kamar) kosong.'); continue; }
+    const jenisRaw = cell(r, idx.jenis).toLowerCase();
+    const jenis = jenisRaw === 'putra' ? 'Putra' : jenisRaw === 'putri' ? 'Putri' : '';
+    if (!jenis) { catat(rowNo, 'Gagal', `Jenis kamar "${cell(r, idx.jenis)}" tidak valid. Gunakan Putra atau Putri.`); continue; }
+    const levelRaw = cell(r, idx.peruntukanLevel);
+    const levelInput = levelRaw ? psCariLevelKamar(levelRaw) : '';
+    if (levelRaw && !levelInput) { catat(rowNo, 'Gagal', `Peruntukan level "${levelRaw}" tidak valid. Gunakan Campuran, Level 1–6, atau Takhassus.`); continue; }
+    const kapRaw = cell(r, idx.kapasitas);
+    let kapasitasInput = null;
+    if (kapRaw !== '') {
+      const kn = Number(String(kapRaw).replace(',', '.'));
+      if (!isFinite(kn) || kn < 0) { catat(rowNo, 'Gagal', `Kapasitas "${kapRaw}" harus berupa angka >= 0.`); continue; }
+      kapasitasInput = Math.round(kn);
+    }
+    const musyrifRaw = cell(r, idx.namaMusyrif);
+    let musyrifId = '';
+    if (musyrifRaw) {
+      const p = pengajarList.find(x => String(x.nama || '').trim().toLowerCase() === musyrifRaw.toLowerCase());
+      if (!p) { catat(rowNo, 'Gagal', `Musyrif "${musyrifRaw}" tidak ditemukan pada data pengajar.`); continue; }
+      musyrifId = p.id;
+    }
+    const existing = state.asramaKamar.find(k => String(k.nama || '').trim().toLowerCase() === namaKamar.toLowerCase()) || null;
+    const levelBaru = levelInput || (existing ? psKamarLevel(existing) : 'Campuran');
+    if (existing && levelBaru !== 'Campuran') {
+      const tidakSesuai = psKamarPenghuniTidakSesuai(existing, levelBaru);
+      if (tidakSesuai.length) {
+        catat(rowNo, 'Gagal', `Kamar ${existing.nama} masih berisi penghuni yang tidak sesuai ${levelBaru}: ${tidakSesuai.map(x => `${x.santri.nama} (${normalizeLevel(x.santri.level)})`).join(', ')}.`);
+        continue;
+      }
+    }
+    const kapasitasBaru = kapasitasInput !== null ? kapasitasInput : (existing ? (Number(existing.kapasitas) || 0) : 6);
+    const kamarId = existing ? existing.id : uid('kamar');
+    const nisRaw = cell(r, idx.nis);
+    const namaSantriRaw = cell(r, idx.namaSantri);
+    const levelSantriRaw = cell(r, idx.levelSantri);
+    const levelSantri = levelSantriRaw ? psCariLevelSantri(levelSantriRaw) : '';
+    if (levelSantriRaw && !levelSantri) { catat(rowNo, 'Gagal', `Level santri "${levelSantriRaw}" tidak valid.`); continue; }
+    let santri = null;
+    let skipReason = '';
+    const adaPenghuni = !!(nisRaw || namaSantriRaw);
+    if (adaPenghuni) {
+      if (nisRaw) santri = santriList.find(s => String(s.nis || '').trim().toLowerCase() === nisRaw.toLowerCase()) || null;
+      if (!santri && namaSantriRaw) {
+        let kandidat = santriList.filter(s => String(s.nama || '').trim().toLowerCase() === namaSantriRaw.toLowerCase());
+        if (levelSantri) kandidat = kandidat.filter(s => normalizeLevel(s.level) === levelSantri);
+        if (kandidat.length > 1) { catat(rowNo, 'Gagal', `Santri "${namaSantriRaw}" ditemukan lebih dari satu. Isi NIS agar unik.`); continue; }
+        santri = kandidat[0] || null;
+      }
+      if (!santri) { catat(rowNo, 'Gagal', `Santri tidak ditemukan (NIS "${nisRaw || '—'}"${namaSantriRaw ? `, nama "${namaSantriRaw}"` : ''}${levelSantri ? `, level ${levelSantri}` : ''}).`); continue; }
+      if (levelBaru !== 'Campuran' && normalizeLevel(santri.level) !== levelBaru) {
+        catat(rowNo, 'Gagal', `Kamar ini khusus ${levelBaru}. Santri ${santri.nama} berada di ${normalizeLevel(santri.level)}.`);
+        continue;
+      }
+      const aktifSantri = state.asramaPenghuni.find(p => p.status !== 'Keluar' && p.santriId === santri.id);
+      if (aktifSantri) {
+        if (aktifSantri.kamarId === kamarId) skipReason = `${santri.nama} sudah terdaftar di kamar ini.`;
+        else { const km = psKamarById(aktifSantri.kamarId); skipReason = `${santri.nama} masih aktif di kamar ${km ? km.nama : 'lain'}.`; }
+      } else {
+        const terisi = psPenghuniKamar(kamarId).length;
+        if (terisi >= kapasitasBaru) {
+          catat(rowNo, 'Gagal', `Kapasitas kamar ${namaKamar} penuh (${terisi}/${kapasitasBaru}).`);
+          continue;
+        }
+      }
+    }
+    /* Terapkan data kamar (baru atau pembaruan). */
+    if (existing) {
+      existing.nama = namaKamar;
+      const g = cell(r, idx.gedung); if (g) existing.gedung = g;
+      existing.jenis = jenis;
+      existing.level = levelBaru;
+      existing.kapasitas = kapasitasBaru;
+      if (musyrifId) existing.musyrifId = musyrifId;
+      const ct = cell(r, idx.catatan); if (ct) existing.catatan = ct;
+    } else {
+      state.asramaKamar.push({
+        id: kamarId, nama: namaKamar, gedung: cell(r, idx.gedung), jenis, level: levelBaru,
+        kapasitas: kapasitasBaru, musyrifId, catatan: cell(r, idx.catatan)
+      });
+    }
+    changed = true;
+    if (adaPenghuni && skipReason) { catat(rowNo, 'Dilewati', skipReason); continue; }
+    if (adaPenghuni && santri) {
+      const tglRaw = cell(r, idx.tanggalMasuk);
+      const tanggalMasuk = tglRaw ? (normalizeTanggal(tglRaw) || todayISO()) : todayISO();
+      const stRaw = cell(r, idx.status).toLowerCase();
+      const status = stRaw === 'keluar' ? 'Keluar' : 'Aktif';
+      state.asramaPenghuni.push({ id: uid('penghuni'), kamarId, santriId: santri.id, tanggalMasuk, status, catatan: cell(r, idx.catatan) });
+      catat(rowNo, 'Berhasil', `${santri.nama} ditempatkan di ${namaKamar}.`);
+    } else {
+      catat(rowNo, 'Berhasil', existing ? `Kamar ${namaKamar} diperbarui.` : `Kamar ${namaKamar} dibuat.`);
+    }
+  }
+  if (changed) saveState();
+  renderApp();
+  const detail = hasil.filter(h => h.status !== 'Berhasil');
+  const body = `<p class="confirm-text">File <b>${esc(name)}</b> diproses untuk cabang <b>${esc(branch.nama || '—')}</b> (${parsed.length - 1} baris data).</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <span class="badge green">Berhasil: ${berhasil}</span>
+      <span class="badge amber">Dilewati: ${dilewati}</span>
+      <span class="badge red">Gagal: ${gagal}</span>
+    </div>
+    ${detail.length ? `<div style="max-height:280px;overflow:auto"><table class="table compact"><thead><tr><th>Baris</th><th>Status</th><th>Alasan</th></tr></thead><tbody>${detail.map(h => `<tr><td>${h.rowNo}</td><td><span class="badge ${h.status === 'Dilewati' ? 'amber' : 'red'}">${esc(h.status)}</span></td><td>${esc(h.alasan)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="field-hint">Semua baris berhasil diproses.</p>'}`;
+  openModal({ title: 'Ringkasan Impor Kamar & Penghuni', hideSubmit: true, cancelLabel: 'Tutup', body });
+  toast(`Impor selesai: ${berhasil} berhasil, ${dilewati} dilewati, ${gagal} gagal.`, gagal ? 'warn' : 'success');
+}
+
 function psTabAsrama() {
   const canManage = psCanManage();
   const canInput = psCanInput();
-  const kamarList = psList('asramaKamar');
-  const penghuniAktif = psList('asramaPenghuni').filter(p => p.status !== 'Keluar');
+  const semuaKamar = psList('asramaKamar');
+  const filterLevel = ui.psFilterLevel || '';
+  const kamarList = filterLevel ? semuaKamar.filter(k => psKamarLevel(k) === filterLevel) : semuaKamar;
+  const penghuniAktif = psList('asramaPenghuni').filter(p => p.status !== 'Keluar' && kamarList.some(k => k.id === p.kamarId));
   const totalKapasitas = kamarList.reduce((a, k) => a + (Number(k.kapasitas) || 0), 0);
   const totalTerisi = penghuniAktif.length;
   const sisa = Math.max(0, totalKapasitas - totalTerisi);
-  const kamar = psKamarById(ui.psKamarId);
+  const kamar = kamarList.find(k => k.id === ui.psKamarId) || kamarList[0] || null;
+  if (kamar && ui.psKamarId !== kamar.id) ui.psKamarId = kamar.id;
+  if (!kamar) ui.psKamarId = null;
   const rekapSantri = psRekapAbsensiAsrama();
 
   const stats = `<div class="mini-stats" style="margin-bottom:14px">
@@ -27926,8 +28198,8 @@ function psTabAsrama() {
     <div class="mini-stat"><div class="mini-stat-icon purple">${icon('inbox', 17)}</div><div><div class="k">Sisa Tempat</div><div class="v">${sisa} <small>tempat</small></div></div></div>
   </div>`;
 
-  const kamarTable = kamarList.length ? `<div class="table-wrap"><table class="table" style="min-width:980px">
-    <thead><tr><th class="col-no">No</th><th>Nama Kamar</th><th>Gedung</th><th>Jenis</th><th>Musyrif</th><th>Hunian</th><th>Kehadiran</th><th>Catatan</th><th style="text-align:right">Aksi</th></tr></thead>
+  const kamarTable = kamarList.length ? `<div class="table-wrap"><table class="table" style="min-width:1120px">
+    <thead><tr><th class="col-no">No</th><th>Nama Kamar</th><th>Gedung</th><th>Jenis</th><th>Peruntukan Level</th><th>Musyrif</th><th>Hunian</th><th>Kehadiran</th><th>Catatan</th><th style="text-align:right">Aksi</th></tr></thead>
     <tbody>${kamarList.map((k, i) => {
       const rk = psRekapKamar(k.id);
       return `<tr${k.id === ui.psKamarId ? ' style="background:#f2fbf5"' : ''}>
@@ -27935,6 +28207,7 @@ function psTabAsrama() {
         <td><b>${esc(k.nama)}</b>${k.id === ui.psKamarId ? `<span class="sub">Sedang ditampilkan</span>` : ''}</td>
         <td>${esc(k.gedung || '—')}</td>
         <td>${psBadge(k.jenis, k.jenis === 'Putri' ? 'purple' : 'blue')}</td>
+        <td>${psKamarLevelBadge(k)}</td>
         <td>${esc(k.musyrifId ? psPengajarNama(k.musyrifId) : '—')}</td>
         <td>${psKamarHunianHTML(k)}</td>
         <td>${rk.total ? `<span class="badge ${rk.persen >= 90 ? 'green' : rk.persen >= 75 ? 'amber' : 'red'}">${rk.persen}%</span><span class="sub">${rk.hadir}/${rk.total} hadir</span>` : '<span class="text-muted">Belum ada absensi</span>'}</td>
@@ -27945,16 +28218,16 @@ function psTabAsrama() {
           <button type="button" class="btn icon danger" title="Hapus kamar" onclick="psHapusKamar('${esc(k.id)}')">${icon('trash', 15)}</button>` : ''}
         </div></td>
       </tr>`;
-    }).join('')}</tbody></table></div>` : emptyState('building', 'Belum ada kamar asrama', 'Tambahkan kamar untuk mulai menempatkan santri dan mencatat absensi asrama harian.', canManage ? `<button type="button" class="btn primary sm" onclick="psOpenKamarModal()">${icon('plus', 14)} Tambah Kamar</button>` : '', true);
+    }).join('')}</tbody></table></div>` : (semuaKamar.length ? emptyState('building', 'Tidak ada kamar pada filter ini', 'Ubah filter peruntukan level untuk melihat kamar lainnya.', '', true) : emptyState('building', 'Belum ada kamar asrama', 'Tambahkan kamar untuk mulai menempatkan santri dan mencatat absensi asrama harian.', canManage ? `<button type="button" class="btn primary sm" onclick="psOpenKamarModal()">${icon('plus', 14)} Tambah Kamar</button>` : '', true));
 
   const penghuniList = kamar ? psPenghuniKamar(kamar.id) : [];
   const panel = kamar ? `<div class="card section-gap">
     <div class="card-head">
       <div><h3 class="card-title">${icon('building', 16)} Hunian &amp; Absensi — ${esc(kamar.nama)}</h3>
-      <p class="card-sub">${esc(kamar.gedung || 'Tanpa gedung')} · ${kamar.jenis} · Kapasitas ${kamar.kapasitas} · Musyrif ${esc(kamar.musyrifId ? psPengajarNama(kamar.musyrifId) : '—')}</p></div>
+      <p class="card-sub">${esc(kamar.gedung || 'Tanpa gedung')} · ${kamar.jenis} · ${psKamarLevelBadge(kamar)} · Kapasitas ${kamar.kapasitas} · Musyrif ${esc(kamar.musyrifId ? psPengajarNama(kamar.musyrifId) : '—')}</p></div>
       <div class="card-actions">
         ${canInput ? `<button type="button" class="btn soft sm" onclick="psOpenPenghuniModal()">${icon('plus', 14)} Penempatan Santri</button>` : ''}
-        <select class="select" style="width:auto;min-width:180px" onchange="psOnAbsenKamarChange(this.value)" aria-label="Pilih kamar">${psKamarOpts(kamar.id)}</select>
+        <select class="select" style="width:auto;min-width:180px" onchange="psOnAbsenKamarChange(this.value)" aria-label="Pilih kamar">${psKamarOpts(kamar.id, false, '', kamarList)}</select>
       </div>
     </div>
     <div class="card-body">
@@ -27963,7 +28236,7 @@ function psTabAsrama() {
         <thead><tr><th class="col-no">No</th><th>Santri</th><th>Kelas</th><th>Tanggal Masuk</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead>
         <tbody>${penghuniList.map((x, i) => `<tr>
           <td class="col-no">${i + 1}</td>
-          <td><div class="person">${avatarHTML(x.santri.nama, 'sm')}<div class="person-text"><div class="person-name">${esc(x.santri.nama)}</div><div class="person-sub">NIS ${esc(x.santri.nis || '—')} · ${x.santri.jenisKelamin === 'P' ? 'Putri' : 'Putra'}</div></div></div></td>
+          <td><div class="person">${avatarHTML(x.santri.nama, 'sm')}<div class="person-text"><div class="person-name">${esc(x.santri.nama)}</div><div class="person-sub">NIS ${esc(x.santri.nis || '—')} · ${x.santri.jenisKelamin === 'P' ? 'Putri' : 'Putra'} · ${esc(normalizeLevel(x.santri.level))}</div></div></div></td>
           <td>${esc(x.santri.kelas || '—')}</td>
           <td>${esc(formatDate(x.pen.tanggalMasuk) || '—')}</td>
           <td>${psBadge('Aktif', 'green')}</td>
@@ -28003,8 +28276,14 @@ function psTabAsrama() {
   return `${stats}
     <div class="card section-gap">
       <div class="card-head">
-        <div><h3 class="card-title">${icon('building', 16)} Daftar Kamar Asrama</h3><p class="card-sub">Kelola kamar, kapasitas, musyrif, dan hunian santri.</p></div>
-        <div class="card-actions">${canManage ? `<button type="button" class="btn primary sm" onclick="psOpenKamarModal()">${icon('plus', 14)} Tambah Kamar</button>` : ''}${canInput ? `<button type="button" class="btn soft sm" onclick="psOpenPenghuniModal()">${icon('plus', 14)} Penempatan Santri</button>` : ''}</div>
+        <div><h3 class="card-title">${icon('building', 16)} Daftar Kamar Asrama</h3><p class="card-sub">Kelola kamar, peruntukan level, kapasitas, musyrif, dan hunian santri.</p></div>
+        <div class="card-actions">
+          <select class="select" style="width:auto;min-width:160px" onchange="psSetFilterLevel(this.value)" aria-label="Filter peruntukan level">${psKamarLevelOptions(filterLevel, true)}</select>
+          ${psIsStaffRole() ? `<button type="button" class="btn outline sm" onclick="psUnduhDataLengkapAsrama()">${icon('download', 14)} Unduh Data Lengkap</button>
+          <button type="button" class="btn outline sm" onclick="psUnduhTemplateKamar()">${icon('download', 14)} Unduh Template Impor</button>` : ''}
+          ${canManage ? `<button type="button" class="btn outline sm" onclick="psImportKamarKlik()">${icon('inbox', 14)} Impor Data</button><input id="psImportKamarFile" type="file" accept=".csv,.txt,text/csv" style="display:none" onchange="psHandleImportKamarFile(this)">` : ''}
+          ${canManage ? `<button type="button" class="btn primary sm" onclick="psOpenKamarModal()">${icon('plus', 14)} Tambah Kamar</button>` : ''}${canInput ? `<button type="button" class="btn soft sm" onclick="psOpenPenghuniModal()">${icon('plus', 14)} Penempatan Santri</button>` : ''}
+        </div>
       </div>
       <div class="card-body">${kamarTable}</div>
     </div>
