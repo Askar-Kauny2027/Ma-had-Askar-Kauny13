@@ -2318,8 +2318,8 @@ function normalizeKeuangan(k) {
     statusDana: x.statusDana === 'tidak_terikat' ? 'tidak_terikat' : 'terikat', akad: String(x.akad || '')
   }));
   out.rab = normList(src.rab, 'rab', (x, id) => ({
-    id, tahunAjaran: String(x.tahunAjaran || ''),
-    kategori: ['honor_guru','operasional','program','aset','lainnya'].includes(x.kategori) ? x.kategori : 'operasional',
+    id, tahunAjaran: String(x.tahunAjaran || ''), bulan: kljNormBulan(x.bulan),
+    kategori: ['honor_guru','operasional','program','aset','pendidikan','sarpras','kegiatan_santri','lainnya'].includes(x.kategori) ? x.kategori : 'operasional',
     pos: String(x.pos || ''), jumlahAnggaran: Math.max(0, Number(x.jumlahAnggaran) || 0), keterangan: String(x.keterangan || '')
   }));
   out.rabRealisasi = normList(src.rabRealisasi, 'rbr', (x, id) => ({
@@ -20487,13 +20487,13 @@ function kljTahunAjaranDefault() {
 function kljRupiah(n) { return formatRupiah(Math.round(Number(n) || 0)); }
 function kljPct(n) { const v = Number(n); return Number.isFinite(v) ? (Math.round(v * 10) / 10) + '%' : '—'; }
 function kljMainTab() {
-  const tabs = ['ringkasan','kas','sahriyah','bantuan','donatur','honor','rekening','persetujuan','rab','aset','analisis'];
+  const tabs = ['ringkasan','kas','sahriyah','bantuan','donatur','honor','rekening','persetujuan','rab','anggaran_mahad','aset','analisis'];
   if (!tabs.includes(ui.keuMainTab)) ui.keuMainTab = 'ringkasan';
   return ui.keuMainTab;
 }
 function kljSetMainTab(tab) {
   if (!rolePerm('view_keuangan')) return;
-  ui.keuMainTab = ['ringkasan','kas','sahriyah','bantuan','donatur','honor','rekening','persetujuan','rab','aset','analisis'].includes(tab) ? tab : 'ringkasan';
+  ui.keuMainTab = ['ringkasan','kas','sahriyah','bantuan','donatur','honor','rekening','persetujuan','rab','anggaran_mahad','aset','analisis'].includes(tab) ? tab : 'ringkasan';
   renderApp();
 }
 function kljCanManage() {
@@ -20845,20 +20845,22 @@ const KLJ_ENTITIES = {
   rab: {
     key: 'rab', prefix: 'rab', title: 'Pos Anggaran (RAB)', audit: 'keuangan.rab',
     fields: [
-      { n: 'tahunAjaran', l: 'Tahun Ajaran', t: 'text', req: true },
+      { n: 'tahunAjaran', l: 'Tahun Anggaran / Tahun Ajaran', t: 'text', req: true, ph: '2026 atau 2026/2027', hint: 'Gunakan 4 digit tahun (mis. 2026) atau format tahun ajaran 2026/2027.' },
+      { n: 'bulan', l: 'Bulan', t: 'select', opts: () => kljBulanAnggaranOpts(), hint: 'Pilih Tahunan untuk anggaran setahun penuh atau bulan tertentu (Januari–Desember).' },
       { n: 'kategori', l: 'Kategori', t: 'select', opts: () => [{ v: 'honor_guru', t: 'Honor Guru' }, { v: 'operasional', t: 'Operasional' }, { v: 'program', t: 'Program' }, { v: 'aset', t: 'Aset' }, { v: 'pendidikan', t: 'Pendidikan' }, { v: 'sarpras', t: 'Sarpras' }, { v: 'kegiatan_santri', t: 'Kegiatan Santri' }, { v: 'lainnya', t: 'Lainnya' }] },
       { n: 'pos', l: 'Nama Pos / Rincian', t: 'text', req: true, full: true },
       { n: 'jumlahAnggaran', l: 'Jumlah Anggaran (Rp)', t: 'number', req: true },
       { n: 'keterangan', l: 'Keterangan', t: 'text', full: true }
     ],
-    defaults: () => ({ tahunAjaran: kljTahunAjaranDefault(), kategori: 'operasional', pos: '', jumlahAnggaran: 0, keterangan: '' }),
+    defaults: () => ({ tahunAjaran: kljTahunAjaranDefault(), bulan: 'Tahunan', kategori: 'operasional', pos: '', jumlahAnggaran: 0, keterangan: '' }),
+    beforeSave: (obj) => { obj.bulan = kljNormBulan(obj.bulan); },
     num: ['jumlahAnggaran'],
-    label: (obj) => `RAB ${obj.pos} ${kljRupiah(obj.jumlahAnggaran)}`
+    label: (obj) => `RAB ${obj.pos}${obj.bulan && obj.bulan !== 'Tahunan' ? ' ' + kljBulanAnggaranLabel(obj.bulan) : ''} ${kljRupiah(obj.jumlahAnggaran)}`
   },
   rabRealisasi: {
     key: 'rabRealisasi', prefix: 'rbr', title: 'Realisasi Anggaran', audit: 'keuangan.realisasi',
     fields: [
-      { n: 'rabId', l: 'Pos Anggaran', t: 'select', opts: () => [{ v: '', t: '— Pilih pos RAB —' }].concat(kljList('rab').map(r => ({ v: r.id, t: `${r.pos} (${r.tahunAjaran})` }))), req: true, full: true },
+      { n: 'rabId', l: 'Pos Anggaran', t: 'select', opts: () => [{ v: '', t: '— Pilih pos RAB —' }].concat(kljList('rab').map(r => ({ v: r.id, t: `${r.pos} (${r.tahunAjaran}${r.bulan && r.bulan !== 'Tahunan' ? ' · ' + kljBulanAnggaranLabel(r.bulan) : ''})` }))), req: true, full: true },
       { n: 'tanggal', l: 'Tanggal', t: 'date', req: true },
       { n: 'jumlah', l: 'Jumlah Realisasi (Rp)', t: 'number', req: true },
       { n: 'petugas', l: 'Petugas', t: 'select', opts: kljPetugasOpts },
@@ -22179,6 +22181,7 @@ function kljRabTabHTML(canManage) {
     return `<tr>
       <td class="col-no">${i + 1}</td>
       <td><span class="badge outline">${esc(katLbl[r.kategori] || r.kategori)}</span></td>
+      <td class="nowrap">${esc(kljBulanAnggaranLabel(r.bulan))}</td>
       <td><b>${esc(r.pos)}</b>${r.keterangan ? `<span class="sub">${esc(r.keterangan)}</span>` : ''}</td>
       <td class="num">${kljRupiah(r.jumlahAnggaran)}</td>
       <td class="num">${kljRupiah(real)}</td>
@@ -22210,9 +22213,9 @@ function kljRabTabHTML(canManage) {
           <select class="select" style="max-width:170px" onchange="kljRabSet({kategori:this.value})">${[['all','Semua Kategori'],['honor_guru','Honor Guru'],['operasional','Operasional'],['program','Program'],['aset','Aset'],['lainnya','Lainnya']].map(o => `<option value="${o[0]}"${f.kategori === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
         </div>
         ${rows.length ? `<div class="table-wrap table-scroll"><table class="table compact" style="min-width:1000px">
-          <thead><tr><th class="col-no">No</th><th>Kategori</th><th>Pos / Rincian</th><th class="num">Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa</th><th>Serapan</th><th style="text-align:right">Aksi</th></tr></thead>
+          <thead><tr><th class="col-no">No</th><th>Kategori</th><th>Bulan</th><th>Pos / Rincian</th><th class="num">Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa</th><th>Serapan</th><th style="text-align:right">Aksi</th></tr></thead>
           <tbody>${body}</tbody>
-          <tfoot><tr class="keu-total-row"><td colspan="3">TOTAL</td><td class="num">${kljRupiah(totalAnggaran)}</td><td class="num">${kljRupiah(totalRealisasi)}</td><td class="num">${kljRupiah(totalAnggaran - totalRealisasi)}</td><td>${totalAnggaran > 0 ? kljPct(totalRealisasi / totalAnggaran * 100) : '—'}</td><td></td></tr></tfoot>
+          <tfoot><tr class="keu-total-row"><td colspan="4">TOTAL</td><td class="num">${kljRupiah(totalAnggaran)}</td><td class="num">${kljRupiah(totalRealisasi)}</td><td class="num">${kljRupiah(totalAnggaran - totalRealisasi)}</td><td>${totalAnggaran > 0 ? kljPct(totalRealisasi / totalAnggaran * 100) : '—'}</td><td></td></tr></tfoot>
         </table></div>` : emptyState('clipboard', 'Belum ada RAB', 'Tambahkan pos anggaran untuk tahun ajaran ini.', canWrite ? `<button type="button" class="btn primary sm" onclick="kljOpenForm('rab')">${icon('plus', 14)} Tambah Pos RAB</button>` : '', true)}
       </div>
     </div>
@@ -22257,16 +22260,16 @@ function kljRabExport() {
   const f = kljRabFilter();
   const realMap = {};
   kljList('rabRealisasi').forEach(r => { realMap[r.rabId] = (realMap[r.rabId] || 0) + (Number(r.jumlah) || 0); });
-  const headers = ['No', 'Tahun Ajaran', 'Kategori', 'Pos / Rincian', 'Anggaran', 'Realisasi', 'Sisa', '% Serapan'];
+  const headers = ['No', 'Tahun Ajaran', 'Bulan', 'Kategori', 'Pos / Rincian', 'Anggaran', 'Realisasi', 'Sisa', '% Serapan'];
   const rows = kljList('rab').filter(r => (!f.ta || r.tahunAjaran === f.ta) && (f.kategori === 'all' || r.kategori === f.kategori));
-  const data = rows.map((r, i) => { const real = realMap[r.id] || 0; return [i + 1, r.tahunAjaran || '', r.kategori, r.pos || '', Math.round(Number(r.jumlahAnggaran) || 0), Math.round(real), Math.round((Number(r.jumlahAnggaran) || 0) - real), r.jumlahAnggaran > 0 ? Math.round(real / r.jumlahAnggaran * 100) : 0]; });
+  const data = rows.map((r, i) => { const real = realMap[r.id] || 0; return [i + 1, r.tahunAjaran || '', kljBulanAnggaranLabel(r.bulan), r.kategori, r.pos || '', Math.round(Number(r.jumlahAnggaran) || 0), Math.round(real), Math.round((Number(r.jumlahAnggaran) || 0) - real), r.jumlahAnggaran > 0 ? Math.round(real / r.jumlahAnggaran * 100) : 0]; });
   return { headers, data };
 }
 function kljEksporRabXLSX() {
   if (!rolePerm('view_keuangan')) return;
   const { headers, data } = kljRabExport();
   if (!data.length) { toast('Belum ada data RAB.', 'warn'); return; }
-  downloadXLSX(`rab-realisasi-${todayISO()}.xlsx`, 'RAB', headers, data, [5, 12, 14, 28, 14, 14, 14, 10], []);
+  downloadXLSX(`rab-realisasi-${todayISO()}.xlsx`, 'RAB', headers, data, [5, 12, 12, 14, 28, 14, 14, 14, 10], []);
   toast(`${data.length} pos RAB berhasil diekspor ke Excel (.xlsx).`);
 }
 function kljEksporRabCSV() {
@@ -22275,6 +22278,203 @@ function kljEksporRabCSV() {
   if (!data.length) { toast('Belum ada data RAB.', 'warn'); return; }
   downloadCSV(`rab-realisasi-${todayISO()}.csv`, headers, data);
   toast(`${data.length} pos RAB berhasil diekspor ke CSV.`);
+}
+
+/* ---------- Tab Anggaran Ma'had (Bulanan & Tahunan) ---------- */
+function kljNormBulan(v) {
+  const b = String(v === undefined || v === null ? '' : v).trim();
+  if (!b || /^tahunan$/i.test(b)) return 'Tahunan';
+  if (/^(0[1-9]|1[0-2])$/.test(b)) return b;
+  const n = Number(b);
+  if (Number.isInteger(n) && n >= 1 && n <= 12) return String(n).padStart(2, '0');
+  return 'Tahunan';
+}
+function kljBulanAnggaranOpts() {
+  const nama = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  return [{ v: 'Tahunan', t: 'Tahunan' }].concat(nama.map((n, i) => ({ v: String(i + 1).padStart(2, '0'), t: n })));
+}
+function kljBulanAnggaranLabel(b) {
+  const v = kljNormBulan(b);
+  if (v === 'Tahunan') return 'Tahunan';
+  const nama = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  return nama[Number(v) - 1] || v;
+}
+function kljTahunAnggaran(ta) {
+  const m = String(ta || '').match(/\d{4}/);
+  return m ? m[0] : (String(ta || '').trim() || '—');
+}
+const KLJ_ANG_KATEGORI = [
+  ['honor_guru', 'Honor Guru'], ['operasional', 'Operasional'], ['program', 'Program'],
+  ['aset', 'Aset'], ['pendidikan', 'Pendidikan'], ['sarpras', 'Sarpras'],
+  ['kegiatan_santri', 'Kegiatan Santri'], ['lainnya', 'Lainnya']
+];
+function kljAnggaranFilter() {
+  if (!ui.kljAnggaran) ui.kljAnggaran = { tahun: 'all', bulan: 'all', kategori: 'all', q: '' };
+  const f = ui.kljAnggaran;
+  if (!f.tahun) f.tahun = 'all';
+  if (!f.bulan) f.bulan = 'all';
+  if (!f.kategori) f.kategori = 'all';
+  if (f.q === undefined) f.q = '';
+  return f;
+}
+function kljAnggaranSet(patch) { Object.assign(kljAnggaranFilter(), patch || {}); renderApp(); }
+function kljAnggaranRealisasiMap() {
+  const realMap = {};
+  kljList('rabRealisasi').forEach(r => { realMap[r.rabId] = (realMap[r.rabId] || 0) + (Number(r.jumlah) || 0); });
+  return realMap;
+}
+function kljAnggaranRows(opt) {
+  const o = opt || {};
+  const f = kljAnggaranFilter();
+  const realMap = kljAnggaranRealisasiMap();
+  const q = String(f.q || '').trim().toLowerCase();
+  const katLbl = {}; KLJ_ANG_KATEGORI.forEach(k => { katLbl[k[0]] = k[1]; });
+  return kljList('rab').filter(r => {
+    const th = kljTahunAnggaran(r.tahunAjaran);
+    if (!o.ignoreTahun && f.tahun !== 'all' && th !== f.tahun) return false;
+    if (!o.ignoreBulan && f.bulan !== 'all' && kljNormBulan(r.bulan) !== f.bulan) return false;
+    if (f.kategori !== 'all' && r.kategori !== f.kategori) return false;
+    if (!o.ignoreQ && q) {
+      const hay = [r.pos, r.keterangan, katLbl[r.kategori] || r.kategori, r.tahunAjaran, kljBulanAnggaranLabel(r.bulan)].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).map(r => {
+    const anggaran = Number(r.jumlahAnggaran) || 0;
+    const real = realMap[r.id] || 0;
+    return { ...r, _tahun: kljTahunAnggaran(r.tahunAjaran), _bulan: kljNormBulan(r.bulan), _anggaran: anggaran, _real: real, _sisa: anggaran - real, _pct: anggaran > 0 ? real / anggaran * 100 : 0 };
+  }).sort((a, b) => {
+    const ta = String(b.tahunAjaran || '').localeCompare(String(a.tahunAjaran || ''));
+    if (ta) return ta;
+    const ba = a._bulan === 'Tahunan' ? '00' : a._bulan;
+    const bb = b._bulan === 'Tahunan' ? '00' : b._bulan;
+    if (ba !== bb) return ba.localeCompare(bb);
+    return String(a.pos || '').localeCompare(String(b.pos || ''));
+  });
+}
+function kljAnggaranExport() {
+  const rows = kljAnggaranRows();
+  const katLbl = {}; KLJ_ANG_KATEGORI.forEach(k => { katLbl[k[0]] = k[1]; });
+  const headers = ['No', 'Tahun', 'Bulan', 'Kategori', 'Pos / Rincian', 'Anggaran', 'Realisasi', 'Sisa', 'Serapan (%)', 'Keterangan'];
+  const data = rows.map((r, i) => [
+    i + 1, r._tahun, kljBulanAnggaranLabel(r._bulan), katLbl[r.kategori] || r.kategori, r.pos || '',
+    Math.round(r._anggaran), Math.round(r._real), Math.round(r._sisa),
+    r._anggaran > 0 ? Math.round(r._pct) : 0, r.keterangan || ''
+  ]);
+  return { headers, data };
+}
+function kljEksporAnggaranMahadXLSX() {
+  if (!rolePerm('view_keuangan')) return;
+  const { headers, data } = kljAnggaranExport();
+  if (!data.length) { toast('Belum ada data anggaran sesuai filter.', 'warn'); return; }
+  downloadXLSX(`anggaran-mahad-${todayISO()}.xlsx`, 'Anggaran Mahad', headers, data, [5, 10, 12, 16, 30, 14, 14, 14, 10, 28], []);
+  toast(`${data.length} pos anggaran berhasil diekspor ke Excel (.xlsx).`);
+}
+function kljEksporAnggaranMahadCSV() {
+  if (!rolePerm('view_keuangan')) return;
+  const { headers, data } = kljAnggaranExport();
+  if (!data.length) { toast('Belum ada data anggaran sesuai filter.', 'warn'); return; }
+  downloadCSV(`anggaran-mahad-${todayISO()}.csv`, headers, data);
+  toast(`${data.length} pos anggaran berhasil diekspor ke CSV.`);
+}
+function kljAnggaranMahadTabHTML(canManage) {
+  const canWrite = canManage && kljCanManage();
+  const f = kljAnggaranFilter();
+  const all = kljList('rab');
+  const realMap = kljAnggaranRealisasiMap();
+  const katLbl = {}; KLJ_ANG_KATEGORI.forEach(k => { katLbl[k[0]] = k[1]; });
+  const tahunSet = new Set(all.map(r => kljTahunAnggaran(r.tahunAjaran)).filter(t => t && t !== '—'));
+  if (f.tahun !== 'all') tahunSet.add(f.tahun);
+  const tahunOpts = [`<option value="all"${f.tahun === 'all' ? ' selected' : ''}>Semua Tahun</option>`]
+    .concat(Array.from(tahunSet).sort().reverse().map(t => `<option value="${esc(t)}"${f.tahun === t ? ' selected' : ''}>${esc(t)}</option>`)).join('');
+  const bulanOpts = [`<option value="all"${f.bulan === 'all' ? ' selected' : ''}>Semua Bulan</option>`]
+    .concat(kljBulanAnggaranOpts().map(o => `<option value="${esc(o.v)}"${f.bulan === o.v ? ' selected' : ''}>${esc(o.t)}</option>`)).join('');
+  const katOpts = [`<option value="all"${f.kategori === 'all' ? ' selected' : ''}>Semua Kategori</option>`]
+    .concat(KLJ_ANG_KATEGORI.map(o => `<option value="${esc(o[0])}"${f.kategori === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`)).join('');
+  const rows = kljAnggaranRows();
+  const totalAnggaran = rows.reduce((a, r) => a + r._anggaran, 0);
+  const totalRealisasi = rows.reduce((a, r) => a + r._real, 0);
+  const totalSisa = totalAnggaran - totalRealisasi;
+  const pctTotal = totalAnggaran > 0 ? totalRealisasi / totalAnggaran * 100 : 0;
+  const body = rows.length ? rows.map((r, i) => `<tr>
+      <td class="col-no">${i + 1}</td>
+      <td class="nowrap">${esc(r._tahun)}</td>
+      <td class="nowrap">${esc(kljBulanAnggaranLabel(r._bulan))}</td>
+      <td><span class="badge outline">${esc(katLbl[r.kategori] || r.kategori)}</span></td>
+      <td><b>${esc(r.pos)}</b></td>
+      <td class="num">${kljRupiah(r._anggaran)}</td>
+      <td class="num">${kljRupiah(r._real)}</td>
+      <td class="num"><b>${kljRupiah(r._sisa)}</b></td>
+      <td style="min-width:110px"><div class="progress" style="height:7px"><span style="width:${Math.min(100, Math.max(0, r._pct))}%;background:${r._pct > 100 ? '#dc2626' : '#16a34a'}"></span></div><span class="sub">${r._anggaran > 0 ? kljPct(r._pct) : '—'}</span></td>
+      <td>${r.keterangan ? esc(r.keterangan) : '—'}</td>
+      <td><div class="row-actions" style="flex-wrap:wrap">${canWrite ? `<button type="button" class="btn primary sm" onclick="openKljRealisasiModal('${r.id}')">${icon('plus', 12)} Realisasi</button><button type="button" class="btn icon soft" onclick="kljOpenForm('rab','${r.id}')">${icon('edit', 13)}</button><button type="button" class="btn icon danger" onclick="kljDelete('rab','${r.id}')">${icon('trash', 13)}</button>` : '<span class="text-muted">—</span>'}</div></td>
+    </tr>`).join('') : '';
+
+  /* Rekap tahunan per bulan: ikuti filter Tahun & Kategori (pencarian pos tidak membatasi rekap). */
+  const rekapRows = kljAnggaranRows({ ignoreTahun: true, ignoreBulan: true, ignoreQ: true })
+    .filter(r => f.tahun === 'all' || r._tahun === f.tahun);
+  const rekapYears = Array.from(new Set(rekapRows.map(r => r._tahun))).filter(t => t && t !== '—').sort().reverse();
+  const rekapHTML = rekapYears.length ? rekapYears.map(th => {
+    const list = rekapRows.filter(r => r._tahun === th);
+    const buckets = { Tahunan: { a: 0, r: 0 } };
+    for (let i = 1; i <= 12; i++) buckets[String(i).padStart(2, '0')] = { a: 0, r: 0 };
+    list.forEach(r => { const b = r._bulan === 'Tahunan' ? 'Tahunan' : r._bulan; if (!buckets[b]) buckets[b] = { a: 0, r: 0 }; buckets[b].a += r._anggaran; buckets[b].r += r._real; });
+    const totA = list.reduce((a, r) => a + r._anggaran, 0);
+    const totR = list.reduce((a, r) => a + r._real, 0);
+    const totPct = totA > 0 ? totR / totA * 100 : 0;
+    const urut = ['Tahunan']; for (let i = 1; i <= 12; i++) urut.push(String(i).padStart(2, '0'));
+    const trs = urut.map(b => {
+      const v = buckets[b]; const sisa = v.a - v.r; const pct = v.a > 0 ? v.r / v.a * 100 : 0;
+      return `<tr><td>${esc(b === 'Tahunan' ? 'Tahunan' : kljBulanAnggaranLabel(b))}</td><td class="num">${kljRupiah(v.a)}</td><td class="num">${kljRupiah(v.r)}</td><td class="num">${kljRupiah(sisa)}</td><td>${v.a > 0 ? kljPct(pct) : '—'}</td></tr>`;
+    }).join('');
+    return `<div class="card section-gap">
+      <div class="card-head"><div><h3 class="card-title">${icon('calendar', 17)} Rekap Tahunan ${esc(th)}</h3>
+        <p class="card-sub">Total anggaran ${kljRupiah(totA)} · realisasi ${kljRupiah(totR)} · sisa ${kljRupiah(totA - totR)} · serapan ${totA > 0 ? kljPct(totPct) : '—'} · ${list.length} pos.</p></div></div>
+      <div class="card-body"><div class="table-wrap table-scroll"><table class="table compact" style="min-width:620px">
+        <thead><tr><th>Bulan</th><th class="num">Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa</th><th>Serapan</th></tr></thead>
+        <tbody>${trs}</tbody>
+        <tfoot><tr class="keu-total-row"><td>TOTAL ${esc(th)}</td><td class="num">${kljRupiah(totA)}</td><td class="num">${kljRupiah(totR)}</td><td class="num">${kljRupiah(totA - totR)}</td><td>${totA > 0 ? kljPct(totPct) : '—'}</td></tr></tfoot>
+      </table></div></div>
+    </div>`;
+  }).join('') : `<div class="card section-gap"><div class="card-body">${emptyState('calendar', 'Belum ada rekap tahunan', 'Tambahkan pos anggaran untuk melihat rekap per bulan.', '', true)}</div></div>`;
+
+  return `<div class="card section-gap">
+      <div class="card-head"><div><h3 class="card-title">${icon('clipboard', 17)} Anggaran Ma'had</h3>
+        <p class="card-sub">Kelola anggaran bulanan dan tahunan Ma'had. Pilih <b>Tahunan</b> untuk anggaran setahun penuh atau <b>Januari–Desember</b> untuk anggaran per bulan. Realisasi dihitung otomatis dari catatan realisasi tiap pos.</p></div>
+        <div class="page-actions" style="flex-wrap:wrap">
+          ${canWrite ? `<button type="button" class="btn primary sm" onclick="kljOpenForm('rab')">${icon('plus', 14)} Tambah Pos Anggaran</button>
+          <button type="button" class="btn outline sm" onclick="kljOpenForm('rabRealisasi')">${icon('plus', 14)} Catat Realisasi</button>` : ''}
+          <button type="button" class="btn soft sm" onclick="kljEksporAnggaranMahadXLSX()">${icon('download', 14)} Unduh Excel</button>
+          <button type="button" class="btn ghost sm" onclick="kljEksporAnggaranMahadCSV()">${icon('download', 13)} Unduh CSV</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <select class="select" style="max-width:150px" aria-label="Filter tahun" onchange="kljAnggaranSet({tahun:this.value})">${tahunOpts}</select>
+          <select class="select" style="max-width:170px" aria-label="Filter bulan" onchange="kljAnggaranSet({bulan:this.value})">${bulanOpts}</select>
+          <select class="select" style="max-width:180px" aria-label="Filter kategori" onchange="kljAnggaranSet({kategori:this.value})">${katOpts}</select>
+          <div class="search-box" style="min-width:200px">${icon('search', 15)}<input class="input" type="search" placeholder="Cari pos / rincian..." value="${esc(f.q || '')}" onchange="kljAnggaranSet({q:this.value})"></div>
+          ${f.tahun !== 'all' || f.bulan !== 'all' || f.kategori !== 'all' || f.q ? `<button type="button" class="btn ghost sm" onclick="kljAnggaranSet({tahun:'all',bulan:'all',kategori:'all',q:''})">Reset Filter</button>` : ''}
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="mini-stat-icon blue">${icon('clipboard', 17)}</div><div><div class="k">Total Anggaran</div><div class="v">${kljRupiah(totalAnggaran)}</div></div></div>
+          <div class="mini-stat"><div class="mini-stat-icon amber">${icon('arrowRight', 17)}</div><div><div class="k">Total Realisasi</div><div class="v">${kljRupiah(totalRealisasi)}</div></div></div>
+          <div class="mini-stat"><div class="mini-stat-icon green">${icon('wallet', 17)}</div><div><div class="k">Sisa Anggaran</div><div class="v">${kljRupiah(totalSisa)}</div></div></div>
+          <div class="mini-stat"><div class="mini-stat-icon purple">${icon('chart', 17)}</div><div><div class="k">Serapan</div><div class="v">${totalAnggaran > 0 ? kljPct(pctTotal) : '—'}</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card section-gap">
+      <div class="card-head"><div><h3 class="card-title">${icon('clipboard', 17)} Daftar Pos Anggaran</h3><p class="card-sub">${rows.length} pos sesuai filter aktif.</p></div></div>
+      <div class="card-body">
+        ${rows.length ? `<div class="table-wrap table-scroll"><table class="table compact" style="min-width:1120px">
+          <thead><tr><th class="col-no">No</th><th>Tahun</th><th>Bulan</th><th>Kategori</th><th>Pos / Rincian</th><th class="num">Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa</th><th>Serapan</th><th>Keterangan</th><th style="text-align:right">Aksi</th></tr></thead>
+          <tbody>${body}</tbody>
+          <tfoot><tr class="keu-total-row"><td colspan="5">TOTAL</td><td class="num">${kljRupiah(totalAnggaran)}</td><td class="num">${kljRupiah(totalRealisasi)}</td><td class="num">${kljRupiah(totalSisa)}</td><td>${totalAnggaran > 0 ? kljPct(pctTotal) : '—'}</td><td colspan="2"></td></tr></tfoot>
+        </table></div>` : emptyState('clipboard', 'Belum ada pos anggaran', 'Tambahkan pos anggaran untuk tahun/bulan ini.', canWrite ? `<button type="button" class="btn primary sm" onclick="kljOpenForm('rab')">${icon('plus', 14)} Tambah Pos Anggaran</button>` : '', true)}
+      </div>
+    </div>
+    ${rekapHTML}`;
 }
 
 /* ---------- Tab Analisis & LPJ ---------- */
@@ -23505,6 +23705,7 @@ function kljMainTabsHTML(active, canManage) {
     ]},
     { label: 'Perencanaan & SDM', tone: 'amber', icon: 'clipboard', tabs: [
       ['rab', 'RAB & Realisasi', 'clipboard'],
+      ['anggaran_mahad', "Anggaran Ma'had", 'clipboard'],
       ['honor', 'Honor Guru', 'teacher'],
       ['persetujuan', 'Persetujuan', 'shield']
     ]}
@@ -23531,6 +23732,7 @@ function kljPageBodyHTML(canManage) {
   else if (tab === 'rekening') content = kljRekeningTabHTML(canManage);
   else if (tab === 'persetujuan') content = kljPersetujuanTabHTML(canManage);
   else if (tab === 'rab') content = kljRabTabHTML(canManage);
+  else if (tab === 'anggaran_mahad') content = kljAnggaranMahadTabHTML(canManage);
   else if (tab === 'aset') content = kljAsetTabHTML(canManage);
   else if (tab === 'analisis') content = kljAnalisisTabHTML();
   else content = kljRingkasanTabHTML(canManage);
@@ -25416,8 +25618,8 @@ function mapRowsToState(branchRow, rows, adminRow) {
     statusDana: t.status_dana === 'tidak_terikat' ? 'tidak_terikat' : 'terikat', akad: t.akad || ''
   }));
   const rab = (rows.rab_anggaran || []).map(t => ({
-    id: t.id, tahunAjaran: t.tahun_ajaran || '',
-    kategori: ['honor_guru','operasional','program','aset','lainnya'].includes(t.kategori) ? t.kategori : 'operasional',
+    id: t.id, tahunAjaran: t.tahun_ajaran || '', bulan: kljNormBulan(t.bulan),
+    kategori: ['honor_guru','operasional','program','aset','pendidikan','sarpras','kegiatan_santri','lainnya'].includes(t.kategori) ? t.kategori : 'operasional',
     pos: t.pos || '', jumlahAnggaran: Number(t.jumlah_anggaran) || 0, keterangan: t.keterangan || ''
   }));
   const rabRealisasi = (rows.rab_realisasi || []).map(t => ({
@@ -25951,7 +26153,7 @@ function buildRowsForBranch(branch) {
     status_dana: t.statusDana === 'tidak_terikat' ? 'tidak_terikat' : 'terikat', akad: t.akad || ''
   }));
   rows.rab_anggaran = (keu.rab || []).map(t => ({
-    id: t.id, branch_id: bid, tahun_ajaran: t.tahunAjaran || '',
+    id: t.id, branch_id: bid, tahun_ajaran: t.tahunAjaran || '', bulan: kljNormBulan(t.bulan),
     kategori: ['honor_guru','operasional','program','aset','lainnya','pendidikan','sarpras','kegiatan_santri'].includes(t.kategori) ? t.kategori : 'operasional',
     pos: t.pos || '', jumlah_anggaran: Math.max(0, Number(t.jumlahAnggaran) || 0), keterangan: t.keterangan || ''
   }));
