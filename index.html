@@ -2198,7 +2198,9 @@ function normalizeKeuangan(k) {
       sumber: String(t.sumber || '').trim(),
       catatan: String(t.catatan || ''),
       petugasId: String(t.petugasId || ''),
-      rekeningId: String(t.rekeningId || '')
+      rekeningId: String(t.rekeningId || ''),
+      rabId: String(t.rabId || ''),
+      asetId: String(t.asetId || '')
     });
   });
   const rawAset = Array.isArray(src.aset) ? src.aset : [];
@@ -2216,7 +2218,10 @@ function normalizeKeuangan(k) {
       catatan: String(a.catatan || ''),
       umurEkonomisTahun: Math.max(1, Number(a.umurEkonomisTahun) || 5),
       nilaiResidu: Math.max(0, Number(a.nilaiResidu) || 0),
-      metodePenyusutan: String(a.metodePenyusutan || 'garis_lurus')
+      metodePenyusutan: String(a.metodePenyusutan || 'garis_lurus'),
+      transaksiId: String(a.transaksiId || ''),
+      lokasi: String(a.lokasi || ''),
+      kondisi: String(a.kondisi || '')
     });
   });
   const rawTab = Array.isArray(src.tabungan) ? src.tabungan : [];
@@ -2324,7 +2329,8 @@ function normalizeKeuangan(k) {
   }));
   out.rabRealisasi = normList(src.rabRealisasi, 'rbr', (x, id) => ({
     id, rabId: String(x.rabId || ''), tanggal: dval(x.tanggal) || todayISO(),
-    jumlah: Math.max(0, Number(x.jumlah) || 0), keterangan: String(x.keterangan || ''), petugas: String(x.petugas || '')
+    jumlah: Math.max(0, Number(x.jumlah) || 0), keterangan: String(x.keterangan || ''), petugas: String(x.petugas || ''),
+    transaksiId: String(x.transaksiId || '')
   }));
   out.honor = normList(src.honor, 'hng', (x, id) => {
     const pokok = Math.max(0, Number(x.honorPokok) || 0), tun = Math.max(0, Number(x.tunjangan) || 0), ins = Math.max(0, Number(x.insentif) || 0), pot = Math.max(0, Number(x.potongan) || 0);
@@ -19221,23 +19227,134 @@ function refreshKategoriSelect() {
   const jenis = jenisEl.value === 'keluar' ? 'keluar' : 'masuk';
   katEl.innerHTML = kategoriListByJenis(jenis).map(c => `<option value="${esc(c.id)}">${esc(c.nama)}</option>`).join('');
 }
+function kljKatNamaById(id) {
+  const c = (getKeuangan().kategori || []).find(x => x.id === id);
+  return c ? c.nama : '';
+}
+function kljKatLabelAnggaran(k) {
+  const map = { honor_guru: 'Honor Guru', operasional: 'Operasional', program: 'Program', aset: 'Aset', pendidikan: 'Pendidikan', sarpras: 'Sarpras', kegiatan_santri: 'Kegiatan Santri', lainnya: 'Lainnya' };
+  return map[k] || k || 'Lainnya';
+}
+function kljRealisasiMapRab() {
+  const map = {};
+  kljList('rabRealisasi').forEach(r => { map[r.rabId] = (map[r.rabId] || 0) + (Number(r.jumlah) || 0); });
+  return map;
+}
+function kljRabOptsTransaksi(tanggal, selectedId) {
+  const tgl = /^\d{4}-\d{2}-\d{2}$/.test(String(tanggal || '')) ? String(tanggal) : todayISO();
+  const th = tgl.slice(0, 4), bln = tgl.slice(5, 7);
+  const realMap = kljRealisasiMapRab();
+  const list = kljList('rab').filter(r => {
+    const rt = kljTahunAnggaran(r.tahunAjaran);
+    const rb = kljNormBulan(r.bulan);
+    const cocok = rt === th && (rb === 'Tahunan' || rb === bln);
+    return cocok || (selectedId && r.id === selectedId);
+  }).sort((a, b) => {
+    const ba = kljNormBulan(a.bulan) === 'Tahunan' ? '00' : kljNormBulan(a.bulan);
+    const bb = kljNormBulan(b.bulan) === 'Tahunan' ? '00' : kljNormBulan(b.bulan);
+    if (ba !== bb) return ba.localeCompare(bb);
+    return String(a.pos || '').localeCompare(String(b.pos || ''));
+  });
+  const opts = ['<option value="">— Tanpa pos anggaran (opsional) —</option>'].concat(list.map(r => {
+    const ang = Number(r.jumlahAnggaran) || 0;
+    const real = realMap[r.id] || 0;
+    const sisa = ang - real;
+    const label = `${r.pos || 'Pos'} · ${kljBulanAnggaranLabel(r.bulan)} · ${kljKatLabelAnggaran(r.kategori)} · sisa ${kljRupiah(sisa)}`;
+    return `<option value="${esc(r.id)}"${selectedId && r.id === selectedId ? ' selected' : ''}>${esc(label)}</option>`;
+  }));
+  return opts.join('');
+}
+function kljRefreshRabTransaksi(keepSelected) {
+  const jenisEl = document.getElementById('keuJenis');
+  const tglEl = document.getElementById('keuTanggal');
+  const rabEl = document.getElementById('keuRabId');
+  if (!rabEl) return;
+  const isKeluar = !jenisEl || jenisEl.value === 'keluar';
+  const wrap = document.getElementById('keuRabWrap');
+  if (wrap) wrap.style.display = isKeluar ? '' : 'none';
+  const asetWrap = document.getElementById('keuAsetWrap');
+  if (asetWrap) asetWrap.style.display = isKeluar ? '' : 'none';
+  if (!isKeluar) { rabEl.value = ''; return; }
+  const keep = keepSelected !== false ? rabEl.value : '';
+  rabEl.innerHTML = kljRabOptsTransaksi(tglEl ? tglEl.value : todayISO(), keep);
+}
+function kljToggleAsetTransaksi() {
+  const cb = document.getElementById('keuJadiAset');
+  const box = document.getElementById('keuAsetFields');
+  if (!cb || !box) return;
+  const on = cb.checked;
+  box.style.display = on ? '' : 'none';
+  if (on) {
+    const uraian = document.getElementById('keuUraian');
+    const jml = document.getElementById('keuJumlah');
+    const tgl = document.getElementById('keuTanggal');
+    const nama = document.getElementById('keuAsetNama');
+    const nilai = document.getElementById('keuAsetNilai');
+    const tglA = document.getElementById('keuAsetTanggal');
+    if (nama && !String(nama.value || '').trim() && uraian) nama.value = uraian.value || '';
+    if (nilai && jml && !String(nilai.value || '').trim()) nilai.value = jml.value || '';
+    if (tglA && tgl && !String(tglA.value || '').trim()) tglA.value = tgl.value || '';
+  }
+}
+function kljSyncAsetNilai() {
+  const cb = document.getElementById('keuJadiAset');
+  const jml = document.getElementById('keuJumlah');
+  const nilai = document.getElementById('keuAsetNilai');
+  if (cb && cb.checked && jml && nilai) nilai.value = jml.value || '';
+}
+function kljToggleTransaksiKeluar() {
+  kljRefreshRabTransaksi(true);
+  const jenisEl = document.getElementById('keuJenis');
+  const isKeluar = !jenisEl || jenisEl.value === 'keluar';
+  const cb = document.getElementById('keuJadiAset');
+  if (!isKeluar && cb) cb.checked = false;
+  kljToggleAsetTransaksi();
+}
+function kljOnKategoriTransaksiChange() {
+  const katEl = document.getElementById('keuKategori');
+  const jenisEl = document.getElementById('keuJenis');
+  const cb = document.getElementById('keuJadiAset');
+  if (!katEl || !cb) return;
+  if (jenisEl && jenisEl.value === 'keluar') {
+    const nm = kljKatNamaById(katEl.value).toLowerCase();
+    if (nm.includes('aset')) { cb.checked = true; kljToggleAsetTransaksi(); }
+  }
+}
+function kljPeringatanOverBudget(rabId) {
+  if (!rabId) return;
+  const rab = kljList('rab').find(r => r.id === rabId);
+  if (!rab) return;
+  const real = kljList('rabRealisasi').filter(r => r.rabId === rabId).reduce((a, r) => a + (Number(r.jumlah) || 0), 0);
+  const ang = Number(rab.jumlahAnggaran) || 0;
+  if (real > ang) {
+    const selisih = real - ang;
+    toast(`Peringatan: realisasi pos "${rab.pos || 'Anggaran'}" melebihi anggaran sebesar ${kljRupiah(selisih)} (realisasi ${kljRupiah(real)} dari anggaran ${kljRupiah(ang)}). Data tetap disimpan.`, 'warn');
+  }
+}
 function openTransaksiModal(id) {
   if (!requireKeuAdmin()) return;
   const k = getKeuangan();
   const existing = id ? k.transaksi.find(t => t.id === id) : null;
-  const t = existing || { tanggal: todayISO(), jenis: 'masuk', kategori: '', uraian: '', jumlah: '', metode: 'tunai', sumber: '', catatan: '', petugasId: '' };
+  const t = existing || { tanggal: todayISO(), jenis: 'masuk', kategori: '', uraian: '', jumlah: '', metode: 'tunai', sumber: '', catatan: '', petugasId: '', rabId: '', asetId: '' };
   const jenis = t.jenis === 'keluar' ? 'keluar' : 'masuk';
   const katList = kategoriListByJenis(jenis);
   const katValue = t.kategori && katList.some(c => c.id === t.kategori) ? t.kategori : (katList[0] ? katList[0].id : '');
+  const linkedAset = existing ? (kljList('aset').find(a => a.id === existing.asetId) || kljList('aset').find(a => a.transaksiId === existing.id)) : null;
+  const jadiAset = !!(linkedAset) || (jenis === 'keluar' && kljKatNamaById(katValue).toLowerCase().includes('aset'));
+  const asetKategoriOpts = ['Tanah & Bangunan','Peralatan','Elektronik','Kendaraan','Lainnya'];
+  const asetKatVal = linkedAset ? (linkedAset.kategori || 'Peralatan') : 'Peralatan';
+  const kondisiVal = linkedAset ? (linkedAset.kondisi || 'Baik') : 'Baik';
+  const rabOpts = kljRabOptsTransaksi(t.tanggal, t.rabId || '');
   openModal({
     title: existing ? 'Edit Transaksi Kas' : 'Tambah Transaksi Kas',
     subtitle: 'Catat uang masuk atau keluar pada cabang aktif.',
     submitLabel: existing ? 'Simpan Perubahan' : 'Simpan Transaksi',
+    size: 'lg',
     body: `<div class="form-grid">
-      <div><label class="label" for="keuTanggal">Tanggal <span class="req">*</span></label><input class="input" id="keuTanggal" name="tanggal" type="date" required value="${esc(t.tanggal)}"></div>
-      <div><label class="label" for="keuJenis">Jenis <span class="req">*</span></label><select class="select" id="keuJenis" name="jenis" required onchange="refreshKategoriSelect()"><option value="masuk"${jenis === 'masuk' ? ' selected' : ''}>Kas Masuk (Penerimaan)</option><option value="keluar"${jenis === 'keluar' ? ' selected' : ''}>Kas Keluar (Pengeluaran)</option></select></div>
-      <div><label class="label" for="keuKategori">Kategori <span class="req">*</span></label><select class="select" id="keuKategori" name="kategori" required>${katList.map(c => `<option value="${esc(c.id)}"${c.id === katValue ? ' selected' : ''}>${esc(c.nama)}</option>`).join('')}</select></div>
-      <div><label class="label" for="keuJumlah">Jumlah (Rp) <span class="req">*</span></label><input class="input" id="keuJumlah" name="jumlah" type="number" required min="1" step="1" value="${esc(t.jumlah !== '' && t.jumlah !== undefined ? Math.round(Number(t.jumlah)) : '')}" placeholder="Contoh: 1500000"></div>
+      <div><label class="label" for="keuTanggal">Tanggal <span class="req">*</span></label><input class="input" id="keuTanggal" name="tanggal" type="date" required value="${esc(t.tanggal)}" onchange="kljRefreshRabTransaksi(false)"></div>
+      <div><label class="label" for="keuJenis">Jenis <span class="req">*</span></label><select class="select" id="keuJenis" name="jenis" required onchange="refreshKategoriSelect();kljToggleTransaksiKeluar()"><option value="masuk"${jenis === 'masuk' ? ' selected' : ''}>Kas Masuk (Penerimaan)</option><option value="keluar"${jenis === 'keluar' ? ' selected' : ''}>Kas Keluar (Pengeluaran)</option></select></div>
+      <div><label class="label" for="keuKategori">Kategori <span class="req">*</span></label><select class="select" id="keuKategori" name="kategori" required onchange="kljOnKategoriTransaksiChange()">${katList.map(c => `<option value="${esc(c.id)}"${c.id === katValue ? ' selected' : ''}>${esc(c.nama)}</option>`).join('')}</select></div>
+      <div><label class="label" for="keuJumlah">Jumlah (Rp) <span class="req">*</span></label><input class="input" id="keuJumlah" name="jumlah" type="number" required min="1" step="1" value="${esc(t.jumlah !== '' && t.jumlah !== undefined ? Math.round(Number(t.jumlah)) : '')}" placeholder="Contoh: 1500000" oninput="kljSyncAsetNilai()"></div>
       <div class="full"><label class="label" for="keuUraian">Uraian <span class="req">*</span></label><input class="input" id="keuUraian" name="uraian" type="text" required maxlength="120" value="${esc(t.uraian)}" placeholder="Contoh: SPP santri bulan Desember"></div>
       <div><label class="label" for="keuMetode">Metode <span class="req">*</span></label><select class="select" id="keuMetode" name="metode" required><option value="tunai"${t.metode === 'tunai' ? ' selected' : ''}>Tunai</option><option value="transfer"${t.metode === 'transfer' ? ' selected' : ''}>Transfer</option><option value="lainnya"${t.metode === 'lainnya' ? ' selected' : ''}>Lainnya</option></select></div>
       <div><label class="label" for="keuSumber">Sumber</label><select class="select" id="keuSumber" name="sumber">${(() => {
@@ -19248,6 +19365,27 @@ function openTransaksiModal(id) {
       })()}</select></div>
       <div><label class="label" for="keuPetugas">Petugas</label><select class="select" id="keuPetugas" name="petugasId"><option value="">— Tidak dicatat —</option>${(state.pengajar || []).map(p => `<option value="${p.id}"${t.petugasId === p.id ? ' selected' : ''}>${esc(p.nama)}</option>`).join('')}</select></div>
       <div><label class="label" for="keuCatatan">Catatan</label><input class="input" id="keuCatatan" name="catatan" type="text" maxlength="160" value="${esc(t.catatan || '')}" placeholder="Opsional"></div>
+      <div class="full" id="keuRabWrap" style="display:${jenis === 'keluar' ? '' : 'none'}">
+        <label class="label" for="keuRabId">Pos Anggaran / RAB <span class="text-muted" style="font-weight:400">(opsional, khusus pengeluaran)</span></label>
+        <select class="select" id="keuRabId" name="rabId">${rabOpts}</select>
+        <div class="field-hint">Menampilkan pos anggaran pada tahun dan bulan tanggal transaksi (termasuk pos Tahunan). Saat disimpan, realisasi anggaran tertaut dibuat/diperbarui otomatis dan peringatan muncul bila melebihi anggaran.</div>
+      </div>
+      <div class="full" id="keuAsetWrap" style="display:${jenis === 'keluar' ? '' : 'none'}">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer">
+          <input type="checkbox" id="keuJadiAset" name="jadiAset" value="1"${jadiAset ? ' checked' : ''} onchange="kljToggleAsetTransaksi()"> Jadikan Aset (buat / sinkronkan data Aset Tetap)
+        </label>
+        <div id="keuAsetFields" style="display:${jadiAset ? '' : 'none'};margin-top:8px">
+          <div class="form-grid">
+            <div class="full"><label class="label" for="keuAsetNama">Nama Aset</label><input class="input" id="keuAsetNama" name="asetNama" type="text" maxlength="120" value="${esc(linkedAset ? linkedAset.nama : (t.uraian || ''))}" placeholder="Contoh: Laptop Administrasi"></div>
+            <div><label class="label" for="keuAsetKategori">Kategori Aset</label><select class="select" id="keuAsetKategori" name="asetKategori">${asetKategoriOpts.map(x => `<option value="${esc(x)}"${x === asetKatVal ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+            <div><label class="label" for="keuAsetNilai">Nilai Perolehan (Rp)</label><input class="input" id="keuAsetNilai" name="asetNilai" type="number" readonly value="${esc(linkedAset ? Math.round(Number(linkedAset.nilai) || 0) : (t.jumlah !== '' && t.jumlah !== undefined ? Math.round(Number(t.jumlah)) : ''))}"><div class="field-hint">Mengikuti jumlah transaksi.</div></div>
+            <div><label class="label" for="keuAsetTanggal">Tanggal Perolehan</label><input class="input" id="keuAsetTanggal" name="asetTanggal" type="date" value="${esc(linkedAset ? (linkedAset.tanggalPerolehan || t.tanggal) : t.tanggal)}"></div>
+            <div><label class="label" for="keuAsetLokasi">Lokasi</label><input class="input" id="keuAsetLokasi" name="asetLokasi" type="text" maxlength="120" value="${esc(linkedAset ? (linkedAset.lokasi || '') : '')}" placeholder="Mis. Ruang Guru"></div>
+            <div><label class="label" for="keuAsetKondisi">Kondisi</label><select class="select" id="keuAsetKondisi" name="asetKondisi">${['Baik','Rusak Ringan','Rusak Berat'].map(x => `<option value="${esc(x)}"${x === kondisiVal ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+          </div>
+          <div class="field-hint">${linkedAset ? 'Transaksi ini sudah tertaut ke aset. Data aset tersebut akan diperbarui (tidak membuat aset baru/ganda).' : 'Aset baru akan dibuat dengan nilai perolehan = jumlah transaksi dan tertaut ke transaksi ini.'}</div>
+        </div>
+      </div>
     </div>`,
     onSubmit(fd) {
       const tanggal = String(fd.get('tanggal') || '');
@@ -19259,17 +19397,72 @@ function openTransaksiModal(id) {
       if (!kategori || !k.kategori.some(c => c.id === kategori && c.jenis === jns)) throw new Error('Pilih kategori yang sesuai dengan jenis transaksi.');
       if (!uraian) throw new Error('Uraian transaksi wajib diisi.');
       if (!Number.isFinite(jumlah) || jumlah <= 0) throw new Error('Jumlah harus berupa angka lebih dari 0.');
+      const rabId = jns === 'keluar' ? String(fd.get('rabId') || '') : '';
+      if (rabId && !kljList('rab').some(r => r.id === rabId)) throw new Error('Pos anggaran yang dipilih tidak ditemukan.');
       const data = {
         tanggal, jenis: jns, kategori, uraian, jumlah: Math.round(jumlah),
         metode: KEU_METODE.includes(fd.get('metode')) ? fd.get('metode') : 'tunai',
         sumber: String(fd.get('sumber') || '').trim(), catatan: String(fd.get('catatan') || '').trim(),
-        petugasId: String(fd.get('petugasId') || '')
+        petugasId: String(fd.get('petugasId') || ''),
+        rabId, asetId: existing ? String(existing.asetId || '') : ''
       };
-      if (existing) Object.assign(existing, data);
-      else k.transaksi.push({ id: uid('trx'), ...data });
+      const trx = existing || { id: uid('trx') };
+      const linkedAsetBefore = existing ? (kljList('aset').find(a => a.id === existing.asetId) || kljList('aset').find(a => a.transaksiId === existing.id)) : null;
+      Object.assign(trx, data);
+      if (!existing) k.transaksi.push(trx);
+
+      /* Sinkronisasi realisasi anggaran tertaut transaksi (manual tanpa transaksiId tidak disentuh). */
+      const linkedReal = kljList('rabRealisasi').find(r => r.transaksiId === trx.id);
+      if (jns === 'keluar' && rabId) {
+        const petugas = (state.pengajar || []).find(p => p.id === trx.petugasId);
+        const realData = {
+          rabId, tanggal, jumlah: trx.jumlah, keterangan: uraian,
+          petugas: petugas ? petugas.nama : '', transaksiId: trx.id
+        };
+        if (linkedReal) Object.assign(linkedReal, realData);
+        else kljList('rabRealisasi').push({ id: uid('rbr'), ...realData });
+      } else if (linkedReal) {
+        k.rabRealisasi = kljList('rabRealisasi').filter(r => r.id !== linkedReal.id);
+      }
+
+      /* Sinkronisasi aset tertaut (cegah dobel). */
+      const jadiAset = jns === 'keluar' && String(fd.get('jadiAset') || '') === '1';
+      let linkedAset = linkedAsetBefore || kljList('aset').find(a => a.transaksiId === trx.id);
+      if (jadiAset) {
+        const namaAset = String(fd.get('asetNama') || '').trim() || uraian;
+        const kategoriAset = String(fd.get('asetKategori') || 'Peralatan');
+        const tanggalPerolehan = String(fd.get('asetTanggal') || '').trim() || tanggal;
+        const lokasi = String(fd.get('asetLokasi') || '').trim();
+        const kondisi = String(fd.get('asetKondisi') || 'Baik');
+        if (linkedAset) {
+          Object.assign(linkedAset, { nama: namaAset, kategori: kategoriAset, nilai: trx.jumlah, tanggalPerolehan, lokasi, kondisi, transaksiId: trx.id });
+        } else {
+          linkedAset = {
+            id: uid('aset'), transaksiId: trx.id, nama: namaAset, kategori: kategoriAset,
+            nilai: trx.jumlah, tanggalPerolehan, lokasi, kondisi,
+            umurEkonomisTahun: 5, nilaiResidu: 0, metodePenyusutan: 'garis_lurus',
+            catatan: 'Dibuat otomatis dari transaksi kas: ' + uraian
+          };
+          kljList('aset').push(linkedAset);
+        }
+        trx.asetId = linkedAset.id;
+      } else if (linkedAset && linkedAset.transaksiId === trx.id) {
+        const hapusAset = (typeof window !== 'undefined' && typeof window.confirm === 'function')
+          ? window.confirm(`Hapus aset tertaut "${linkedAset.nama || ''}" karena opsi Jadikan Aset dinonaktifkan? Pilih OK untuk menghapus, Cancel untuk mempertahankan aset sebagai data manual.`)
+          : false;
+        if (hapusAset) {
+          k.aset = kljList('aset').filter(a => a.id !== linkedAset.id);
+          trx.asetId = '';
+        } else {
+          linkedAset.transaksiId = '';
+          trx.asetId = '';
+        }
+      }
       saveState();
+      catatAudit('keuangan.transaksi_' + (existing ? 'diubah' : 'ditambah'), `${existing ? 'Mengubah' : 'Menambah'} transaksi ${uraian} (${jns} ${formatRupiah(trx.jumlah)}, ${tanggal})${rabId ? ' · RAB tertaut' : ''}${trx.asetId ? ' · Aset tertaut' : ''}.`);
       renderApp();
       toast(existing ? 'Transaksi kas berhasil diperbarui.' : `Transaksi ${jns === 'masuk' ? 'masuk' : 'keluar'} ${formatRupiah(data.jumlah)} berhasil disimpan.`);
+      if (jns === 'keluar' && rabId) kljPeringatanOverBudget(rabId);
       return true;
     }
   });
@@ -19279,15 +19472,20 @@ function deleteTransaksi(id) {
   const k = getKeuangan();
   const t = k.transaksi.find(x => x.id === id);
   if (!t) return;
+  const linkedAset = kljList('aset').find(a => a.transaksiId === id || (t.asetId && a.id === t.asetId));
+  const linkedReal = kljList('rabRealisasi').filter(r => r.transaksiId === id);
+  const extra = `${linkedAset ? `<br><br>Aset tertaut <b>${esc(linkedAset.nama)}</b> (${kljRupiah(linkedAset.nilai)}) juga akan dihapus.` : ''}${linkedReal.length ? `<br><br>${linkedReal.length} baris realisasi anggaran tertaut akan dihapus (realisasi manual lain tidak terpengaruh).` : ''}`;
   confirmModal({
     title: 'Hapus Transaksi?',
-    message: `Transaksi <b>${esc(t.uraian)}</b> (${t.jenis === 'masuk' ? 'masuk' : 'keluar'} ${formatRupiah(t.jumlah)}, ${esc(formatDate(t.tanggal))}) akan dihapus. Saldo dan laporan akan dihitung ulang.`,
+    message: `Transaksi <b>${esc(t.uraian)}</b> (${t.jenis === 'masuk' ? 'masuk' : 'keluar'} ${formatRupiah(t.jumlah)}, ${esc(formatDate(t.tanggal))}) akan dihapus. Saldo dan laporan akan dihitung ulang.${extra}`,
     confirmLabel: 'Hapus Transaksi',
     onConfirm() {
       kljCatatRiwayat('transaksi', t.id, 'hapus', t, null);
       k.transaksi = k.transaksi.filter(x => x.id !== id);
+      k.rabRealisasi = (k.rabRealisasi || []).filter(r => r.transaksiId !== id);
+      if (linkedAset) k.aset = (k.aset || []).filter(a => a.id !== linkedAset.id);
       saveState();
-      catatAudit('keuangan.transaksi_dihapus', `Menghapus transaksi ${t.uraian} (${t.jenis} ${formatRupiah(t.jumlah)}, ${t.tanggal}).`);
+      catatAudit('keuangan.transaksi_dihapus', `Menghapus transaksi ${t.uraian} (${t.jenis} ${formatRupiah(t.jumlah)}, ${t.tanggal})${linkedAset ? ' beserta aset tertaut' : ''}.`);
       renderApp();
       toast('Transaksi berhasil dihapus.');
     }
@@ -20735,7 +20933,8 @@ function kljRingkasanTabHTML(canManage) {
         <div class="card-body">${kljBarsHTML(katKeluar, { color1: '#f59e0b' })}</div>
       </div>
     </div>
-    ${kljIndikatorTambahanHTML()}`;
+    ${kljIndikatorTambahanHTML()}
+    ${kljLaporanBulananAnggaranHTML()}`;
 }
 
 /* ---------- Helper form CRUD generik ---------- */
@@ -20939,12 +21138,14 @@ const KLJ_ENTITIES = {
       { n: 'kategori', l: 'Kategori', t: 'select', opts: () => ['Tanah & Bangunan','Peralatan','Elektronik','Kendaraan','Lainnya'].map(x => ({ v: x, t: x })) },
       { n: 'nilai', l: 'Nilai Perolehan (Rp)', t: 'number', req: true },
       { n: 'tanggalPerolehan', l: 'Tanggal Perolehan', t: 'date' },
+      { n: 'lokasi', l: 'Lokasi', t: 'text', ph: 'Mis. Ruang Kelas A' },
+      { n: 'kondisi', l: 'Kondisi', t: 'select', opts: () => ['Baik','Rusak Ringan','Rusak Berat'].map(x => ({ v: x, t: x })) },
       { n: 'umurEkonomisTahun', l: 'Umur Ekonomis (tahun)', t: 'number', min: 1 },
       { n: 'nilaiResidu', l: 'Nilai Residu (Rp)', t: 'number' },
       { n: 'metodePenyusutan', l: 'Metode Penyusutan', t: 'select', opts: () => [{ v: 'garis_lurus', t: 'Garis Lurus' }] },
       { n: 'catatan', l: 'Catatan', t: 'text', full: true }
     ],
-    defaults: () => ({ nama: '', kategori: 'Peralatan', nilai: 0, tanggalPerolehan: todayISO(), umurEkonomisTahun: 5, nilaiResidu: 0, metodePenyusutan: 'garis_lurus', catatan: '' }),
+    defaults: () => ({ nama: '', kategori: 'Peralatan', nilai: 0, tanggalPerolehan: todayISO(), lokasi: '', kondisi: 'Baik', umurEkonomisTahun: 5, nilaiResidu: 0, metodePenyusutan: 'garis_lurus', catatan: '' }),
     num: ['nilai','umurEkonomisTahun','nilaiResidu'],
     label: (obj) => `Aset ${obj.nama} ${kljRupiah(obj.nilai)}`
   },
@@ -21027,7 +21228,11 @@ function kljDelete(entityKey, id) {
       kljCatatRiwayat(cfg.key, id, 'hapus', item, null);
       k[cfg.key] = list.filter(x => x.id !== id);
       if (entityKey === 'tagihan') k.sahriyahPembayaran = (k.sahriyahPembayaran || []).filter(p => p.tagihanId !== id);
-      if (entityKey === 'rab') k.rabRealisasi = (k.rabRealisasi || []).filter(r => r.rabId !== id);
+      if (entityKey === 'rab') {
+        k.rabRealisasi = (k.rabRealisasi || []).filter(r => r.rabId !== id);
+        (k.transaksi || []).forEach(t => { if (t.rabId === id) t.rabId = ''; });
+      }
+      if (entityKey === 'aset') (k.transaksi || []).forEach(t => { if (t.asetId === id) t.asetId = ''; });
       if (entityKey === 'pembayaran') kljSyncTagihanStatus(item.tagihanId);
       saveState();
       catatAudit(cfg.audit + '.hapus', `Menghapus ${cfg.label(item)}.`);
@@ -22477,6 +22682,210 @@ function kljAnggaranMahadTabHTML(canManage) {
     ${rekapHTML}`;
 }
 
+/* ---------- Laporan Anggaran per Bulan (integrasi Kas → RAB) ---------- */
+function kljLapAnggaranFilter() {
+  if (!ui.kljLapAnggaran) ui.kljLapAnggaran = { tahun: '', kategori: 'all', q: '' };
+  const f = ui.kljLapAnggaran;
+  if (!f.kategori) f.kategori = 'all';
+  if (f.q === undefined) f.q = '';
+  const years = Array.from(new Set(kljList('rab').map(r => kljTahunAnggaran(r.tahunAjaran)).filter(t => t && t !== '—'))).sort().reverse();
+  const nowY = todayISO().slice(0, 4);
+  if (!f.tahun) f.tahun = years.includes(nowY) ? nowY : (years[0] || nowY);
+  return f;
+}
+function kljLapAnggaranSet(patch) { Object.assign(kljLapAnggaranFilter(), patch || {}); renderApp(); }
+function kljLapAnggaranData(tahun, kategori, q) {
+  const th = String(tahun || todayISO().slice(0, 4));
+  const kat = kategori || 'all';
+  const query = String(q || '').trim().toLowerCase();
+  const realMap = kljRealisasiMapRab();
+  const allYear = kljList('rab').filter(r => kljTahunAnggaran(r.tahunAjaran) === th && (kat === 'all' || r.kategori === kat))
+    .map(r => {
+      const anggaran = Number(r.jumlahAnggaran) || 0;
+      const real = realMap[r.id] || 0;
+      return { ...r, _tahun: th, _bulan: kljNormBulan(r.bulan), _anggaran: anggaran, _real: real, _sisa: anggaran - real, _pct: anggaran > 0 ? real / anggaran * 100 : 0 };
+    });
+  const monthly = [];
+  for (let i = 1; i <= 12; i++) {
+    const b = String(i).padStart(2, '0');
+    const rows = allYear.filter(r => r._bulan === b);
+    const a = rows.reduce((x, r) => x + r._anggaran, 0);
+    const rl = rows.reduce((x, r) => x + r._real, 0);
+    monthly.push({ bulan: b, label: kljBulanAnggaranLabel(b), anggaran: a, real: rl, sisa: a - rl, pct: a > 0 ? rl / a * 100 : 0, over: a > 0 && rl > a });
+  }
+  const totalAnggaran = allYear.reduce((x, r) => x + r._anggaran, 0);
+  const totalRealisasi = allYear.reduce((x, r) => x + r._real, 0);
+  const tahunan = { anggaran: totalAnggaran, real: totalRealisasi, sisa: totalAnggaran - totalRealisasi, pct: totalAnggaran > 0 ? totalRealisasi / totalAnggaran * 100 : 0, over: totalAnggaran > 0 && totalRealisasi > totalAnggaran };
+  const katMap = {};
+  allYear.forEach(r => {
+    const key = r.kategori || 'lainnya';
+    if (!katMap[key]) katMap[key] = { kategori: key, label: kljKatLabelAnggaran(key), anggaran: 0, real: 0 };
+    katMap[key].anggaran += r._anggaran; katMap[key].real += r._real;
+  });
+  const perKategori = Object.keys(katMap).map(k => { const v = katMap[k]; v.sisa = v.anggaran - v.real; v.pct = v.anggaran > 0 ? v.real / v.anggaran * 100 : 0; v.over = v.anggaran > 0 && v.real > v.anggaran; return v; })
+    .sort((a, b) => b.anggaran - a.anggaran || a.label.localeCompare(b.label));
+  const detail = allYear.filter(r => {
+    if (!query) return true;
+    const hay = [r._tahun, r._bulan === 'Tahunan' ? 'Tahunan' : kljBulanAnggaranLabel(r._bulan), kljKatLabelAnggaran(r.kategori), r.pos, r.keterangan].join(' ').toLowerCase();
+    return hay.includes(query);
+  }).sort((a, b) => {
+    const ba = a._bulan === 'Tahunan' ? '00' : a._bulan;
+    const bb = b._bulan === 'Tahunan' ? '00' : b._bulan;
+    if (ba !== bb) return ba.localeCompare(bb);
+    return String(a.pos || '').localeCompare(String(b.pos || ''));
+  });
+  const overPos = allYear.filter(r => r._anggaran > 0 && r._real > r._anggaran);
+  return { th, kat, query, allYear, monthly, tahunan, perKategori, detail, overPos, totalAnggaran, totalRealisasi };
+}
+function kljLapAnggaranExportRows() {
+  const f = kljLapAnggaranFilter();
+  const d = kljLapAnggaranData(f.tahun, f.kategori, f.q);
+  const headers = ['Tahun', 'Bulan', 'Kategori', 'Pos', 'Anggaran', 'Realisasi', 'Sisa', 'Serapan', 'Keterangan'];
+  const data = d.detail.map(r => [
+    r._tahun, r._bulan === 'Tahunan' ? 'Tahunan' : kljBulanAnggaranLabel(r._bulan),
+    kljKatLabelAnggaran(r.kategori), r.pos || '', Math.round(r._anggaran), Math.round(r._real),
+    Math.round(r._sisa), kljPct(r._pct), r.keterangan || ''
+  ]);
+  return { headers, data, d };
+}
+function kljEksporLapAnggaranXLSX() {
+  if (!rolePerm('view_keuangan')) return;
+  const { headers, data, d } = kljLapAnggaranExportRows();
+  if (!data.length) { toast('Belum ada data anggaran untuk diekspor pada tahun/filter ini.', 'warn'); return; }
+  downloadXLSX(`laporan-anggaran-bulanan-${d.th}-${todayISO()}.xlsx`, 'Laporan Anggaran', headers, data, [8, 12, 18, 32, 14, 14, 14, 10, 28], []);
+  toast(`${data.length} baris laporan anggaran berhasil diekspor ke Excel (.xlsx).`);
+}
+function kljEksporLapAnggaranCSV() {
+  if (!rolePerm('view_keuangan')) return;
+  const { headers, data, d } = kljLapAnggaranExportRows();
+  if (!data.length) { toast('Belum ada data anggaran untuk diekspor pada tahun/filter ini.', 'warn'); return; }
+  downloadCSV(`laporan-anggaran-bulanan-${d.th}-${todayISO()}.csv`, headers, data);
+  toast(`${data.length} baris laporan anggaran berhasil diekspor ke CSV.`);
+}
+function kljLaporanBulananAnggaranHTML() {
+  const f = kljLapAnggaranFilter();
+  const d = kljLapAnggaranData(f.tahun, f.kategori, f.q);
+  const years = new Set(kljList('rab').map(r => kljTahunAnggaran(r.tahunAjaran)).filter(t => t && t !== '—'));
+  years.add(todayISO().slice(0, 4));
+  years.add(d.th);
+  const tahunOpts = Array.from(years).sort().reverse().map(t => `<option value="${esc(t)}"${t === d.th ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const katOpts = [`<option value="all"${f.kategori === 'all' ? ' selected' : ''}>Semua Kategori</option>`]
+    .concat(KLJ_ANG_KATEGORI.map(o => `<option value="${esc(o[0])}"${f.kategori === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`)).join('');
+  const bar = (pct, over) => `<div class="progress" style="height:8px;background:#eef4f0"><span style="width:${Math.min(100, Math.max(0, Number(pct) || 0))}%;background:${over ? '#dc2626' : '#16a34a'}"></span></div>`;
+  const monthRows = d.monthly.map(m => `<tr${m.over ? ' style="background:#fef2f2"' : ''}>
+      <td><b${m.over ? ' style="color:#b91c1c"' : ''}>${esc(m.label)}</b>${m.over ? ' <span class="badge red">Melebihi</span>' : ''}</td>
+      <td class="num">${kljRupiah(m.anggaran)}</td>
+      <td class="num"${m.over ? ' style="color:#b91c1c;font-weight:700"' : ''}>${kljRupiah(m.real)}</td>
+      <td class="num" style="${m.sisa < 0 ? 'color:#b91c1c;font-weight:700' : ''}">${kljRupiah(m.sisa)}</td>
+      <td style="min-width:120px">${bar(m.pct, m.over)}<span class="sub">${m.anggaran > 0 ? kljPct(m.pct) : '—'}</span></td>
+    </tr>`).join('');
+  const totalRow = `<tr class="keu-total-row"${d.tahunan.over ? ' style="background:#fee2e2"' : ''}>
+      <td>TAHUNAN ${esc(d.th)}${d.tahunan.over ? ' <span class="badge red">Melebihi</span>' : ''}</td>
+      <td class="num">${kljRupiah(d.tahunan.anggaran)}</td>
+      <td class="num">${kljRupiah(d.tahunan.real)}</td>
+      <td class="num">${kljRupiah(d.tahunan.sisa)}</td>
+      <td style="min-width:120px">${bar(d.tahunan.pct, d.tahunan.over)}<span class="sub">${d.tahunan.anggaran > 0 ? kljPct(d.tahunan.pct) : '—'}</span></td>
+    </tr>`;
+  const katRows = d.perKategori.length ? d.perKategori.map(k => `<tr${k.over ? ' style="background:#fef2f2"' : ''}>
+      <td><b>${esc(k.label)}</b></td>
+      <td class="num">${kljRupiah(k.anggaran)}</td>
+      <td class="num">${kljRupiah(k.real)}</td>
+      <td class="num">${kljRupiah(k.sisa)}</td>
+      <td style="min-width:120px">${bar(k.pct, k.over)}<span class="sub">${k.anggaran > 0 ? kljPct(k.pct) : '—'}</span></td>
+    </tr>`).join('') : '<tr><td colspan="5" class="text-muted">Belum ada data kategori.</td></tr>';
+  const detailRows = d.detail.length ? d.detail.map((r, i) => `<tr${r._anggaran > 0 && r._real > r._anggaran ? ' style="background:#fef2f2"' : ''}>
+      <td class="col-no">${i + 1}</td>
+      <td class="nowrap">${esc(r._bulan === 'Tahunan' ? 'Tahunan' : kljBulanAnggaranLabel(r._bulan))}</td>
+      <td><span class="badge outline">${esc(kljKatLabelAnggaran(r.kategori))}</span></td>
+      <td><b>${esc(r.pos || '—')}</b>${r.keterangan ? `<span class="sub">${esc(r.keterangan)}</span>` : ''}</td>
+      <td class="num">${kljRupiah(r._anggaran)}</td>
+      <td class="num">${kljRupiah(r._real)}</td>
+      <td class="num"><b>${kljRupiah(r._sisa)}</b></td>
+      <td style="min-width:110px">${bar(r._pct, r._anggaran > 0 && r._real > r._anggaran)}<span class="sub">${r._anggaran > 0 ? kljPct(r._pct) : '—'}</span></td>
+    </tr>`).join('') : '<tr><td colspan="8" class="text-muted">Belum ada pos anggaran sesuai filter.</td></tr>';
+  return `<div class="card section-gap" id="kljLaporanAnggaranBulanan">
+    <div class="card-head"><div><h3 class="card-title">${icon('calendar', 17)} Realisasi Anggaran per Bulan</h3>
+      <p class="card-sub">Total anggaran dan realisasi tahun <b>${esc(d.th)}</b> per bulan (Januari–Desember) dan tahunan, beserta rincian per kategori dan per pos. Realisasi mencakup catatan realisasi manual dan yang terbentuk otomatis dari transaksi Kas. Bulan/pos yang melebihi anggaran ditandai merah.</p></div>
+      <div class="page-actions" style="flex-wrap:wrap">
+        <button type="button" class="btn soft sm" onclick="kljEksporLapAnggaranXLSX()">${icon('download', 14)} Unduh Excel</button>
+        <button type="button" class="btn ghost sm" onclick="kljEksporLapAnggaranCSV()">${icon('download', 13)} Unduh CSV</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <select class="select" style="max-width:140px" aria-label="Tahun laporan anggaran" onchange="kljLapAnggaranSet({tahun:this.value})">${tahunOpts}</select>
+        <select class="select" style="max-width:190px" aria-label="Filter kategori laporan anggaran" onchange="kljLapAnggaranSet({kategori:this.value})">${katOpts}</select>
+        <div class="search-box" style="min-width:210px">${icon('search', 15)}<input class="input" type="search" placeholder="Cari pos / keterangan..." value="${esc(f.q || '')}" onchange="kljLapAnggaranSet({q:this.value})"></div>
+        ${f.kategori !== 'all' || f.q ? `<button type="button" class="btn ghost sm" onclick="kljLapAnggaranSet({kategori:'all',q:''})">Reset Filter</button>` : ''}
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="mini-stat-icon blue">${icon('clipboard', 17)}</div><div><div class="k">Total Anggaran ${esc(d.th)}</div><div class="v">${kljRupiah(d.totalAnggaran)}</div></div></div>
+        <div class="mini-stat"><div class="mini-stat-icon amber">${icon('arrowRight', 17)}</div><div><div class="k">Total Realisasi</div><div class="v">${kljRupiah(d.totalRealisasi)}</div></div></div>
+        <div class="mini-stat"><div class="mini-stat-icon ${d.totalAnggaran - d.totalRealisasi < 0 ? 'red' : 'green'}">${icon('wallet', 17)}</div><div><div class="k">Sisa Anggaran</div><div class="v">${kljRupiah(d.totalAnggaran - d.totalRealisasi)}</div></div></div>
+        <div class="mini-stat"><div class="mini-stat-icon ${d.tahunan.over ? 'red' : 'purple'}">${icon('chart', 17)}</div><div><div class="k">Serapan Tahunan</div><div class="v">${d.totalAnggaran > 0 ? kljPct(d.tahunan.pct) : '—'}</div></div></div>
+        <div class="mini-stat"><div class="mini-stat-icon ${d.overPos.length ? 'red' : 'teal'}">${icon('alert', 17)}</div><div><div class="k">Pos Melebihi Anggaran</div><div class="v">${d.overPos.length}</div></div></div>
+      </div>
+      <div class="form-section-title" style="margin:12px 0 4px">Total Anggaran &amp; Realisasi per Bulan (Januari–Desember)</div>
+      <div class="table-wrap table-scroll"><table class="table compact" style="min-width:760px">
+        <thead><tr><th>Bulan</th><th class="num">Total Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa</th><th>Serapan</th></tr></thead>
+        <tbody>${monthRows}</tbody>
+        <tfoot>${totalRow}</tfoot>
+      </table></div>
+      <div class="field-hint" style="margin-top:6px">Baris Tahunan = total seluruh pos anggaran tahun ${esc(d.th)} (termasuk pos berlabel Tahunan dan pos bulanan). Baris bulanan menghitung pos yang dialokasikan pada bulan tersebut.</div>
+    </div>
+  </div>
+  <div class="card section-gap">
+    <div class="card-head"><div><h3 class="card-title">${icon('layers', 17)} Rincian Anggaran per Kategori — ${esc(d.th)}</h3><p class="card-sub">Kategori mengikuti filter aktif.</p></div></div>
+    <div class="card-body"><div class="table-wrap"><table class="table compact" style="min-width:680px">
+      <thead><tr><th>Kategori</th><th class="num">Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa</th><th>Serapan</th></tr></thead>
+      <tbody>${katRows}</tbody>
+      <tfoot><tr class="keu-total-row"><td>TOTAL</td><td class="num">${kljRupiah(d.totalAnggaran)}</td><td class="num">${kljRupiah(d.totalRealisasi)}</td><td class="num">${kljRupiah(d.totalAnggaran - d.totalRealisasi)}</td><td>${d.totalAnggaran > 0 ? kljPct(d.tahunan.pct) : '—'}</td></tr></tfoot>
+    </table></div></div>
+  </div>
+  <div class="card section-gap">
+    <div class="card-head"><div><h3 class="card-title">${icon('clipboard', 17)} Rincian per Pos Anggaran — ${esc(d.th)}</h3><p class="card-sub">${d.detail.length} pos sesuai filter/pencarian. Total keseluruhan: anggaran ${kljRupiah(d.totalAnggaran)}, realisasi ${kljRupiah(d.totalRealisasi)}, sisa ${kljRupiah(d.totalAnggaran - d.totalRealisasi)}.</p></div></div>
+    <div class="card-body"><div class="table-wrap table-scroll"><table class="table compact" style="min-width:1040px">
+      <thead><tr><th class="col-no">No</th><th>Bulan</th><th>Kategori</th><th>Pos / Rincian</th><th class="num">Anggaran</th><th class="num">Realisasi</th><th class="num">Sisa</th><th>Serapan</th></tr></thead>
+      <tbody>${detailRows}</tbody>
+      <tfoot><tr class="keu-total-row"><td colspan="4">TOTAL KESELURUHAN (TAHUN ${esc(d.th)})</td><td class="num">${kljRupiah(d.totalAnggaran)}</td><td class="num">${kljRupiah(d.totalRealisasi)}</td><td class="num">${kljRupiah(d.totalAnggaran - d.totalRealisasi)}</td><td>${d.totalAnggaran > 0 ? kljPct(d.tahunan.pct) : '—'}</td></tr></tfoot>
+    </table></div></div>
+  </div>`;
+}
+function kljRingkasanIntegrasiData(keu) {
+  const kk = keu || getKeuangan();
+  const trx = kk.transaksi || [];
+  const rab = kk.rab || [];
+  const real = kk.rabRealisasi || [];
+  const aset = kk.aset || [];
+  const realMap = {};
+  real.forEach(r => { realMap[r.rabId] = (realMap[r.rabId] || 0) + (Number(r.jumlah) || 0); });
+  const trxRab = trx.filter(t => t.jenis === 'keluar' && t.rabId);
+  const trxAset = trx.filter(t => t.asetId);
+  const realViaKas = real.filter(r => r.transaksiId && trx.some(t => t.id === r.transaksiId)).reduce((a, r) => a + (Number(r.jumlah) || 0), 0);
+  const asetViaKas = aset.filter(a => a.transaksiId);
+  const totalAnggaran = rab.reduce((a, r) => a + (Number(r.jumlahAnggaran) || 0), 0);
+  const totalRealisasi = real.reduce((a, r) => a + (Number(r.jumlah) || 0), 0);
+  const overPos = rab.filter(r => (realMap[r.id] || 0) > (Number(r.jumlahAnggaran) || 0));
+  return { trxRab, trxAset, realViaKas, asetViaKas, totalAnggaran, totalRealisasi, overPos, asetViaKasNilai: asetViaKas.reduce((a, x) => a + (Number(x.nilai) || 0), 0) };
+}
+function kljRingkasanIntegrasiHTML() {
+  const d = kljRingkasanIntegrasiData();
+  return `<div class="card section-gap">
+    <div class="card-head"><div><h3 class="card-title">${icon('refresh', 17)} Ringkasan Integrasi Kas → Anggaran &amp; Aset</h3><p class="card-sub">Transaksi kas keluar yang tertaut ke pos anggaran/aset ikut membentuk realisasi dan data aset secara otomatis.</p></div></div>
+    <div class="card-body">
+      <div class="form-note" style="margin-bottom:10px">${icon('info', 15)}<div>Aplikasi ini belum memiliki modul jurnal umum terpisah. Laporan arus kas, laba rugi, LPJ, dan laporan anggaran memakai sumber transaksi kas yang sama sehingga angka tetap konsisten tanpa entri ganda. Transaksi pengeluaran tertaut RAB otomatis tercatat sebagai realisasi anggaran; transaksi dengan opsi Jadikan Aset otomatis tercatat sebagai aset tetap.</div></div>
+      <div class="table-wrap"><table class="table compact" style="min-width:620px">
+        <thead><tr><th>Indikator</th><th class="num">Nilai</th><th>Keterangan</th></tr></thead>
+        <tbody>
+          <tr><td><b>Transaksi keluar tertaut RAB</b></td><td class="num">${d.trxRab.length}</td><td>Realisasi otomatis dari kas: ${kljRupiah(d.realViaKas)}</td></tr>
+          <tr><td><b>Total anggaran (RAB)</b></td><td class="num">${kljRupiah(d.totalAnggaran)}</td><td>Total realisasi ${kljRupiah(d.totalRealisasi)} (${d.totalAnggaran > 0 ? kljPct(d.totalRealisasi / d.totalAnggaran * 100) : '—'})</td></tr>
+          <tr><td><b>Pos melebihi anggaran</b></td><td class="num">${d.overPos.length}</td><td>${d.overPos.length ? 'Perlu evaluasi pos yang ditandai merah pada laporan anggaran.' : 'Tidak ada pos yang melebihi anggaran.'}</td></tr>
+          <tr><td><b>Transaksi tertaut aset</b></td><td class="num">${d.trxAset.length}</td><td>${d.asetViaKas.length} aset dari kas senilai ${kljRupiah(d.asetViaKasNilai)}</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>`;
+}
 /* ---------- Tab Analisis & LPJ ---------- */
 function kljAnalisisData() {
   const k = getKeuangan();
@@ -22537,7 +22946,9 @@ function kljAnalisisTabHTML() {
       </div>
       <div class="card-body" id="kljLpjResult"></div>
     </div>
-    ${kljLaporanKeuanganLengkapHTML()}`;
+    ${kljLaporanBulananAnggaranHTML()}
+    ${kljLaporanKeuanganLengkapHTML()}
+    ${kljRingkasanIntegrasiHTML()}`;
 }
 function kljEksporAnalisisXLSX() {
   if (!rolePerm('view_keuangan')) return;
@@ -23778,6 +24189,7 @@ function buildLaporanKeuanganHTML(period, branchArg) {
   const trxDesc = h.list.slice().reverse();
   const aset = keu.aset || [];
   const kewajiban = keu.kewajiban || [];
+  const intg = kljRingkasanIntegrasiData(keu);
   return `<article class="rapor-doc keu-report" aria-label="Laporan Keuangan">
     <div class="rp-kop">
       <div class="rp-logo"><img src="${LOGO_DATA_URI}" alt="Logo Askar Kauny"></div>
@@ -23854,6 +24266,20 @@ function buildLaporanKeuanganHTML(period, branchArg) {
         </tbody>
       </table>
       ${keu.catatan ? `<p class="rp-note"><b>Catatan:</b> ${esc(keu.catatan)}</p>` : ''}
+    </div>
+
+    <div class="rp-section">
+      <h4 class="rp-section-title">D. Ringkasan Integrasi Kas → Anggaran &amp; Aset</h4>
+      <table class="rp-table keu-rp-table">
+        <thead><tr><th>Indikator</th><th style="width:130px" class="r">Nilai</th><th>Keterangan</th></tr></thead>
+        <tbody>
+          <tr><td>Transaksi keluar tertaut RAB</td><td class="r">${intg.trxRab.length}</td><td>Realisasi otomatis dari kas: ${formatRupiah(intg.realViaKas)}</td></tr>
+          <tr><td>Total Anggaran (RAB)</td><td class="r">${formatRupiah(intg.totalAnggaran)}</td><td>Realisasi ${formatRupiah(intg.totalRealisasi)} (${intg.totalAnggaran > 0 ? kljPct(intg.totalRealisasi / intg.totalAnggaran * 100) : '—'})</td></tr>
+          <tr><td>Pos melebihi anggaran</td><td class="r">${intg.overPos.length}</td><td>${intg.overPos.length ? 'Terdapat pos yang melebihi pagu anggaran.' : 'Tidak ada pos yang melebihi anggaran.'}</td></tr>
+          <tr><td>Transaksi tertaut aset</td><td class="r">${intg.trxAset.length}</td><td>${intg.asetViaKas.length} aset dari kas senilai ${formatRupiah(intg.asetViaKasNilai)}</td></tr>
+        </tbody>
+      </table>
+      <p class="rp-note">Aplikasi belum memiliki modul jurnal umum terpisah; laporan arus kas, laba rugi, LPJ, dan laporan anggaran memakai transaksi kas yang sama agar konsisten tanpa pencatatan ganda.</p>
     </div>
 
     <div class="rp-sign">
@@ -25562,13 +25988,15 @@ function mapRowsToState(branchRow, rows, adminRow) {
     id: t.id, tanggal: t.tanggal, jenis: t.jenis === 'keluar' ? 'keluar' : 'masuk',
     kategori: katById.get(t.kategori_id) || '', uraian: t.uraian || '', jumlah: Number(t.jumlah) || 0,
     metode: KEU_METODE.includes(t.metode) ? t.metode : 'tunai', sumber: t.sumber || '',
-    catatan: t.catatan || '', petugasId: t.petugas_id || '', rekeningId: t.rekening_id || ''
+    catatan: t.catatan || '', petugasId: t.petugas_id || '', rekeningId: t.rekening_id || '',
+    rabId: t.rab_id || '', asetId: t.aset_id || ''
   }));
   const aset = (rows.keuangan_aset || []).map(a => ({
     id: a.id, nama: a.nama || '', kategori: a.kategori || 'Aset Tetap', nilai: Number(a.nilai) || 0,
     tanggalPerolehan: a.tanggal_perolehan || '', catatan: a.catatan || '',
     umurEkonomisTahun: Number(a.umur_ekonomis_tahun) || 5, nilaiResidu: Number(a.nilai_residu) || 0,
-    metodePenyusutan: a.metode_penyusutan || 'garis_lurus'
+    metodePenyusutan: a.metode_penyusutan || 'garis_lurus',
+    transaksiId: a.transaksi_id || '', lokasi: a.lokasi || '', kondisi: a.kondisi || ''
   }));
   const kewajiban = (rows.keuangan_kewajiban || []).map(w => ({
     id: w.id, nama: w.nama || '', jumlah: Number(w.jumlah) || 0, jatuhTempo: w.jatuh_tempo || '', catatan: w.catatan || ''
@@ -25624,7 +26052,7 @@ function mapRowsToState(branchRow, rows, adminRow) {
   }));
   const rabRealisasi = (rows.rab_realisasi || []).map(t => ({
     id: t.id, rabId: t.rab_id || '', tanggal: t.tanggal || '', jumlah: Number(t.jumlah) || 0,
-    keterangan: t.keterangan || '', petugas: t.petugas || ''
+    keterangan: t.keterangan || '', petugas: t.petugas || '', transaksiId: t.transaksi_id || ''
   }));
   const honor = (rows.honor_guru || []).map(t => ({
     id: t.id, pengajarId: t.pengajar_id || '', namaPengajar: t.nama_pengajar || '', periode: t.periode || '',
@@ -26093,14 +26521,16 @@ function buildRowsForBranch(branch) {
       id: t.id, branch_id: bid, tanggal: t.tanggal || todayISO(), jenis,
       kategori_id: katByName.get(key) || null, uraian: t.uraian || 'Transaksi',
       jumlah: Math.abs(Number(t.jumlah) || 0), metode: KEU_METODE.includes(t.metode) ? t.metode : 'tunai',
-      sumber: t.sumber || '', catatan: t.catatan || '', petugas_id: t.petugasId || '', rekening_id: t.rekeningId || ''
+      sumber: t.sumber || '', catatan: t.catatan || '', petugas_id: t.petugasId || '', rekening_id: t.rekeningId || '',
+      rab_id: t.rabId || null, aset_id: t.asetId || null
     };
   });
   rows.keuangan_aset = (keu.aset || []).map(a => ({
     id: a.id, branch_id: bid, nama: a.nama || '', kategori: a.kategori || '',
     nilai: Math.max(0, Number(a.nilai) || 0), tanggal_perolehan: cloudDateOrNull(a.tanggalPerolehan), catatan: a.catatan || '',
     umur_ekonomis_tahun: Number(a.umurEkonomisTahun) || 5, nilai_residu: Math.max(0, Number(a.nilaiResidu) || 0),
-    metode_penyusutan: a.metodePenyusutan || 'garis_lurus'
+    metode_penyusutan: a.metodePenyusutan || 'garis_lurus',
+    transaksi_id: a.transaksiId || null, lokasi: a.lokasi || '', kondisi: a.kondisi || ''
   }));
   rows.keuangan_kewajiban = (keu.kewajiban || []).map(w => ({
     id: w.id, branch_id: bid, nama: w.nama || '', jumlah: Math.max(0, Number(w.jumlah) || 0),
@@ -26159,7 +26589,8 @@ function buildRowsForBranch(branch) {
   }));
   rows.rab_realisasi = (keu.rabRealisasi || []).map(t => ({
     id: t.id, branch_id: bid, rab_id: t.rabId || '', tanggal: cloudDateOrNull(t.tanggal) || todayISO(),
-    jumlah: Math.max(0, Number(t.jumlah) || 0), keterangan: t.keterangan || '', petugas: t.petugas || ''
+    jumlah: Math.max(0, Number(t.jumlah) || 0), keterangan: t.keterangan || '', petugas: t.petugas || '',
+    transaksi_id: t.transaksiId || null
   }));
   rows.honor_guru = (keu.honor || []).map(t => ({
     id: t.id, branch_id: bid, pengajar_id: t.pengajarId || '', nama_pengajar: t.namaPengajar || '', periode: t.periode || '',
