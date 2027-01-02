@@ -26112,6 +26112,7 @@ function initApp() {
    - Realtime: channel postgres_changes
    ========================================================================== */
 let sbClient = null;
+let _activeAccessToken = '';
 let _restoredSession = null;
 let _pesanSesiRestore = '';
 let _syncedSnapshots = {};
@@ -28001,6 +28002,14 @@ function clearAppSessionStorage() {
   keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* abaikan */ } });
   hapusSesiLokalLegacy();
   try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* abaikan */ }
+  try {
+    const sKeys = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const sk = sessionStorage.key(i);
+      if (sk && (sk === 'supabase.auth.token' || /^sb-.*-auth-token/i.test(sk))) sKeys.push(sk);
+    }
+    sKeys.forEach(k => { try { sessionStorage.removeItem(k); } catch (e) { /* abaikan */ } });
+  } catch (e) { /* abaikan */ }
 }
 async function bersihkanSesiSebelumLogin() {
   _restoredSession = null;
@@ -28026,12 +28035,17 @@ async function verifikasiTokenSesi(expectedRole) {
     if (error) return { ok: false, role: '', token: '', reason: error.message || String(error) };
     const authSession = data && data.session;
     const token = authSession && authSession.access_token ? authSession.access_token : '';
-    const role = authRoleFromJwt(token);
+    let role = authRoleFromJwt(token);
+    let usable = token;
+    if ((!token || role !== exp) && _activeAccessToken) {
+      const tabRole = authRoleFromJwt(_activeAccessToken);
+      if (tabRole === exp) { usable = _activeAccessToken; role = tabRole; }
+    }
     return {
-      ok: !!token && !!role && role === exp,
+      ok: !!usable && !!role && role === exp,
       role,
-      token,
-      reason: !token ? 'Sesi Supabase tidak ditemukan.' : ''
+      token: usable,
+      reason: !usable ? 'Sesi Supabase tidak ditemukan.' : ''
     };
   } catch (e) {
     return { ok: false, role: '', token: '', reason: e && e.message ? e.message : String(e) };
@@ -28108,6 +28122,7 @@ async function restoreCloudSession() {
     const authSession = authData && authData.session;
     if (!authSession || !authSession.user) return null;
     const token = authSession.access_token || '';
+    _activeAccessToken = token;
     const jwtRole = authRoleFromJwt(token);
     if (!jwtRole) throw buatErrorSesiTidakCocok('terdaftar', '');
     const localRole = bacaRoleSesiLokal();
@@ -28201,6 +28216,7 @@ async function performCloudLogin(payload) {
     if (!activeSession) activeSession = setData && setData.session ? setData.session : null;
     const activeToken = activeSession && activeSession.access_token ? activeSession.access_token : '';
     if (!activeToken) throw new Error('Gagal menyimpan sesi Supabase: token aktif tidak ditemukan.');
+    _activeAccessToken = activeToken;
     const activeRole = authRoleFromJwt(activeToken);
     const activeRaw = authRoleRawFromJwt(activeToken);
     if (activeRole !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, activeRole, activeRaw);
@@ -28676,7 +28692,7 @@ async function aturPinAdminCabang(branchId, payload) {
     let token = cekSesi.token;
     try {
       const { data: rf } = await sbClient.auth.refreshSession();
-      if (rf && rf.session && rf.session.access_token) token = rf.session.access_token;
+      if (rf && rf.session && rf.session.access_token && authRoleFromJwt(rf.session.access_token) === 'pusat') token = rf.session.access_token;
     } catch (e) { /* pakai token yang ada */ }
     if (authRoleFromJwt(token) !== 'pusat') {
       const msg = 'Sesi login tidak cocok: token Supabase hasil refresh bukan milik Pusat. Silakan keluar lalu login ulang sebagai Pusat.';
@@ -30586,7 +30602,7 @@ async function bootCloudApp() {
   try {
     const mod = await import(SUPABASE_ESM_URL);
     sbClient = mod.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.sessionStorage }
     });
   } catch (err) {
     showBootFatal('Gagal memuat pustaka Supabase JS dari CDN: ' + (err && err.message ? err.message : err));
