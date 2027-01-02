@@ -1847,6 +1847,78 @@ body{background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.6}
 @media (min-width:821px){.pm-sheet-backdrop{align-items:center;padding:18px}.pm-sheet{border-radius:20px;padding:18px}}
 
 </style>
+<style id="wakif-juz-report-css">
+/* ==========================================================================
+   LAPORAN RINCIAN SANTRI & CAPAIAN TAHFIDZ (Portal Wakif)
+   ========================================================================== */
+.wj-report{margin-top:18px}
+.wj-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.wj-stat{background:#fff;border:1px solid rgba(21,128,61,.10);border-radius:16px;padding:12px 13px;box-shadow:0 8px 22px rgba(11,61,46,.06);min-width:0}
+.wj-stat .k{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;line-height:1.25}
+.wj-stat .v{font-size:20px;font-weight:800;color:var(--green-900);line-height:1.2;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wj-stat .v small{font-size:10px;font-weight:700;color:var(--muted)}
+.wj-stat .s{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wj-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wj-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+.wj-filter .wj-fld{display:flex;flex-direction:column;gap:3px;min-width:130px}
+.wj-filter .wj-fld.wj-search{flex:1 1 200px;min-width:180px}
+.wj-filter label{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.wj-juz-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.wj-juz-card{background:#fff;border:1px solid rgba(21,128,61,.10);border-radius:16px;padding:11px 10px 10px;text-align:left;box-shadow:0 8px 20px rgba(11,61,46,.06);cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;min-width:0;color:var(--ink)}
+.wj-juz-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(11,61,46,.10)}
+.wj-juz-card.zero{background:#f8fbf9;box-shadow:none}
+.wj-juz-card.zero .wj-juz-count{color:#8aa096}
+.wj-juz-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.wj-juz-name{font-size:11px;font-weight:800;color:var(--green-800)}
+.wj-juz-dot{width:7px;height:7px;border-radius:50%;background:var(--green-500);flex:0 0 7px}
+.wj-juz-card.zero .wj-juz-dot{background:#c8d8cf}
+.wj-juz-count{font-size:22px;font-weight:800;color:var(--green-900);line-height:1.15;margin-top:4px}
+.wj-juz-count small{font-size:9px;font-weight:700;color:var(--muted)}
+.wj-juz-bar{height:6px;border-radius:99px;background:#e8f3ec;overflow:hidden;margin-top:7px}
+.wj-juz-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#16a34a,#22c55e)}
+.wj-juz-pct{font-size:9.5px;font-weight:700;color:var(--muted);margin-top:4px}
+.wj-table{min-width:1080px}
+.wj-table tbody tr{cursor:pointer}
+.wj-table tbody tr:hover{background:#f6fbf8}
+.wj-juz-chip{display:inline-block;min-width:22px;text-align:center;padding:1px 5px;margin:1px 2px 1px 0;border-radius:6px;background:var(--green-100);color:var(--green-800);font-size:10px;font-weight:800}
+.wj-empty{padding:18px 12px;text-align:center;color:var(--muted);font-size:11.5px;line-height:1.45}
+.wj-modal-row{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.wj-modal-row:last-child{border-bottom:0}
+.wj-modal-row[hidden]{display:none}
+.wj-modal-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:12px;background:var(--green-100);color:var(--green-800);display:grid;place-items:center;font-weight:800;font-size:12px}
+.wj-modal-main{min-width:0;flex:1}
+.wj-modal-name{font-size:12px;font-weight:800;color:#173e2f}
+.wj-modal-sub{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.wj-modal-badge{font-size:10px;font-weight:800;color:var(--green-700);white-space:nowrap;flex:0 0 auto}
+.wj-modal-search{margin-bottom:6px}
+.wj-modal-count{font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.wj-juz-mini{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:8px}
+.wj-juz-mini span{height:22px;border-radius:6px;display:grid;place-items:center;font-size:9px;font-weight:800;background:#f1f5f2;color:#8aa096}
+.wj-juz-mini span.on{background:var(--green-600);color:#fff}
+@media (max-width:1100px){
+  .wj-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wj-juz-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:680px){
+  .wj-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .wj-stat{padding:11px 12px;border-radius:15px}
+  .wj-stat .v{font-size:18px}
+  .wj-juz-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .wj-juz-card{padding:10px 9px 9px;border-radius:15px}
+  .wj-juz-count{font-size:19px}
+  .wj-filter{gap:7px}
+  .wj-filter .wj-fld{flex:1 1 calc(50% - 7px);min-width:0}
+  .wj-filter .wj-fld.wj-search{flex-basis:100%}
+  .wj-actions{width:100%}
+  .wj-actions .btn{flex:1 1 auto;justify-content:center}
+  .wj-juz-mini{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  body.pm-role .result-count{white-space:normal;line-height:1.35;max-width:100%}
+  body.pm-role .wj-report .table-wrap{max-width:100%}
+}
+
+</style>
 </head>
 <body>
 <div id="loginScreen" class="login-screen" hidden></div>
@@ -19218,8 +19290,10 @@ function buildLaporanWakifHTML(periode) {
       <p class="rp-note">Predikat &amp; kelulusan mengikuti pengaturan cabang: ${getPredikatList().slice().sort((a, b) => Number(b.min) - Number(a.min)).map(p => `${esc(p.nama)} ≥ ${fmtAngka(p.min)} (${p.lulus ? 'Lulus' : 'Tidak Lulus'})`).join('; ')}. KKM ${fmtAngka(getKkm())}.</p>
     </div>
 
+    ${wakifJuzPrintSection(santriRows)}
+
     <div class="rp-section">
-      <h4 class="rp-section-title">D. Ringkasan Keuangan Cabang (${esc(st.label)})</h4>
+      <h4 class="rp-section-title">E. Ringkasan Keuangan Cabang (${esc(st.label)})</h4>
       ${(() => { const kh = keuHitung(st.per); return `<div class="rp-capaian wakif-capaian">
         <div class="rp-cap-box"><div class="k">Saldo Awal Kas</div><div class="v" style="font-size:9pt">${formatRupiah(kh.saldoAwal)}</div></div>
         <div class="rp-cap-box"><div class="k">Kas Masuk</div><div class="v" style="font-size:9pt">${formatRupiah(kh.masuk)}</div></div>
@@ -19234,7 +19308,7 @@ function buildLaporanWakifHTML(periode) {
     </div>
 
     <div class="rp-section">
-      <h4 class="rp-section-title">E. Catatan &amp; Pengesahan</h4>
+      <h4 class="rp-section-title">F. Catatan &amp; Pengesahan</h4>
       <p class="rp-catatan">Laporan ini disusun sebagai bentuk pertanggungjawaban pengelolaan program tahfidz di ${esc(branch ? branch.nama : '—')} kepada wakif. Data diambil dari catatan setoran, tilawah, absensi, dan penilaian pembimbing pada aplikasi ${APP_NAME}.</p>
     </div>
 
@@ -37391,6 +37465,261 @@ renderApp = function () {
   wrapHome('dashboard', 'guru', pmMobileGuruHome);
   wrapHome('w_dashboard', 'wali', pmMobileWaliHome);
   wrapHome('wakif_dashboard', 'wakif', pmMobileWakifHome);
+})();
+
+/* ============================ LAPORAN RINCIAN SANTRI & CAPAIAN TAHFIDZ ============================ */
+/* ==========================================================================
+   LAPORAN RINCIAN SANTRI & CAPAIAN TAHFIDZ (Portal Wakif / Donatur)
+   Sumber juz: state.setoran berstatus 'Lulus' per juz (1-30), sama dengan
+   lulusJuz()/targetProgress() yang dipakai rapor & dashboard. Tasmi/ujian
+   dan tilawah ditampilkan sebagai ringkasan pendukung (tidak menambah juz).
+   ========================================================================== */
+function wakifJuzReportRows() {
+  return santriAktifList().map(s => {
+    const h = getHalaqah(s.halaqahId);
+    const lulus = lulusJuz(s.id);
+    const prog = targetProgress(s);
+    const pen = findPenilaian(s.id);
+    const nilai = pen ? hitungNilaiAkhir(pen.nilai) : null;
+    const pkt = predikat(nilai);
+    const stat = kehadiranSantri(s.id);
+    const til = tilawahSummary(s.id);
+    const tasmiList = (state.tasmi || []).filter(r => r.santriId === s.id);
+    const tasmiLulus = tasmiList.filter(r => r.status === 'Lulus' && tasmiKategori(r) !== 'ujian').length;
+    const ujianLulus = tasmiList.filter(r => r.status === 'Lulus' && tasmiKategori(r) === 'ujian').length;
+    const setoranLulus = (state.setoran || []).filter(r => r.santriId === s.id && r.status === 'Lulus').length;
+    const level = s.level || (h && (h.level || h.tingkat)) || '—';
+    return {
+      s, halaqah: h ? h.nama : '—', halaqahId: s.halaqahId || '', level: String(level), kelas: s.kelas || '—',
+      lulus, totalJuz: lulus.length, target: prog.target, persen: prog.persen, sisa: prog.sisa,
+      nilai, pkt, kehadiran: stat.persen, kehadiranTotal: stat.total,
+      tilawahLevel: til.jenis === 'iqro' ? `Iqro' Jilid ${til.jilid}` : 'Al-Qur\'an', tilawahJenis: til.jenis,
+      tasmiLulus, ujianLulus, setoranLulus
+    };
+  }).sort((a, b) => String(a.halaqah).localeCompare(String(b.halaqah)) || String(a.s.nama).localeCompare(String(b.s.nama)));
+}
+function wakifJuzFilteredRows(rows) {
+  const f = ui.wakifJuzFilter || {};
+  const q = String(f.q || '').trim().toLowerCase();
+  return (rows || []).filter(r => {
+    if (f.halaqah && r.halaqah !== f.halaqah) return false;
+    if (f.level && r.level !== f.level) return false;
+    if (f.kelas && r.kelas !== f.kelas) return false;
+    if (q) {
+      const hay = [r.s.nama, r.s.nis, r.kelas, r.halaqah, r.level].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+function wakifJuzStatsFromRows(rows) {
+  const arr = rows || [];
+  const total = arr.length;
+  return Array.from({ length: 30 }, (_, i) => {
+    const juz = i + 1;
+    const hit = arr.filter(r => Array.isArray(r.lulus) && r.lulus.includes(juz));
+    return { juz, count: hit.length, persen: total ? Math.round(hit.length / total * 100) : 0, rows: hit };
+  });
+}
+function wakifJuzResetFilter() {
+  if (!isWakifSession()) return;
+  ui.wakifJuzFilter = { halaqah: '', level: '', kelas: '', q: '' };
+  renderApp();
+}
+function wakifJuzReportHTML() {
+  const allRows = wakifJuzReportRows();
+  const allSantri = (state.santri || []).length;
+  const f = ui.wakifJuzFilter || (ui.wakifJuzFilter = { halaqah: '', level: '', kelas: '', q: '' });
+  const filtered = wakifJuzFilteredRows(allRows);
+  const totalJuz = filtered.reduce((a, r) => a + r.totalJuz, 0);
+  const avg = filtered.length ? Math.round(totalJuz / filtered.length * 10) / 10 : 0;
+  const ge1 = filtered.filter(r => r.totalJuz >= 1).length;
+  const khatam = filtered.filter(r => r.totalJuz >= 30).length;
+  const stats = wakifJuzStatsFromRows(filtered);
+  const filterActive = !!(f.halaqah || f.level || f.kelas || f.q);
+  const halaqahList = Array.from(new Set(allRows.map(r => r.halaqah).filter(v => v && v !== '—'))).sort();
+  const levelList = Array.from(new Set(allRows.map(r => r.level).filter(v => v && v !== '—'))).sort();
+  const kelasList = Array.from(new Set(allRows.map(r => r.kelas).filter(v => v && v !== '—'))).sort();
+  const opt = (list, sel) => `<option value="">Semua</option>` + list.map(v => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  const summary = `<div class="wj-summary">
+    <div class="wj-stat"><div class="k">Total Santri</div><div class="v">${allSantri} <small>santri</small></div><div class="s">Seluruh data cabang</div></div>
+    <div class="wj-stat"><div class="k">Santri Aktif</div><div class="v">${allRows.length} <small>santri</small></div><div class="s">Dasar laporan capaian</div></div>
+    <div class="wj-stat"><div class="k">Total Juz Tercapai</div><div class="v">${totalJuz} <small>juz</small></div><div class="s">${filterActive ? 'Sesuai filter aktif' : 'Akumulasi juz lulus'}</div></div>
+    <div class="wj-stat"><div class="k">Rata-rata Juz / Santri</div><div class="v">${fmtAngka(avg)} <small>juz</small></div><div class="s">dari ${filtered.length} santri</div></div>
+    <div class="wj-stat"><div class="k">Santri ≥ 1 Juz</div><div class="v">${ge1} <small>santri</small></div><div class="s">dari ${filtered.length} santri</div></div>
+    <div class="wj-stat"><div class="k">Khatam 30 Juz</div><div class="v">${khatam} <small>santri</small></div><div class="s">dari ${filtered.length} santri</div></div>
+  </div>`;
+  const filterHTML = `<div class="wj-filter">
+    <div class="wj-fld"><label for="wjHalaqah">Halaqah</label><select class="select" id="wjHalaqah" onchange="ui.wakifJuzFilter.halaqah=this.value;renderApp()">${opt(halaqahList, f.halaqah || '')}</select></div>
+    <div class="wj-fld"><label for="wjLevel">Level</label><select class="select" id="wjLevel" onchange="ui.wakifJuzFilter.level=this.value;renderApp()">${opt(levelList, f.level || '')}</select></div>
+    <div class="wj-fld"><label for="wjKelas">Kelas</label><select class="select" id="wjKelas" onchange="ui.wakifJuzFilter.kelas=this.value;renderApp()">${opt(kelasList, f.kelas || '')}</select></div>
+    <div class="wj-fld wj-search"><label for="wjSearch">Cari Santri</label><input class="input" id="wjSearch" type="text" placeholder="Nama atau NIS..." value="${esc(f.q || '')}" onchange="ui.wakifJuzFilter.q=this.value;renderApp()"></div>
+    ${filterActive ? `<button type="button" class="btn outline sm" onclick="wakifJuzResetFilter()">${icon('refresh', 14)} Reset</button>` : ''}
+  </div>`;
+  const gridHTML = `<div class="wj-juz-grid">${stats.map(s => `<button type="button" class="wj-juz-card${s.count ? '' : ' zero'}" onclick="wakifJuzOpen(${s.juz})" title="Lihat santri yang mencapai Juz ${s.juz}">
+      <div class="wj-juz-head"><span class="wj-juz-name">Juz ${s.juz}</span><span class="wj-juz-dot"></span></div>
+      <div class="wj-juz-count">${s.count} <small>santri</small></div>
+      <div class="wj-juz-bar"><span style="width:${s.persen}%"></span></div>
+      <div class="wj-juz-pct">${s.persen}% dari ${filtered.length} santri</div>
+    </button>`).join('')}</div>`;
+  const tableHTML = filtered.length ? `<div class="table-wrap" style="margin-top:14px"><table class="table compact wj-table">
+      <thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Halaqah</th><th>Level</th><th>Juz Tercapai</th><th class="num">Total Juz</th><th>Status / Capaian</th></tr></thead>
+      <tbody>${filtered.map(r => `<tr onclick="wakifSantriDetail('${esc(r.s.id)}')" title="Klik untuk ringkasan santri">
+        <td class="mono">${esc(r.s.nis || '—')}</td>
+        <td><b>${esc(r.s.nama)}</b></td>
+        <td>${esc(r.kelas)}</td><td>${esc(r.halaqah)}</td><td>${esc(r.level)}</td>
+        <td>${r.lulus.length ? r.lulus.map(j => `<span class="wj-juz-chip">${j}</span>`).join('') : '<span style="color:var(--muted)">—</span>'}</td>
+        <td class="num"><b>${r.totalJuz}</b> / ${r.target || '—'}</td>
+        <td><div class="target-progress" style="min-width:120px"><div class="progress"><span style="width:${r.persen}%"></span></div><span class="target-pct">${r.persen}%</span></div>${r.totalJuz >= 30 ? '<span class="badge green">Khatam 30 Juz</span>' : r.totalJuz >= 1 ? '<span class="badge outline">≥ 1 Juz</span>' : '<span class="badge gray">Belum ada juz</span>'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>` : emptyState('search', 'Tidak ada santri sesuai filter', 'Ubah filter halaqah/level/kelas atau kata pencarian untuk melihat rincian santri.', '', true);
+  return `<div class="card section-gap wj-report" id="wakifJuzReport">
+    <div class="card-head">
+      <div><h3 class="card-title">${icon('bookOpen', 17)} Rincian Santri &amp; Capaian Tahfidz</h3><p class="card-sub">Rincian capaian juz 1–30 per santri: klik kartu juz untuk melihat nama santri, atau klik baris santri untuk ringkasan lengkap. Data kumulatif semua periode.</p></div>
+      <div class="wj-actions">
+        <button type="button" class="btn soft sm" onclick="wakifJuzExportMenu('santri')">${icon('download', 14)} Ekspor Rincian</button>
+        <button type="button" class="btn soft sm" onclick="wakifJuzExportMenu('juz')">${icon('download', 14)} Ekspor Rekap Juz</button>
+      </div>
+    </div>
+    <div class="card-body">
+      ${summary}
+      <div class="form-note" style="margin-bottom:12px">${icon('info', 15)}<div><b>Sumber data:</b> “Juz tercapai” dihitung dari setoran berstatus <b>Lulus</b> per juz (1–30), sama dengan perhitungan rapor &amp; dashboard. Tasmi' dan ujian tahfidz ditampilkan sebagai ringkasan pendukung dan tidak menambah juz otomatis.</div></div>
+      ${allRows.length ? `${filterHTML}${gridHTML}${tableHTML}` : emptyState('users', 'Belum ada data santri', 'Data santri aktif cabang ini belum tersedia sehingga capaian juz belum dapat ditampilkan.', '', true)}
+    </div>
+  </div>`;
+}
+function wakifJuzOpen(juz) {
+  const all = wakifJuzFilteredRows(wakifJuzReportRows());
+  const rows = all.filter(r => r.lulus.includes(Number(juz)));
+  const pct = all.length ? Math.round(rows.length / all.length * 100) : 0;
+  const listHtml = rows.length ? rows.map(r => {
+    const hay = [r.s.nama, r.s.nis, r.kelas, r.halaqah, r.level].join(' ').toLowerCase();
+    return `<div class="wj-modal-row" data-search="${esc(hay)}">
+      <div class="wj-modal-avatar">${esc(initials(r.s.nama))}</div>
+      <div class="wj-modal-main">
+        <div class="wj-modal-name">${esc(r.s.nama)}</div>
+        <div class="wj-modal-sub">NIS ${esc(r.s.nis || '—')} · ${esc(r.kelas)} · ${esc(r.halaqah)} · ${esc(r.level)}</div>
+        <div class="wj-modal-sub">Juz tercapai: ${r.lulus.length ? r.lulus.map(j => 'Juz ' + j).join(', ') : '—'} · Total ${r.totalJuz}/${r.target || '—'} juz · ${r.persen}% target</div>
+      </div>
+      <div class="wj-modal-badge">${r.totalJuz} Juz</div>
+    </div>`;
+  }).join('') : '<div class="wj-empty">Belum ada santri yang mencapai juz ini pada filter aktif.</div>';
+  pmOpenSheet(`Santri Capai Juz ${juz}`, `<div class="form-note" style="margin-bottom:10px">${icon('bookOpen', 15)}<div><b>${rows.length}</b> dari <b>${all.length}</b> santri aktif (${pct}%) mencapai <b>Juz ${juz}</b>.${all.length !== wakifJuzReportRows().length ? ' Mengikuti filter aktif.' : ''}</div></div>
+    <input class="input wj-modal-search" type="text" placeholder="Cari nama / NIS santri..." oninput="wakifJuzModalFilter(this.value)" aria-label="Cari santri di modal">
+    <div class="wj-modal-count" id="wjModalCount">${rows.length} santri ditampilkan</div>
+    <div class="pm-list-card" id="wjModalList" style="padding:2px 12px">${listHtml}</div>`);
+}
+function wakifJuzModalFilter(q) {
+  const term = String(q || '').toLowerCase().trim();
+  const list = document.getElementById('wjModalList');
+  if (!list) return;
+  const rows = list.querySelectorAll('.wj-modal-row');
+  let shown = 0;
+  rows.forEach(el => {
+    const ok = !term || String(el.getAttribute('data-search') || '').indexOf(term) !== -1;
+    el.hidden = !ok;
+    if (ok) shown++;
+  });
+  const c = document.getElementById('wjModalCount');
+  if (c) c.textContent = `${shown} santri ditampilkan`;
+}
+function wakifSantriDetail(santriId) {
+  const r = wakifJuzReportRows().find(x => String(x.s.id) === String(santriId));
+  if (!r) { toast('Data santri tidak ditemukan.', 'warn'); return; }
+  const juzMini = Array.from({ length: 30 }, (_, i) => `<span class="${r.lulus.includes(i + 1) ? 'on' : ''}">${i + 1}</span>`).join('');
+  const achieved = r.lulus.length ? r.lulus.map(j => `<span class="wj-juz-chip">${j}</span>`).join('') : '<span style="color:var(--muted)">Belum ada juz lulus</span>';
+  const nilaiTxt = r.nilai !== null ? fmtAngka(r.nilai) : '—';
+  const nilaiSub = r.nilai !== null ? ('Predikat ' + r.pkt.label) : 'Belum dinilai';
+  pmOpenSheet(`Ringkasan Santri: ${r.s.nama}`, `<div class="pm-profile-card">
+      <div class="pm-profile-avatar">${esc(initials(r.s.nama))}</div>
+      <div class="pm-profile-name">${esc(r.s.nama)}</div>
+      <div class="pm-profile-role">NIS ${esc(r.s.nis || '—')} · ${esc(r.kelas)} · ${esc(r.halaqah)} · ${esc(r.level)}</div>
+    </div>
+    <div class="pm-stats" style="margin-bottom:12px">
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('bookOpen', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Juz Tercapai</div><div class="pm-stat-value">${r.totalJuz} <small style="font-size:10px;color:var(--muted)">/ ${r.target || '—'}</small></div><div class="pm-stat-sub">${r.persen}% target</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('award', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Nilai Akhir</div><div class="pm-stat-value">${nilaiTxt}</div><div class="pm-stat-sub">${esc(nilaiSub)}</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('calendar', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Kehadiran</div><div class="pm-stat-value">${r.kehadiranTotal ? r.kehadiran + '%' : '—'}</div><div class="pm-stat-sub">${r.kehadiranTotal} pertemuan</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('book', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Tilawah</div><div class="pm-stat-value" style="font-size:12px">${esc(r.tilawahLevel)}</div><div class="pm-stat-sub">Level tilawah</div></div></div>
+    </div>
+    <div class="pm-list-card" style="padding:12px 14px;margin-bottom:10px">
+      <div style="font-weight:800;font-size:12px;color:var(--green-900)">Juz Tercapai</div>
+      <div style="margin-top:6px">${achieved}</div>
+      <div class="wj-juz-mini">${juzMini}</div>
+    </div>
+    <div class="pm-list-card" style="margin-bottom:10px">
+      <div class="pm-list-item"><span class="pm-list-ic">${icon('bookOpen', 16)}</span><div class="pm-list-main"><div class="pm-list-title">Setoran Lulus</div><div class="pm-list-sub">${r.setoranLulus} setoran berstatus Lulus</div></div></div>
+      <div class="pm-list-item"><span class="pm-list-ic">${icon('award', 16)}</span><div class="pm-list-main"><div class="pm-list-title">Tasmi' &amp; Ujian</div><div class="pm-list-sub">Tasmi' lulus ${r.tasmiLulus} · Ujian lulus ${r.ujianLulus}</div></div></div>
+    </div>
+    <div class="pm-profile-actions"><button type="button" class="btn outline" onclick="pmCloseSheet()">Tutup</button><button type="button" class="btn primary" onclick="pmCloseSheet();navigate('wakif_rapor',{santriId:'${esc(r.s.id)}'})">${icon('file', 15)} Lihat Rapor</button></div>`);
+}
+function wakifJuzExportData(kind) {
+  const allRows = wakifJuzReportRows();
+  const filtered = wakifJuzFilteredRows(allRows);
+  const { branch } = wakifContext();
+  const kode = (branch && branch.kode ? branch.kode : 'Cabang').replace(/[^a-zA-Z0-9_-]+/g, '-');
+  if (kind === 'juz') {
+    const stats = wakifJuzStatsFromRows(filtered);
+    const cols = ['Juz', 'Jumlah Santri', 'Persentase (%)', 'Nama Santri yang Mencapai'];
+    const rows = stats.map(s => [s.juz, s.count, s.persen, s.rows.length ? s.rows.map(r => r.s.nama).join(', ') : '—']);
+    return { title: 'Rekap Juz 1-30 Capaian Tahfidz', base: `Rekap-Juz-Tahfidz-${kode}`, cols, rows };
+  }
+  const cols = ['No', 'NIS', 'Nama', 'Kelas', 'Halaqah', 'Level', 'Juz Tercapai', 'Total Juz', 'Target Juz', 'Capaian Target (%)', 'Nilai Akhir', 'Predikat', 'Kehadiran (%)', 'Tasmi Lulus', 'Ujian Lulus', 'Tilawah'];
+  const rows = filtered.map((r, i) => [i + 1, r.s.nis || '—', r.s.nama, r.kelas, r.halaqah, r.level, r.lulus.length ? r.lulus.join(', ') : '—', r.totalJuz, r.target || 0, r.persen, r.nilai !== null ? fmtAngka(r.nilai) : '—', r.nilai !== null ? r.pkt.label : 'Belum Dinilai', r.kehadiranTotal ? r.kehadiran : '—', r.tasmiLulus, r.ujianLulus, r.tilawahLevel]);
+  return { title: 'Rincian Santri & Capaian Tahfidz', base: `Rincian-Santri-Tahfidz-${kode}`, cols, rows };
+}
+function wakifJuzExportMenu(kind) {
+  const d = wakifJuzExportData(kind);
+  if (!d.rows.length) { toast('Tidak ada data untuk diekspor.', 'warn'); return; }
+  pmOpenSheet(kind === 'juz' ? 'Ekspor Rekap Juz 1-30' : 'Ekspor Rincian Santri', `<div class="form-note" style="margin-bottom:10px">${icon('info', 15)}<div>${d.rows.length} baris data siap diunduh (mengikuti filter aktif). Pilih format:</div></div>
+    <div class="pm-profile-actions" style="margin-top:8px">
+      <button type="button" class="btn primary" onclick="wakifJuzDownload('${kind}','xlsx')">${icon('download', 15)} Excel (.xlsx)</button>
+      <button type="button" class="btn soft" onclick="wakifJuzDownload('${kind}','csv')">${icon('file', 15)} CSV (.csv)</button>
+      <button type="button" class="btn soft" onclick="wakifJuzDownload('${kind}','pdf')">${icon('print', 15)} PDF</button>
+    </div>`);
+}
+function wakifJuzDownload(kind, fmt) {
+  const d = wakifJuzExportData(kind);
+  if (!d.rows.length) { toast('Tidak ada data untuk diekspor.', 'warn'); return; }
+  const slug = String(d.base || 'data').replace(/[^a-zA-Z0-9_-]+/g, '-');
+  if (fmt === 'xlsx') {
+    const widths = d.cols.map(c => Math.max(10, Math.min(40, String(c).length + 6)));
+    downloadXLSX(`${slug}-${todayISO()}.xlsx`, d.title, d.cols, d.rows, widths, []);
+  } else if (fmt === 'csv') {
+    downloadCSV(`${slug}-${todayISO()}.csv`, d.cols, d.rows);
+  } else {
+    nbExport(d.title, slug, d.cols, d.rows, 'pdf');
+  }
+  pmCloseSheet();
+}
+function wakifJuzPrintSection(santriRows) {
+  const rows = santriRows || [];
+  const stats = wakifJuzStatsFromRows(rows);
+  return `<div class="rp-section">
+      <h4 class="rp-section-title">D. Rincian Capaian Juz 1–30</h4>
+      <table class="rp-table">
+        <thead><tr><th class="c" style="width:36px">Juz</th><th class="c" style="width:62px">Santri</th><th class="c" style="width:52px">Persen</th><th>Nama Santri yang Mencapai</th></tr></thead>
+        <tbody>${stats.map(s => `<tr>
+          <td class="c"><b>${s.juz}</b></td>
+          <td class="c">${s.count}</td>
+          <td class="c">${s.persen}%</td>
+          <td>${s.rows.length ? esc(s.rows.map(r => (r.s ? r.s.nama : r.nama) || '—').join(', ')) : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+      <p class="rp-note">Juz tercapai = juz dengan setoran berstatus Lulus (kumulatif semua periode), sama dengan perhitungan rapor dan dashboard. Persentase dihitung dari ${rows.length} santri aktif.</p>
+    </div>
+
+    `;
+}
+
+/* ---------- Integrasi ke halaman Laporan Capaian Wakif ---------- */
+(function () {
+  if (!PAGES.wakif_laporan || typeof PAGES.wakif_laporan.render !== 'function') return;
+  const orig = PAGES.wakif_laporan.render;
+  PAGES.wakif_laporan.render = function () {
+    const html = orig.apply(this, arguments);
+    if (!isWakifSession()) return html;
+    return html + wakifJuzReportHTML();
+  };
 })();
 
 /* ============================ PERINGATAN DINI ============================ */
