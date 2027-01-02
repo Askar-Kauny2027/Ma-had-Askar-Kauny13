@@ -4666,7 +4666,7 @@ const NAV_GROUPS = [
   { label: 'Mutu Cabang', items: [['mq_dashboard', 'Dashboard Mutu', 'shield'], ['mq_kpi', 'KPI Cabang', 'target'], ['mq_mutu', 'Evaluasi Mutu Pembelajaran', 'award'], ['mq_sop', 'Kepatuhan SOP', 'clipboard'], ['mq_kepala', 'Evaluasi Kepala Cabang', 'userCheck'], ['mq_audit', 'Audit Akademik', 'file'], ['mq_rtl', 'Rencana Tindak Lanjut', 'refresh'], ['mq_benchmark', 'Benchmark Cabang', 'chart']] },
   { label: 'Pengembangan Santri', items: [['pp_dashboard', 'Dashboard Pengembangan', 'chart'], ['pp_kurikulum', 'Kurikulum & Perencanaan', 'book'], ['pp_karakter', 'Penilaian Karakter & Adab', 'heart'], ['pp_quran', 'Kompetensi Al-Qur\'an', 'bookOpen'], ['pp_pembinaan', 'Program Pembinaan', 'clipboard'], ['pp_portofolio', 'Portofolio Santri', 'file'], ['pp_prestasi', 'Prestasi & Penghargaan', 'award'], ['pp_profil', 'Profil Perkembangan Santri', 'userCheck'], ['pp_rekap', 'Rekap Laporan Pengembangan', 'file']] },
   { label: 'Persuratan & Arsip', items: [['ars_surat', 'Surat Masuk / Keluar', 'inbox'], ['ars_dokumen', 'Arsip Dokumen', 'file']] },
-  { label: 'Pengaturan', items: [['hak_akses', 'Pengaturan Hak Akses', 'shield'], ['menu_layout', 'Pengaturan Tata Letak Menu', 'layers'], ['wa_pusat', 'Pusat WhatsApp', 'send'], ['audit_trail', 'Audit Trail', 'file']] },
+  { label: 'Pengaturan', items: [['keamanan_kredensial', 'Keamanan Kredensial', 'lock'], ['hak_akses', 'Pengaturan Hak Akses', 'shield'], ['menu_layout', 'Pengaturan Tata Letak Menu', 'layers'], ['wa_pusat', 'Pusat WhatsApp', 'send'], ['audit_trail', 'Audit Trail', 'file']] },
   { label: 'Data & Import', items: [['impor', 'Import / Ekspor Data', 'inbox']] }
 ];
 const GURU_NAV_GROUPS = [
@@ -4797,7 +4797,7 @@ const PAGE_TITLES = {
   dashboard: 'Dashboard', lembaga: 'Data Lembaga', santri: 'Data Santri', pengajar: 'Data Pengajar', wali: 'Data Wali Santri', wakif: 'Data Wakif',
   halaqah: 'Halaqah / Kelas', kurikulum: 'Kurikulum & Master Al-Qur\'an', target: 'Target Hafalan', setoran: 'Setoran Hafalan',
   murojaah: 'Murojaah', tasmi: 'Tasmi\' Al-Qur\'an', ujian: 'Ujian Tahfidz', tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', absensi: 'Absensi / Kehadiran', absensi_guru: 'Absensi Guru', rekap_absensi_guru: 'Rekap Absensi Guru', penilaian: 'Penilaian', rapor: 'Rapor Digital', portal: 'Portal Wali Santri',
-  impor: 'Import / Ekspor Data', cabang: 'Manajemen Cabang', rekap_santri: 'Rekap Keseluruhan Santri', alumni: 'Alumni & Santri Nonaktif', kenaikan_level: 'Kenaikan Level & Tahun Ajaran Baru', monitoring: 'Monitoring Progres Cabang', hak_akses: 'Pengaturan Hak Akses (CRUD) per Role', audit_trail: 'Audit Trail Aktivitas Sensitif',
+  impor: 'Import / Ekspor Data', cabang: 'Manajemen Cabang', rekap_santri: 'Rekap Keseluruhan Santri', alumni: 'Alumni & Santri Nonaktif', kenaikan_level: 'Kenaikan Level & Tahun Ajaran Baru', monitoring: 'Monitoring Progres Cabang', hak_akses: 'Pengaturan Hak Akses (CRUD) per Role', keamanan_kredensial: 'Keamanan Kredensial / Kunci PIN', audit_trail: 'Audit Trail Aktivitas Sensitif',
   keuangan: 'Keuangan', tabungan_santri: 'Rekap Tabungan Santri', keuangan_laporan: 'Laporan Keuangan', keuangan_rekap: 'Rekap Keuangan Cabang',
   w_dashboard: 'Dashboard Wali', w_notifikasi: 'Notifikasi WA', w_hafalan: 'Perkembangan Hafalan', w_setoran: 'Riwayat Setoran', w_tilawah: 'Tilawah (Iqro\' & Al-Qur\'an)', w_murojaah: 'Murojaah',
   w_tasmi: 'Tasmi\' & Ujian', w_kehadiran: 'Kehadiran', w_rapor: 'Rapor Digital',
@@ -5477,6 +5477,7 @@ function renderFooter() {
 }
 function renderApp() {
   if (!session) return;
+  syncKunciKredensialKeState();
   if (session.role === 'guru') enforceGuruScope();
   const allowed = allowedPagesFor(session.role);
   if (!allowed.includes(ui.page)) {
@@ -5979,10 +5980,10 @@ function openLembagaModal(id) {
       ${isPusatSession() ? `<div class="full" style="padding:12px;border:1px dashed #b9dcc8;border-radius:12px;background:#f5faf7">
         <div class="form-section-title" style="margin-bottom:9px">${icon('shield', 13)} Keamanan Akses Admin / Pengajar</div>
         <div class="form-grid">
-          <div><label class="label" for="lemAdminUser">Username Admin <span class="req">*</span></label><input class="input" id="lemAdminUser" name="adminUser" type="text" required maxlength="30" value="${esc(l.adminUser || DEFAULT_ADMIN_USER)}" placeholder="admin" autocomplete="off"></div>
-          <div><label class="label" for="lemAdminPin">PIN / Password Admin <span class="req">*</span></label><input class="input" id="lemAdminPin" name="adminPin" type="text" required minlength="4" maxlength="30" value="${esc(l.adminPin || DEFAULT_ADMIN_PIN)}" placeholder="Minimal 4 karakter" autocomplete="off"></div>
+          <div><label class="label" for="lemAdminUser">Username Admin</label><input class="input" id="lemAdminUser" name="adminUser" type="text" readonly maxlength="30" value="${esc(l.adminUser || db.settings.adminUser || DEFAULT_ADMIN_USER)}" placeholder="admin" autocomplete="off" style="background:#f1f5f2"></div>
+          <div><label class="label" for="lemAdminPin">PIN / Password Admin</label><input class="input" id="lemAdminPin" name="adminPin" type="text" readonly minlength="4" maxlength="30" value="${esc(l.adminPin || db.settings.adminPin || DEFAULT_ADMIN_PIN)}" placeholder="Minimal 4 karakter" autocomplete="off" style="background:#f1f5f2"></div>
         </div>
-        <div class="field-hint">Digunakan untuk masuk ke mode Pusat pada layar login. Kredensial Pusat bersifat global untuk seluruh jaringan cabang.</div>
+        <div class="field-hint">Kredensial Pusat tidak diubah dari form profil lembaga. Gunakan menu <b>Ganti PIN Pusat</b> (dilindungi kunci kredensial dan konfirmasi <b>UBAH PIN</b>).</div>
       </div>` : ''}
     </div>`,
     onSubmit(fd) {
@@ -5999,9 +6000,9 @@ function openLembagaModal(id) {
         adminPin: existing ? (existing.adminPin || DEFAULT_ADMIN_PIN) : DEFAULT_ADMIN_PIN
       };
       if (isPusatSession()) {
-        data.adminUser = String(fd.get('adminUser') || '').trim();
-        data.adminPin = String(fd.get('adminPin') || '').trim();
-        if (!data.adminUser || data.adminPin.length < 4) throw new Error('Username admin wajib diisi dan PIN/password admin minimal 4 karakter.');
+        /* Jangan pernah mengubah kredensial Pusat dari form profil lembaga. */
+        data.adminUser = (db.settings && db.settings.adminUser) || (existing && existing.adminUser) || DEFAULT_ADMIN_USER;
+        data.adminPin = (db.settings && db.settings.adminPin) || (existing && existing.adminPin) || DEFAULT_ADMIN_PIN;
       }
       if (!data.nama || !data.singkatan || !data.alamat || !data.kepala || !data.tahunAjaran) throw new Error('Lengkapi semua field bertanda * sebelum menyimpan.');
       if (existing) {
@@ -15409,6 +15410,7 @@ function startSession(sess) {
   if (session.role === 'pusat') saveDb();
   const branch = getActiveBranch();
   state = branch ? branch.data : state;
+  syncKunciKredensialKeState();
   if (session.role === 'guru') {
     if (branch && branch.fullData) session.pengajarId = resolveGuruPengajarId(branch.fullData, session.pengajarId);
     enforceGuruScope();
@@ -27802,6 +27804,7 @@ async function loadDataForSession(sess) {
   if (sess && sess.role === 'guru') enforceGuruScope();
   branches.forEach(b => refreshBranchSnapshot(b));
   try { await loadPengaturanAkademik(); } catch (e) { /* fallback lokal */ }
+  try { await loadKunciKredensial(true); } catch (e) { /* default terkunci */ }
 }
 
 /* ---------- Sesi & login Supabase ---------- */
@@ -28318,11 +28321,15 @@ function openAdminCabangModal(branchId) {
   if (!b) return;
   const ac = (b.data && b.data.adminCabang) || {};
   const saranPin = randomKodeAkses(new Set());
+  const terkunci = isKredensialTerkunci();
+  const kunciNote = terkunci
+    ? `<div class="form-note warn" style="margin-bottom:10px">${icon('alert', 15)}<div><b>${esc(pesanKredensialTerkunci())}</b></div></div>`
+    : `<div class="form-note" style="margin-bottom:10px">${icon('info', 15)}<div>Sebelum PIN disimpan, Anda akan diminta mengetik <b>UBAH PIN</b> untuk konfirmasi.</div></div>`;
   openModal({
     title: 'Kredensial Admin Cabang',
     subtitle: `${b.nama} (${b.kode})`,
     submitLabel: 'Simpan PIN',
-    body: `<div class="form-grid">
+    body: `${kunciNote}<div class="form-grid">
       <div class="full"><label class="label" for="acNama">Nama Admin Cabang</label><input class="input" id="acNama" name="nama" type="text" value="${esc(ac.nama || 'Admin Cabang')}"></div>
       <div><label class="label" for="acHp">No HP</label><input class="input" id="acHp" name="noHp" type="text" value="${esc(ac.noHp || '')}"></div>
       <div><label class="label" for="acAktif">Status</label><select class="select" id="acAktif" name="aktif"><option value="1"${ac.aktif === false ? '' : ' selected'}>Aktif</option><option value="0"${ac.aktif === false ? ' selected' : ''}>Nonaktif</option></select></div>
@@ -28334,15 +28341,25 @@ function openAdminCabangModal(branchId) {
       </div>
     </div>`,
     onSubmit(fd) {
+      if (isKredensialTerkunci()) throw new Error(pesanKredensialTerkunci());
       const nama = String(fd.get('nama') || '').trim() || 'Admin Cabang';
       const noHp = String(fd.get('noHp') || '').trim();
       const aktif = String(fd.get('aktif') || '1') !== '0';
       const pin = normalizeKodeAkses(String(fd.get('pin') || ''));
       if (!/^[0-9]{6}$/.test(pin)) throw new Error('PIN harus 6 digit angka.');
-      aturPinAdminCabang(b.id, { pin, nama, noHp, aktif });
-      return true;
+      openKonfirmasiUbahPinModal({
+        title: 'Konfirmasi Ubah PIN Admin Cabang',
+        subtitle: 'PIN Admin Cabang akan diganti di server dan langsung berlaku untuk login.',
+        target: `Admin Cabang ${b.nama} (${b.kode})`,
+        onConfirm() { return aturPinAdminCabang(b.id, { pin, nama, noHp, aktif }); }
+      });
+      return false;
     }
   });
+  if (terkunci) {
+    const submitBtn = document.querySelector('#modalForm button[type="submit"]');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.title = pesanKredensialTerkunci(); }
+  }
 }
 async function aturPinAdminCabang(branchId, payload) {
   const b = getBranchById(branchId);
@@ -28382,8 +28399,9 @@ async function aturPinAdminCabang(branchId, payload) {
     try { catatAudit('admin_cabang.pin_diubah', `PIN Admin Cabang ${b.nama} (${b.kode}) diatur ulang oleh Pusat.`, { branchId: b.id }); } catch (e) { /* abaikan */ }
     renderApp();
     toast(`PIN Admin Cabang ${b.nama} berhasil diatur ke ${payload.pin}. Minta Admin Cabang login ulang.`, 'success');
+    return true;
   } catch (err) {
-    toast('Gagal mengatur PIN: ' + (err && err.message ? err.message : 'kesalahan tidak diketahui'), 'error');
+    throw new Error(err && err.message ? err.message : 'kesalahan tidak diketahui');
   }
 }
 function acakPinAdminCabang() {
@@ -37730,6 +37748,220 @@ function wakifJuzPrintSection(santriRows) {
   };
 })();
 
+/* ============================ KEAMANAN KREDENSIAL ============================ */
+/* ==========================================================================
+   KEAMANAN KREDENSIAL — KUNCI PIN PUSAT & ADMIN CABANG
+   Status global disimpan di tabel Supabase `pengaturan_kunci` (default terkunci).
+   Tidak ada perubahan PIN otomatis dari kode; semua perubahan PIN harus melewati
+   buka kunci oleh Pusat + konfirmasi ketik 'UBAH PIN'.
+   ========================================================================== */
+let _kunciKredensial = { terkunci: true, updatedAt: '', updatedBy: '', loaded: false, error: '' };
+
+function pesanKredensialTerkunci() {
+  return 'PIN terkunci. Buka kunci di Pengaturan → Keamanan Kredensial terlebih dahulu.';
+}
+function isKredensialTerkunci() {
+  return !_kunciKredensial || _kunciKredensial.terkunci !== false;
+}
+function getKunciKredensialInfo() {
+  return {
+    terkunci: isKredensialTerkunci(),
+    updatedAt: _kunciKredensial ? (_kunciKredensial.updatedAt || '') : '',
+    updatedBy: _kunciKredensial ? (_kunciKredensial.updatedBy || '') : '',
+    loaded: !!(_kunciKredensial && _kunciKredensial.loaded),
+    error: _kunciKredensial ? (_kunciKredensial.error || '') : ''
+  };
+}
+function syncKunciKredensialKeState() {
+  if (typeof state !== 'undefined' && state) {
+    state.kunciKredensial = isKredensialTerkunci();
+    state.kunciKredensialMeta = {
+      updatedAt: _kunciKredensial ? (_kunciKredensial.updatedAt || '') : '',
+      updatedBy: _kunciKredensial ? (_kunciKredensial.updatedBy || '') : '',
+      loaded: !!(_kunciKredensial && _kunciKredensial.loaded),
+      error: _kunciKredensial ? (_kunciKredensial.error || '') : ''
+    };
+  }
+  if (typeof db !== 'undefined' && db && db.settings) db.settings.kunciKredensial = isKredensialTerkunci();
+}
+async function loadKunciKredensial(force) {
+  if (!force && _kunciKredensial && _kunciKredensial.loaded) return getKunciKredensialInfo();
+  if (typeof sbClient === 'undefined' || !sbClient || typeof session === 'undefined' || !session) {
+    _kunciKredensial = { terkunci: true, updatedAt: '', updatedBy: '', loaded: false, error: '' };
+    syncKunciKredensialKeState();
+    return getKunciKredensialInfo();
+  }
+  try {
+    const { data, error } = await sbClient.from('pengaturan_kunci')
+      .select('id,kredensial_terkunci,updated_at,updated_by')
+      .eq('id', 'kredensial').maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Baris pengaturan kunci (id=kredensial) belum tersedia.');
+    _kunciKredensial = {
+      terkunci: data.kredensial_terkunci !== false,
+      updatedAt: data.updated_at || '',
+      updatedBy: data.updated_by || '',
+      loaded: true,
+      error: ''
+    };
+  } catch (err) {
+    const m = err && err.message ? err.message : String(err);
+    _kunciKredensial = {
+      terkunci: true, updatedAt: '', updatedBy: '', loaded: false,
+      error: 'Status kunci kredensial gagal dimuat (' + m + '). Sistem menganggap kredensial TERKUNCI. Jalankan pengaturan-kunci-kredensial.sql di Supabase SQL Editor.'
+    };
+    console.warn('Gagal memuat pengaturan_kunci; default terkunci:', m);
+  }
+  syncKunciKredensialKeState();
+  return getKunciKredensialInfo();
+}
+async function muatUlangKunciKredensial() {
+  if (!isPusatSession()) { toast('Hanya akun Pusat yang dapat memuat status kunci kredensial.', 'warn'); return; }
+  await loadKunciKredensial(true);
+  renderApp();
+  const info = getKunciKredensialInfo();
+  if (info.error) toast(info.error, 'warn');
+  else toast(info.terkunci ? 'Status kunci: TERKUNCI.' : 'Status kunci: TERBUKA.', 'info');
+}
+function konfirmasiBukaKunciCocok(teks) {
+  return String(teks || '').trim().toUpperCase() === 'BUKA KUNCI';
+}
+function konfirmasiUbahPinCocok(teks) {
+  return String(teks || '').trim().toUpperCase() === 'UBAH PIN';
+}
+async function setKunciKredensial(terkunci) {
+  if (!isPusatSession()) throw new Error('Hanya akun Pusat yang dapat mengubah kunci kredensial.');
+  if (typeof sbClient === 'undefined' || !sbClient || typeof sbClient.rpc !== 'function') {
+    throw new Error('Koneksi Supabase belum siap. Muat ulang halaman lalu coba lagi.');
+  }
+  const res = await sbClient.rpc('set_kunci_kredensial', { p_terkunci: !!terkunci });
+  if (res && res.error) {
+    let m = res.error.message || String(res.error);
+    if (/could not find the function|schema cache|does not exist/i.test(m)) {
+      m = 'Fungsi/tabel kunci kredensial belum terpasang. Jalankan pengaturan-kunci-kredensial.sql di Supabase SQL Editor.';
+    }
+    throw new Error(m);
+  }
+  let out = res ? res.data : null;
+  if (typeof out === 'string') { try { out = JSON.parse(out); } catch (e) { out = null; } }
+  if (Array.isArray(out)) out = out[0] || null;
+  const o = (out && typeof out === 'object') ? out : {};
+  _kunciKredensial = {
+    terkunci: o.kredensial_terkunci !== undefined ? o.kredensial_terkunci !== false : !!terkunci,
+    updatedAt: o.updated_at || new Date().toISOString(),
+    updatedBy: o.updated_by || ((session && (session.nama || session.username)) || 'Pusat'),
+    loaded: true,
+    error: ''
+  };
+  syncKunciKredensialKeState();
+  try {
+    catatAudit(terkunci ? 'kredensial.dikunci' : 'kredensial.dibuka',
+      terkunci ? 'Kunci kredensial PIN Pusat/Admin Cabang ditutup kembali oleh Pusat.' : 'Kunci kredensial PIN Pusat/Admin Cabang dibuka oleh Pusat setelah konfirmasi BUKA KUNCI.');
+  } catch (e) { /* abaikan */ }
+  toast(terkunci ? 'Kredensial PIN berhasil dikunci kembali.' : 'Kredensial PIN berhasil dibuka. Ingat untuk mengunci kembali setelah selesai.', terkunci ? 'success' : 'warn');
+  return getKunciKredensialInfo();
+}
+function bukaKunciKredensialModal() {
+  if (!isPusatSession()) { toast('Hanya akun Pusat yang dapat membuka kunci kredensial.', 'warn'); return; }
+  openModal({
+    title: 'Buka Kunci Kredensial?',
+    subtitle: 'Tindakan ini membuka akses perubahan PIN Pusat dan Admin Cabang sampai Anda mengunci kembali.',
+    size: 'sm',
+    submitLabel: 'Buka Kunci',
+    body: `<div class="form-note warn" style="margin-bottom:10px">${icon('alert', 15)}<div><b>Perhatian:</b> setelah dibuka, PIN Pusat dan PIN Admin Cabang dapat diubah. Setiap perubahan PIN tetap meminta konfirmasi ketik <b>UBAH PIN</b>. Kunci kembali segera setelah selesai.</div></div>
+      <div class="field"><label class="label" for="kunciBukaInput">Ketik <b>BUKA KUNCI</b> untuk melanjutkan <span class="req">*</span></label><input class="input" id="kunciBukaInput" name="konfirmasi" type="text" required autocomplete="off" placeholder="BUKA KUNCI"></div>`,
+    onSubmit(fd) {
+      if (!konfirmasiBukaKunciCocok(fd.get('konfirmasi'))) {
+        showModalError('Ketik persis "BUKA KUNCI" untuk membuka kunci kredensial.');
+        return false;
+      }
+      setKunciKredensial(false).then(function () { closeModal(); }).catch(function (err) {
+        showModalError(err && err.message ? err.message : 'Gagal membuka kunci kredensial.');
+      });
+      return false;
+    }
+  });
+}
+function kunciKembaliKredensialModal() {
+  if (!isPusatSession()) { toast('Hanya akun Pusat yang dapat mengunci kredensial.', 'warn'); return; }
+  confirmModal({
+    title: 'Kunci Kembali Kredensial?',
+    message: 'Setelah dikunci, tombol simpan PIN Pusat dan PIN Admin Cabang akan diblokir sampai kunci dibuka kembali. Data dan PIN yang sudah ada tidak berubah.',
+    confirmLabel: 'Kunci Kembali',
+    danger: false,
+    onConfirm() {
+      setKunciKredensial(true).catch(function (err) {
+        toast('Gagal mengunci kredensial: ' + (err && err.message ? err.message : 'kesalahan tidak diketahui'), 'error');
+      });
+    }
+  });
+}
+function openKonfirmasiUbahPinModal(opts) {
+  const o = opts || {};
+  openModal({
+    title: o.title || 'Konfirmasi Ubah PIN',
+    subtitle: o.subtitle || 'Perubahan PIN bersifat sensitif dan langsung berlaku di server.',
+    size: 'sm',
+    submitLabel: o.submitLabel || 'Ubah PIN Sekarang',
+    body: `<div class="form-note warn" style="margin-bottom:10px">${icon('alert', 15)}<div><b>PIN akan berubah.</b> Target: <b>${esc(o.target || '—')}</b>. Pastikan Anda berwenang dan sudah mencatat PIN baru. Tindakan ini tidak dapat dibatalkan.</div></div>
+      <div class="field"><label class="label" for="konfirmasiUbahPinInput">Ketik <b>UBAH PIN</b> untuk konfirmasi <span class="req">*</span></label><input class="input" id="konfirmasiUbahPinInput" name="konfirmasi" type="text" required autocomplete="off" placeholder="UBAH PIN"></div>`,
+    onSubmit(fd) {
+      if (!konfirmasiUbahPinCocok(fd.get('konfirmasi'))) {
+        showModalError('Ketik persis "UBAH PIN" untuk melanjutkan perubahan PIN.');
+        return false;
+      }
+      try {
+        const hasil = (typeof o.onConfirm === 'function') ? o.onConfirm() : null;
+        if (hasil && typeof hasil.then === 'function') {
+          hasil.then(function () { closeModal(); }).catch(function (err) {
+            showModalError(err && err.message ? err.message : 'Gagal menyimpan PIN.');
+          });
+        } else {
+          closeModal();
+        }
+      } catch (err) {
+        showModalError(err && err.message ? err.message : 'Gagal menyimpan PIN.');
+      }
+      return false;
+    }
+  });
+}
+
+PAGES.keamanan_kredensial = {
+  render() {
+    if (!isPusatSession()) {
+      return pageHead('Keamanan Kredensial / Kunci PIN', 'Halaman ini hanya untuk Pusat.', '') + `<div class="card">${emptyState('lock', 'Akses ditolak', 'Keamanan Kredensial hanya dapat diakses oleh Pusat.', '', false)}</div>`;
+    }
+    const info = getKunciKredensialInfo();
+    const terkunci = info.terkunci;
+    const statusBadge = terkunci ? '<span class="badge red">Terkunci</span>' : '<span class="badge green">Terbuka</span>';
+    const terakhir = info.updatedAt ? formatDateTime(info.updatedAt) : '—';
+    const oleh = info.updatedBy || '—';
+    return `${pageHead('Keamanan Kredensial / Kunci PIN', 'Pengaman agar PIN Pusat, PIN Admin Cabang, dan kredensial standar tidak berubah tanpa sengaja. Kredensial terkunci secara default.', `<span class="portal-readonly">${icon('shield', 12)} Khusus Pusat</span>`)}
+      ${info.error ? `<div class="form-note warn" style="margin-bottom:12px">${icon('alert', 15)}<div><b>Pengaturan kunci belum dapat dimuat.</b> ${esc(info.error)}</div></div>` : ''}
+      <div class="card section-gap">
+        <div class="card-head">
+          <div><h3 class="card-title">${icon('lock', 17)} Keamanan Kredensial / Kunci PIN</h3><p class="card-sub">Status kunci berlaku global untuk seluruh cabang dan semua akun Pusat/Admin Cabang.</p></div>
+          <div>${statusBadge}</div>
+        </div>
+        <div class="card-body">
+          <div class="form-note" style="margin-bottom:12px">${icon('info', 15)}<div><b>Saat terkunci:</b> tombol <b>Simpan PIN</b> (Admin Cabang) dan <b>Simpan PIN Baru</b> (Pusat) diblokir. <b>Saat terbuka:</b> perubahan PIN tetap wajib konfirmasi dengan mengetik <b>UBAH PIN</b> dan tercatat di Audit Trail. Aplikasi tidak pernah mengubah PIN secara otomatis.</div></div>
+          <div class="stats-grid" style="margin-bottom:14px">
+            <div class="stat-card ${terkunci ? 'amber' : 'green'}"><div class="stat-top"><span class="stat-label">Status Kredensial</span><span class="stat-icon">${icon('lock', 18)}</span></div><div class="stat-value" style="font-size:20px">${terkunci ? 'Terkunci' : 'Terbuka'}</div><div class="stat-foot">${terkunci ? 'Perubahan PIN diblokir' : 'Perubahan PIN diizinkan dengan konfirmasi'}</div></div>
+            <div class="stat-card dark"><div class="stat-top"><span class="stat-label">Terakhir Diubah</span><span class="stat-icon">${icon('clock', 18)}</span></div><div class="stat-value" style="font-size:16px">${esc(terakhir)}</div><div class="stat-foot">Oleh: ${esc(oleh)}</div></div>
+          </div>
+          <div style="display:flex;gap:9px;flex-wrap:wrap">
+            ${terkunci
+              ? `<button type="button" class="btn primary" onclick="bukaKunciKredensialModal()">${icon('lock', 15)} Buka Kunci</button>`
+              : `<button type="button" class="btn danger" onclick="kunciKembaliKredensialModal()">${icon('lock', 15)} Kunci Kembali</button>`}
+            <button type="button" class="btn outline" onclick="muatUlangKunciKredensial()">${icon('refresh', 15)} Muat Ulang Status</button>
+          </div>
+          <div class="field-hint" style="margin-top:12px">Jika tabel <code>pengaturan_kunci</code> belum ada, sistem otomatis menganggap kredensial <b>terkunci</b>. Jalankan <code>pengaturan-kunci-kredensial.sql</code> di Supabase SQL Editor lalu klik Muat Ulang Status.</div>
+        </div>
+      </div>`;
+  }
+};
+
 /* ============================ PERINGATAN DINI ============================ */
 function monPeringatanList() {
   const out = [];
@@ -39932,11 +40164,15 @@ window.openGantiPinPusatModal = function () {
     return;
   }
   var defaultUser = (session && session.username) ? session.username : '';
+  var terkunci = isKredensialTerkunci();
+  var kunciNote = terkunci
+    ? '<div class="form-note warn" style="margin-bottom:10px">' + icon('alert', 15) + '<div><b>' + esc(pesanKredensialTerkunci()) + '</b></div></div>'
+    : '<div class="form-note" style="margin-bottom:10px">' + icon('info', 15) + '<div>Sebelum PIN disimpan, Anda akan diminta mengetik <b>UBAH PIN</b> untuk konfirmasi.</div></div>';
   openModal({
     title: 'Ganti PIN / Password Pusat',
     subtitle: 'PIN ini dipakai untuk login ke Portal Pusat. Perubahan langsung tersimpan di server.',
     submitLabel: 'Simpan PIN Baru',
-    body: `
+    body: kunciNote + `
       <div class="field">
         <label class="label" for="gppUsername">Username Pusat <span class="req">*</span></label>
         <input class="input" id="gppUsername" name="username" type="text" required autocomplete="username" value="${esc(defaultUser)}" placeholder="Contoh: admin">
@@ -39951,6 +40187,10 @@ window.openGantiPinPusatModal = function () {
         <input class="input" id="gppPin2" name="pin2" type="password" required minlength="4" maxlength="30" autocomplete="new-password" placeholder="Ketik ulang PIN baru">
       </div>`,
     onSubmit: function (fd) {
+      if (isKredensialTerkunci()) {
+        showModalError(pesanKredensialTerkunci());
+        return false;
+      }
       var username = String(fd.get('username') || '').trim();
       var pin = String(fd.get('pin') || '').trim();
       var pin2 = String(fd.get('pin2') || '').trim();
@@ -39961,23 +40201,31 @@ window.openGantiPinPusatModal = function () {
         showModalError('Koneksi Supabase belum siap. Muat ulang halaman lalu coba lagi.');
         return false;
       }
-      sbClient.rpc('ganti_pin_pusat', { p_username: username, p_pin: pin }).then(function (res) {
-        if (res && res.error) {
-          var m = res.error.message || String(res.error);
-          if (/could not find the function|schema cache/i.test(m)) {
-            m = 'Fungsi server ganti_pin_pusat belum terpasang. Jalankan SQL fungsi-ganti-pin-pusat.sql di Supabase SQL Editor.';
-          }
-          showModalError(m);
-          return;
+      openKonfirmasiUbahPinModal({
+        title: 'Konfirmasi Ubah PIN Pusat',
+        subtitle: 'PIN Portal Pusat akan diganti di server dan langsung berlaku untuk login berikutnya.',
+        target: 'Akun Pusat: ' + username,
+        onConfirm: function () {
+          return sbClient.rpc('ganti_pin_pusat', { p_username: username, p_pin: pin }).then(function (res) {
+            if (res && res.error) {
+              var m = res.error.message || String(res.error);
+              if (/could not find the function|schema cache/i.test(m)) {
+                m = 'Fungsi server ganti_pin_pusat belum terpasang. Jalankan SQL fungsi-ganti-pin-pusat.sql di Supabase SQL Editor.';
+              }
+              throw new Error(m);
+            }
+            try { catatAudit('kredensial.pin_pusat_diubah', 'PIN Pusat untuk username ' + username + ' diubah oleh Pusat setelah konfirmasi UBAH PIN.'); } catch (e) { /* abaikan */ }
+            toast('PIN Pusat berhasil diubah. Gunakan PIN baru saat login berikutnya.', 'success');
+          });
         }
-        closeModal();
-        toast('PIN Pusat berhasil diubah. Gunakan PIN baru saat login berikutnya.', 'success');
-      }).catch(function (err) {
-        showModalError(err && err.message ? err.message : 'Gagal menyimpan PIN. Coba lagi.');
       });
       return false;
     }
   });
+  if (terkunci) {
+    var submitBtn = document.querySelector('#modalForm button[type="submit"]');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.title = pesanKredensialTerkunci(); }
+  }
 };
 </script>
 </body>
