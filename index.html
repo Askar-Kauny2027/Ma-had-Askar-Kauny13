@@ -15350,7 +15350,7 @@ function renderLogin() {
 
         <div class="login-foot">
           <span>${icon('lock', 12)} Sesi tersimpan aman di peramban ini</span>
-          <span>v2.9 · ${esc(db.branches.length)} cabang · 5 Peran Akses</span>
+          <span>v3.0 · ${esc(db.branches.length)} cabang · 5 Peran Akses</span>
         </div>
       </div>
     </div>`;
@@ -27930,8 +27930,24 @@ function authRoleFromJwt(token) {
   const meta = (payload && payload.app_metadata && typeof payload.app_metadata === 'object') ? payload.app_metadata : {};
   const roleKey = normalizeAuthRole(meta.role);
   const peranKey = normalizeAuthRole(meta.peran);
-  if (roleKey && peranKey && roleKey !== peranKey) return '';
   return peranKey || roleKey;
+}
+const TAB_TOKEN_KEY = 'tahfidzSmartReport.accessToken.v3';
+function simpanTokenTab(token) {
+  try { if (token) sessionStorage.setItem(TAB_TOKEN_KEY, token); } catch (e) { /* abaikan */ }
+}
+function bacaTokenTab() {
+  try { return sessionStorage.getItem(TAB_TOKEN_KEY) || ''; } catch (e) { return ''; }
+}
+function hapusTokenTab() {
+  try { sessionStorage.removeItem(TAB_TOKEN_KEY); } catch (e) { /* abaikan */ }
+}
+function tokenHampirKedaluwarsa(token) {
+  try {
+    const p = decodeJwtPayload(token);
+    if (!p || !p.exp) return false;
+    return (Number(p.exp) * 1000 - Date.now()) < 120000;
+  } catch (e) { return false; }
 }
 function expectedAuthRoleForPayload(payload) {
   const mode = payload && payload.mode ? String(payload.mode) : '';
@@ -28001,6 +28017,7 @@ function clearAppSessionStorage() {
   } catch (e) { /* abaikan */ }
   keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* abaikan */ } });
   hapusSesiLokalLegacy();
+  hapusTokenTab();
   try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* abaikan */ }
   try {
     const sKeys = [];
@@ -28031,6 +28048,12 @@ async function verifikasiTokenSesi(expectedRole) {
     return { ok: false, role: '', token: '', reason: 'Koneksi Supabase belum siap.' };
   }
   try {
+    const kandidat = [bacaTokenTab(), _activeAccessToken];
+    for (let i = 0; i < kandidat.length; i++) {
+      const t = kandidat[i] || '';
+      const r = authRoleFromJwt(t);
+      if (t && r === exp) return { ok: true, role: r, token: t, reason: '' };
+    }
     const { data, error } = await sbClient.auth.getSession();
     if (error) return { ok: false, role: '', token: '', reason: error.message || String(error) };
     const authSession = data && data.session;
@@ -28123,6 +28146,7 @@ async function restoreCloudSession() {
     if (!authSession || !authSession.user) return null;
     const token = authSession.access_token || '';
     _activeAccessToken = token;
+    simpanTokenTab(token);
     const jwtRole = authRoleFromJwt(token);
     if (!jwtRole) throw buatErrorSesiTidakCocok('terdaftar', '');
     const localRole = bacaRoleSesiLokal();
@@ -28217,6 +28241,7 @@ async function performCloudLogin(payload) {
     const activeToken = activeSession && activeSession.access_token ? activeSession.access_token : '';
     if (!activeToken) throw new Error('Gagal menyimpan sesi Supabase: token aktif tidak ditemukan.');
     _activeAccessToken = activeToken;
+    simpanTokenTab(activeToken);
     const activeRole = authRoleFromJwt(activeToken);
     const activeRaw = authRoleRawFromJwt(activeToken);
     if (activeRole !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, activeRole, activeRaw);
@@ -28684,21 +28709,21 @@ async function aturPinAdminCabang(branchId, payload) {
   try {
     const cekSesi = await verifikasiTokenSesi('pusat');
     if (!cekSesi.ok) {
-      const msg = 'Sesi login tidak cocok: token Supabase aktif bukan milik Pusat. Silakan keluar lalu login ulang sebagai Pusat.';
-      try { await logout({ silent: true, mode: 'pusat' }); } catch (e) { /* abaikan */ }
-      try { showLoginError(msg); } catch (e) { /* abaikan */ }
-      throw new Error(msg);
+      throw new Error('Sesi Pusat pada tab ini tidak ditemukan. Muat ulang halaman lalu login ulang sebagai Pusat.');
     }
     let token = cekSesi.token;
-    try {
-      const { data: rf } = await sbClient.auth.refreshSession();
-      if (rf && rf.session && rf.session.access_token && authRoleFromJwt(rf.session.access_token) === 'pusat') token = rf.session.access_token;
-    } catch (e) { /* pakai token yang ada */ }
+    if (tokenHampirKedaluwarsa(token)) {
+      try {
+        const { data: rf } = await sbClient.auth.refreshSession();
+        if (rf && rf.session && rf.session.access_token && authRoleFromJwt(rf.session.access_token) === 'pusat') {
+          token = rf.session.access_token;
+          _activeAccessToken = token;
+          simpanTokenTab(token);
+        }
+      } catch (e) { /* pakai token yang ada */ }
+    }
     if (authRoleFromJwt(token) !== 'pusat') {
-      const msg = 'Sesi login tidak cocok: token Supabase hasil refresh bukan milik Pusat. Silakan keluar lalu login ulang sebagai Pusat.';
-      try { await logout({ silent: true, mode: 'pusat' }); } catch (e) { /* abaikan */ }
-      try { showLoginError(msg); } catch (e) { /* abaikan */ }
-      throw new Error(msg);
+      throw new Error('Token tab ini bukan milik Pusat. Tutup tab lain lalu login ulang sebagai Pusat di tab ini.');
     }
     let res;
     try {
@@ -38149,10 +38174,7 @@ async function setKunciKredensial(terkunci) {
   }
   const cekSesi = await verifikasiTokenSesi('pusat');
   if (!cekSesi.ok) {
-    const msg = 'Sesi login tidak cocok: token Supabase aktif bukan milik Pusat. Silakan keluar lalu login ulang sebagai Pusat.';
-    try { await logout({ silent: true, mode: 'pusat' }); } catch (e) { /* abaikan */ }
-    try { showLoginError(msg); } catch (e) { /* abaikan */ }
-    throw new Error(msg);
+    throw new Error('Sesi Pusat pada tab ini tidak ditemukan. Muat ulang halaman lalu login ulang sebagai Pusat.');
   }
   const res = await sbClient.rpc('set_kunci_kredensial', { p_terkunci: !!terkunci });
   if (res && res.error) {
