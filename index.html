@@ -5508,7 +5508,7 @@ function renderApp() {
   }
   content.innerHTML = page.render();
   if (_cloudSyncError) {
-    content.insertAdjacentHTML('afterbegin', `<div class="form-note warn" style="margin-bottom:12px">${icon('alert', 15)}<div><b>Perubahan terakhir gagal disimpan ke Supabase.</b> ${esc(_cloudSyncError)}<br><span style="font-size:11.5px">Data di layar bisa kembali ke versi lama setelah halaman dimuat ulang. Periksa pesan di atas (mis. kolom/tabel belum ada di database) lalu simpan ulang setelah diperbaiki.</span></div></div>`);
+    content.insertAdjacentHTML('afterbegin', `<div class="form-note warn" style="margin-bottom:12px">${icon('alert', 15)}<div><b>Perubahan terakhir gagal disimpan ke Supabase.</b> ${esc(_cloudSyncError)}<br><span style="font-size:11.5px">Data di layar bisa kembali ke versi lama setelah halaman dimuat ulang. Jalankan skrip perbaikan-rls-semua-menu.sql (atau SQL modul terkait) di Supabase, lalu simpan ulang.</span></div></div>`);
   } else if (_cloudSchemaNotes.length) {
     const onlyPsTables = _cloudSchemaNotes.every(n => n === PS_MISSING_NOTE);
     const onlyAbgTables = _cloudSchemaNotes.every(n => n === ABG_MISSING_NOTE);
@@ -27427,7 +27427,15 @@ async function flushCloudSync() {
   if (errors.length) {
     const first = errors[0];
     const detail = errors.length > 1 ? ` (+${errors.length - 1} tabel lain)` : '';
-    const msg = `Gagal menyimpan ke Supabase (${first.table}): ${first.message}${detail}`;
+    const hint = (() => {
+      const em = String(first.message || '');
+      if (/row-level security policy/i.test(em)) return ' Jalankan skrip perbaikan-rls-semua-menu.sql di Supabase SQL Editor, lalu simpan ulang.';
+      if (/permission denied/i.test(em)) return ` Periksa grant dan policy RLS tabel ${first.table} di Supabase.`;
+      if (/does not exist|could not find|schema cache/i.test(em)) return ` Pastikan tabel/kolom ${first.table} sudah dibuat di Supabase.`;
+      if (/invalid input syntax|violates/i.test(em)) return ` Periksa format data yang dikirim ke tabel ${first.table}.`;
+      return ` Periksa koneksi dan kebijakan RLS tabel ${first.table} di Supabase.`;
+    })();
+    const msg = `Gagal menyimpan ke Supabase (${first.table}): ${first.message}${detail}.${hint}`;
     _cloudSyncError = msg;
     toast(msg, 'error');
     try { renderApp(); } catch (e) { /* abaikan */ }
@@ -38123,14 +38131,14 @@ async function saveMenuLayoutRole(role, layout) {
       const { error } = await sbClient.from('menu_layout').upsert(row, { onConflict: 'id' });
       if (error) {
         _menuLayoutMissing = true;
-        toast('Tata letak tersimpan lokal (localStorage), tetapi gagal ke Supabase: ' + error.message + '. Jalankan SQL 22-menu-layout.sql.', 'warn');
+        toast('Tata letak tersimpan lokal (localStorage), tetapi gagal ke Supabase (menu_layout): ' + error.message + '. Jalankan SQL 22-menu-layout.sql / perbaikan-rls-semua-menu.sql.', 'warn');
         return false;
       }
       _menuLayoutMissing = false;
       return true;
     } catch (e) {
       _menuLayoutMissing = true;
-      toast('Tata letak tersimpan lokal, gagal menghubungi Supabase.', 'warn');
+      toast('Tata letak tersimpan lokal, gagal menghubungi Supabase (menu_layout).', 'warn');
       return false;
     }
   }
