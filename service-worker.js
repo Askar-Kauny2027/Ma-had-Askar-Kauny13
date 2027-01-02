@@ -1,5 +1,11 @@
-/* Service Worker — Askar Kauny Pesantren (APK Smart PWA) */
-const CACHE_VERSION = 'apk-smart-v1';
+/* ============================================================================
+   Service Worker — Askar Kauny Pesantren (APK Smart PWA)
+   - Cache aset shell & ikon saja
+   - Network-first untuk HTML/aplikasi agar pembaruan langsung terlihat
+   - Request Supabase (login, REST, functions, auth, storage, realtime) TIDAK
+     pernah di-cache dan selalu lewat jaringan
+   ========================================================================== */
+const CACHE_VERSION = 'apk-smart-v2';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -26,7 +32,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function isBypass(url) {
-  if (url.origin !== self.location.origin) return true;
+  if (url.origin !== self.location.origin) return true; // Supabase / CDN / eksternal
   if (/supabase\.co$/i.test(url.hostname)) return true;
   if (/\/(rest|auth|functions|storage|realtime)(\/|$)/i.test(url.pathname)) return true;
   return false;
@@ -36,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (isBypass(url)) return;
+  if (isBypass(url)) return; // biarkan browser menangani langsung
 
   const isNavigate = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   const isStatic = /\.(png|jpg|jpeg|webp|svg|ico|css|woff2?|ttf)$/i.test(url.pathname);
@@ -52,7 +58,7 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cache = await caches.open(CACHE_VERSION);
           return (await cache.match('./index.html')) || (await cache.match('./')) ||
-            new Response('<h1>Offline</h1><p>Muat ulang saat ada internet.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            new Response('<h1>Offline</h1><p>Aplikasi belum tersimpan di cache. Sambungkan internet lalu muat ulang.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         })
     );
     return;
@@ -69,6 +75,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Dokumen/aset lain: network-first, fallback cache
   event.respondWith(
     fetch(req)
       .then((res) => {
