@@ -4788,6 +4788,12 @@ const ROLE_PERMS = {
     manage_keuangan: false, view_keuangan: true, rekap_keuangan: false, manage_wakif: false, manage_admincabang: false
   }
 };
+const ROLE_DEFAULT_PAGE = {
+  pusat: 'dashboard', admincabang: 'dashboard', guru: 'dashboard',
+  wali: 'w_dashboard', wakif: 'wakif_dashboard', custom: 'dashboard'
+};
+/* Alias halaman lama/detail yang sah dan mengikuti izin halaman targetnya. */
+const PAGE_ALIASES = { santri_perizinan: 'ks_izin' };
 const ADMIN_PAGES = NAV_GROUPS.reduce((acc, g) => acc.concat(g.items.map(i => i[0])), []);
 const GURU_PAGES = GURU_NAV_GROUPS.reduce((acc, g) => acc.concat(g.items.map(i => i[0])), []);
 const ADMIN_CABANG_PAGES = ADMIN_CABANG_NAV_GROUPS.reduce((acc, g) => acc.concat(g.items.map(i => i[0])), []);
@@ -4902,19 +4908,31 @@ function hasAkses(roleKey, modulKey, aksi) {
 function modulUntukHalaman(page) {
   return MODUL_HAK_AKSES.find(m => m.halaman.includes(page)) || null;
 }
+function normalizePageKey(page) {
+  return String(page === null || page === undefined ? '' : page).replace(/^#+/, '').trim();
+}
+function roleNormKey(roleKey) {
+  const rk = hakResolveRoleKey(roleKey);
+  return rk === 'admin_cabang' ? 'admincabang' : rk;
+}
 function halamanDiizinkanRole(roleKey, page) {
   const rk = hakResolveRoleKey(roleKey);
+  const target = PAGE_ALIASES[page] || page;
   if (rk === 'pusat') return true;
   if (hakIsCustomRole(rk)) {
-    if (page === 'dashboard') return true;
-    const m = modulUntukHalaman(page);
+    if (target === 'dashboard') return true;
+    const m = modulUntukHalaman(target);
     if (!m) return false;
     return !!hakAksesFor(rk, m.key).r;
   }
-  const m = modulUntukHalaman(page);
-  const permKey = rk === 'admin_cabang' ? 'admincabang' : rk;
+  const rn = roleNormKey(roleKey);
+  /* Halaman default peran selalu diizinkan (dashboard admin/guru/pusat,
+     w_dashboard untuk wali, wakif_dashboard untuk wakif). */
+  if (target === (ROLE_DEFAULT_PAGE[rn] || 'dashboard')) return true;
+  const m = modulUntukHalaman(target);
+  const permKey = rn;
   const rp = ROLE_PERMS[permKey];
-  if (rp && Array.isArray(rp.pages) && !rp.pages.includes(page)) return false;
+  if (rp && Array.isArray(rp.pages) && !rp.pages.includes(target)) return false;
   if (!m) return true;
   return !!hakAksesFor(rk, m.key).r;
 }
@@ -4963,21 +4981,52 @@ function customAllowedPages() {
   });
   return out;
 }
-function allowedPagesFor(role) {
-  if (role === 'pusat') return ADMIN_PAGES.slice();
-  if (role === 'custom') return customAllowedPages();
-  if (role === 'admincabang') return ADMIN_CABANG_PAGES.filter(p => halamanDiizinkanRole('admin_cabang', p));
-  if (role === 'guru') return GURU_PAGES.filter(p => halamanDiizinkanRole('guru', p));
-  if (role === 'wali') return WALI_PAGES.filter(p => halamanDiizinkanRole('wali', p));
-  if (role === 'wakif') return WAKIF_PAGES.filter(p => halamanDiizinkanRole('wakif', p));
+function roleNavBaseGroups(role) {
+  if (role === 'pusat') return NAV_GROUPS;
+  if (role === 'admincabang') return ADMIN_CABANG_NAV_GROUPS;
+  if (role === 'guru') return GURU_NAV_GROUPS;
+  if (role === 'wali') return WALI_NAV_GROUPS;
+  if (role === 'wakif') return WAKIF_NAV_GROUPS;
   return [];
+}
+/* Aturan tunggal: halaman yang diizinkan = semua page key yang tampil di menu
+   peran (navGroupsFor) + halaman default peran + alias/detail yang sah.
+   Semua item menu yang dirender pasti lolos guard; halaman terlarang tetap ditolak. */
+function allowedPagesFor(role) {
+  if (!role) return [];
+  const out = new Set();
+  if (role === 'custom') {
+    customAllowedPages().forEach(p => out.add(p));
+  } else {
+    const base = roleNavBaseGroups(role);
+    const rk = HAK_ROLE_MAP[role] || role;
+    base.forEach(g => {
+      (g.items || []).forEach(it => {
+        const key = it && it[0];
+        if (!key) return;
+        if (role === 'pusat' || halamanDiizinkanRole(rk, key)) out.add(key);
+      });
+    });
+  }
+  /* Sertakan juga page key yang benar-benar dirender navGroupsFor(role)
+     (termasuk hasil layout menu yang sah). */
+  try {
+    navGroupsFor(role).forEach(g => (g.items || []).forEach(it => { if (it && it[0]) out.add(it[0]); }));
+  } catch (e) { /* abaikan */ }
+  /* Halaman default selalu diizinkan agar redirect awal tidak pernah ditolak. */
+  const def = ROLE_DEFAULT_PAGE[role] || 'dashboard';
+  out.add(def);
+  /* Alias halaman lama/detail mengikuti izin halaman target. */
+  Object.keys(PAGE_ALIASES).forEach(alias => {
+    if (out.has(PAGE_ALIASES[alias])) out.add(alias);
+  });
+  return Array.from(out);
 }
 function defaultPageForRole(role) {
   const allowed = allowedPagesFor(role);
-  const prefer = { pusat: 'dashboard', admincabang: 'dashboard', guru: 'dashboard', wali: 'w_dashboard', wakif: 'wakif_dashboard', custom: 'dashboard' };
-  const p = prefer[role];
-  if (p && allowed.includes(p)) return p;
-  return allowed[0] || 'dashboard';
+  const prefer = ROLE_DEFAULT_PAGE[role] || 'dashboard';
+  if (prefer && allowed.includes(prefer)) return prefer;
+  return allowed[0] || prefer;
 }
 function sanitizeNavGroups(groups) {
   const seen = new Set();
@@ -5480,11 +5529,14 @@ function renderApp() {
   syncKunciKredensialKeState();
   if (session.role === 'guru') enforceGuruScope();
   const allowed = allowedPagesFor(session.role);
-  if (!allowed.includes(ui.page)) {
-    const deniedPage = ui.page;
+  const currentPage = normalizePageKey(ui.page);
+  if (!allowed.includes(currentPage)) {
+    const deniedPage = currentPage;
     ui.page = defaultPageForRole(session.role);
     updateUrlHash(ui.page);
     if (deniedPage && deniedPage !== ui.page) toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
+  } else {
+    ui.page = currentPage;
   }
   ensureUiSelections();
   renderTopbar();
@@ -5496,11 +5548,11 @@ function renderApp() {
   const content = document.getElementById('pageContent');
   let page = PAGES[ui.page];
   if (!page) {
-    const deniedPage = ui.page;
+    const missingPage = ui.page;
     ui.page = defaultPageForRole(session.role);
     updateUrlHash(ui.page);
     page = PAGES[ui.page];
-    if (page && deniedPage && deniedPage !== ui.page) toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
+    if (page && missingPage && missingPage !== ui.page && !allowed.includes(missingPage)) toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
   }
   if (!page) {
     content.innerHTML = `<div class="card">${emptyState('lock', 'Akses ditolak', 'Halaman ini tidak tersedia untuk peran Anda.', '', true)}</div>`;
@@ -5529,9 +5581,14 @@ function updateUrlHash(page) {
 function navigate(page, opts) {
   if (!session) return;
   const allowed = allowedPagesFor(session.role);
-  if (!allowed.includes(page)) {
+  const target = normalizePageKey(page);
+  if (!target) {
+    page = defaultPageForRole(session.role);
+  } else if (!allowed.includes(target)) {
     toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
     page = defaultPageForRole(session.role);
+  } else {
+    page = target;
   }
   const o = opts || {};
   ui.page = page;
@@ -15421,7 +15478,7 @@ function startSession(sess) {
   const allowed = allowedPagesFor(session.role);
   const defaultPage = defaultPageForRole(session.role);
   let hashPage = '';
-  try { hashPage = (location.hash || '').replace(/^#/, ''); } catch (e) { hashPage = ''; }
+  try { hashPage = normalizePageKey(location.hash || ''); } catch (e) { hashPage = ''; }
   if (hashPage.startsWith('/cabang/')) hashPage = '';
   const hashDenied = !!hashPage && !allowed.includes(hashPage);
   ui.page = defaultPage;
@@ -15498,7 +15555,7 @@ function logout() {
 
 function handleHashRoute() {
   let raw = '';
-  try { raw = (location.hash || '').replace(/^#/, ''); } catch (e) { raw = ''; }
+  try { raw = normalizePageKey(location.hash || ''); } catch (e) { raw = ''; }
   if (!session) {
     if (raw.startsWith('/cabang/')) {
       const link = parseBranchLink();
@@ -25981,7 +26038,7 @@ function initApp() {
     const allowed = allowedPagesFor(session.role);
     const defaultPage = defaultPageForRole(session.role);
     let hashPage = '';
-    try { hashPage = (location.hash || '').replace(/^#/, ''); } catch (e) { hashPage = ''; }
+    try { hashPage = normalizePageKey(location.hash || ''); } catch (e) { hashPage = ''; }
     if (hashPage.startsWith('/cabang/')) hashPage = '';
     if (hashPage && !allowed.includes(hashPage)) {
       ui.page = defaultPage;
