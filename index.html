@@ -1694,6 +1694,159 @@ body{background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.6}
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="APK Smart">
 <link rel="apple-touch-icon" href="./icon-192.png">
+<style id="pm-mobile-portal-css">
+/* ==========================================================================
+   MOBILE PORTAL PREMIUM — Guru, Wali Santri, Wakif
+   Hanya aktif pada layar <= 820px dan body.pm-role (role portal).
+   Desktop/admin tidak berubah.
+   ========================================================================== */
+.pm-mobile-only{display:none}
+.pm-mobile-header{display:none}
+.pm-bottom-nav{display:none}
+
+@media (max-width:820px){
+  body.pm-role .pm-desktop-only{display:none !important}
+  body.pm-role .pm-mobile-only{display:block !important}
+  body.pm-role .page-footer{display:none}
+  body.pm-role .page-content{padding:14px 12px 104px}
+  body.pm-role .topbar{
+    padding:0 !important;min-height:0 !important;display:block !important;
+    background:transparent !important;border-bottom:0 !important;
+    backdrop-filter:none !important;box-shadow:none !important;
+  }
+  body.pm-role .topbar > *:not(.pm-mobile-header){display:none !important}
+  body.pm-role .pm-mobile-header{display:block;position:relative;overflow:hidden;color:#fff;
+    background:linear-gradient(135deg,#06281e 0%,#0b3d2e 38%,#0f5132 72%,#15803d 100%);
+    border-radius:0 0 26px 26px;padding:16px 16px 22px;
+    box-shadow:0 14px 34px rgba(6,40,30,.26);
+  }
+  body.pm-role .pm-mobile-header::before{content:"";position:absolute;right:-54px;top:-64px;width:190px;height:190px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,rgba(254,243,199,.28),rgba(254,243,199,0) 68%);pointer-events:none}
+  body.pm-role .pm-mobile-header::after{content:"";position:absolute;left:-40px;bottom:-80px;width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%,rgba(34,197,94,.28),rgba(34,197,94,0) 70%);pointer-events:none}
+  .pm-mh-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+  .pm-mh-brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .pm-mh-logo{width:36px;height:36px;border-radius:11px;background:#fff;padding:3px;object-fit:contain;box-shadow:0 6px 16px rgba(0,0,0,.18);flex:0 0 36px}
+  .pm-mh-app{font-size:12px;font-weight:800;letter-spacing:.01em;line-height:1.2}
+  .pm-mh-branch{font-size:10px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+  .pm-mh-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .pm-mh-btn{position:relative;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);
+    color:#fff;display:grid;place-items:center;padding:0;backdrop-filter:blur(6px)}
+  .pm-mh-btn:active{transform:scale(.95)}
+  .pm-mh-badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#fbbf24;color:#3b2600;
+    font-size:9px;font-weight:800;display:grid;place-items:center;border:2px solid #0b3d2e}
+  .pm-mh-greet{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;position:relative;z-index:1}
+  .pm-mh-hi{font-size:11px;color:rgba(255,255,255,.76);font-weight:600}
+  .pm-mh-name{font-size:20px;font-weight:800;line-height:1.2;letter-spacing:-.02em;margin-top:2px}
+  .pm-mh-role{font-size:11px;color:rgba(255,255,255,.78);margin-top:3px;line-height:1.35}
+  .pm-mh-avatar{width:50px;height:50px;flex:0 0 50px;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:16px;
+    color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);cursor:pointer}
+  .pm-mh-child{margin-top:12px;position:relative;z-index:1}
+  .pm-mh-child select{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.13);color:#fff;
+    padding:8px 10px;font-size:11.5px;font-weight:700;outline:none}
+  .pm-mh-child select option{color:#102a22;background:#fff}
+
+  /* Kartu mobile premium untuk semua halaman portal */
+  body.pm-role .card{border-radius:18px !important;border:1px solid rgba(21,128,61,.10) !important;box-shadow:0 10px 26px rgba(11,61,46,.07) !important}
+  body.pm-role .stat-card{border-radius:18px !important;box-shadow:0 10px 26px rgba(11,61,46,.12) !important}
+  body.pm-role .table-wrap{border-radius:16px;border:1px solid rgba(21,128,61,.10);-webkit-overflow-scrolling:touch}
+  body.pm-role .page-head{margin-bottom:14px}
+  body.pm-role .page-title{font-size:19px;letter-spacing:-.02em}
+  body.pm-role .page-sub{font-size:11.5px}
+  body.pm-role .btn{border-radius:12px}
+  body.pm-role .input,body.pm-role .select,body.pm-role .textarea{border-radius:12px}
+  body.pm-role .sidebar{width:min(86vw,304px);border-radius:0 22px 22px 0;overflow:hidden}
+  body.pm-role .sidebar .nav-item{padding:11px 12px;font-size:13px;border-radius:12px}
+  body.pm-role .sidebar .nav-group-label{padding:16px 12px 7px}
+
+  /* Home mobile */
+  .pm-mobile-home{padding-top:2px}
+  .pm-hero{position:relative;overflow:hidden;border-radius:22px;padding:17px 16px;margin-bottom:13px;color:#fff;
+    background:linear-gradient(135deg,#0b3d2e 0%,#0f5132 48%,#15803d 100%);
+    box-shadow:0 16px 36px rgba(11,61,46,.22)}
+  .pm-hero::after{content:"";position:absolute;right:-46px;bottom:-70px;width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(circle at 40% 40%,rgba(254,243,199,.24),rgba(254,243,199,0) 70%);pointer-events:none}
+  .pm-hero-top{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+  .pm-hero-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:17px;display:grid;place-items:center;font-weight:800;font-size:17px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+  .pm-hero-kicker{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fde68a}
+  .pm-hero-name{font-size:18px;font-weight:800;line-height:1.22;letter-spacing:-.02em;margin-top:2px}
+  .pm-hero-sub{font-size:11px;color:rgba(255,255,255,.8);margin-top:3px;line-height:1.4}
+  .pm-hero-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px;position:relative;z-index:1}
+  .pm-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.18);font-size:10.5px;font-weight:700;color:#fff;line-height:1.2}
+  .pm-chip.gold{background:rgba(254,243,199,.15);border-color:rgba(253,230,138,.34);color:#fef3c7}
+
+  .pm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:4px}
+  .pm-stat{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border-radius:17px;background:#fff;
+    border:1px solid rgba(21,128,61,.10);box-shadow:0 8px 22px rgba(11,61,46,.06)}
+  .pm-stat-ic{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:var(--green-100);color:var(--green-700)}
+  .pm-stat-main{min-width:0}
+  .pm-stat-label{font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;line-height:1.25}
+  .pm-stat-value{font-size:16px;font-weight:800;color:var(--green-900);line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-stat-sub{font-size:9.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-stat-value.pm-money{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+
+  .pm-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 2px 10px}
+  .pm-section-head h3{font-size:14px;font-weight:800;color:var(--green-900);margin:0;display:flex;align-items:center;gap:7px}
+  .pm-section-head .pm-see-all{font-size:10.5px;font-weight:800;color:var(--green-700);background:transparent;border:0;padding:4px 0;display:inline-flex;align-items:center;gap:3px}
+  .pm-menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+  .pm-menu-grid:not(.expanded) .pm-extra{display:none}
+  .pm-menu-item{display:flex;flex-direction:column;align-items:center;gap:7px;padding:11px 5px 10px;border-radius:17px;background:#fff;
+    border:1px solid rgba(21,128,61,.10);box-shadow:0 6px 18px rgba(11,61,46,.05);text-align:center;min-width:0;color:var(--ink)}
+  .pm-menu-item:active{transform:scale(.97)}
+  .pm-menu-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--green-700);
+    background:linear-gradient(135deg,#dcfce7 0%,#bbf7d0 100%);border:1px solid rgba(21,128,61,.10)}
+  .pm-menu-label{font-size:9.8px;font-weight:700;line-height:1.25;color:#173e2f;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pm-see-all{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:10px;padding:10px;border-radius:13px;
+    border:1px dashed rgba(21,128,61,.28);background:rgba(240,250,244,.7);color:var(--green-700);font-size:11px;font-weight:800}
+
+  .pm-list-card{background:#fff;border-radius:18px;border:1px solid rgba(21,128,61,.10);box-shadow:0 10px 26px rgba(11,61,46,.06);padding:2px 14px;overflow:hidden}
+  .pm-list-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
+  .pm-list-item:last-child{border-bottom:0}
+  .pm-list-ic{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:var(--green-50);color:var(--green-700);border:1px solid rgba(21,128,61,.08)}
+  .pm-list-main{min-width:0;flex:1}
+  .pm-list-title{font-size:11.5px;font-weight:700;color:#173e2f;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-list-sub{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-list-side{font-size:10px;font-weight:800;color:var(--green-700);text-align:right;flex:0 0 auto;white-space:nowrap}
+  .pm-empty{padding:18px 12px;text-align:center;color:var(--muted);font-size:11px;line-height:1.45}
+
+  /* Bottom navigation */
+  body.pm-role .pm-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:62;align-items:stretch;justify-content:space-around;
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.96);backdrop-filter:blur(16px);
+    border-top:1px solid rgba(21,128,61,.12);box-shadow:0 -10px 30px rgba(11,61,46,.10)}
+  .pm-bn-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 3px;border:0;background:transparent;
+    color:#6b7f76;font-size:9.5px;font-weight:800;border-radius:12px;line-height:1.1}
+  .pm-bn-ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;transition:background .15s ease,color .15s ease}
+  .pm-bn-item.active{color:var(--green-700)}
+  .pm-bn-item.active .pm-bn-ic{background:var(--green-100);color:var(--green-700)}
+  .pm-bn-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+  .pm-profile-card{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:8px 0 14px}
+  .pm-profile-avatar{width:66px;height:66px;border-radius:22px;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#0b3d2e,#16a34a);box-shadow:0 12px 26px rgba(11,61,46,.22)}
+  .pm-profile-name{font-size:16px;font-weight:800;color:var(--green-900)}
+  .pm-profile-role{font-size:11.5px;color:var(--muted)}
+  .pm-profile-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+}
+
+@media (max-width:360px){
+  .pm-menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pm-mh-name{font-size:18px}
+  .pm-stat{padding:10px}
+  .pm-stat-ic{width:34px;height:34px;flex-basis:34px}
+}
+
+/* Bottom sheet profil (mobile-first, tetap rapi di desktop) */
+.pm-sheet-backdrop{position:fixed;inset:0;z-index:130;background:rgba(4,28,20,.56);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.pm-sheet-backdrop[hidden]{display:none}
+.pm-sheet{width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -18px 50px rgba(6,40,30,.25);max-height:86vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.pm-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pm-sheet-head h3{margin:0;font-size:15px;font-weight:800;color:var(--green-900)}
+@media (min-width:821px){.pm-sheet-backdrop{align-items:center;padding:18px}.pm-sheet{border-radius:20px;padding:18px}}
+
+</style>
 </head>
 <body>
 <div id="loginScreen" class="login-screen" hidden></div>
@@ -4426,7 +4579,7 @@ function confirmModal(opts) {
 const NAV_GROUPS = [
   { label: 'Utama', items: [['dashboard', 'Dashboard', 'dashboard'], ['cabang', 'Manajemen Cabang', 'building']] },
   { label: 'Data Master', items: [['lembaga', 'Data Lembaga', 'building'], ['santri', 'Data Santri', 'users'], ['alumni', 'Alumni & Santri Nonaktif', 'userCheck'], ['kenaikan_level', 'Kenaikan Level', 'target'], ['pengajar', 'Data Pengajar', 'teacher'], ['wali', 'Data Wali Santri', 'heart'], ['wakif', 'Data Wakif', 'star'], ['halaqah', 'Halaqah / Kelas', 'layers'], ['kurikulum', 'Kurikulum & Al-Qur\'an', 'book']] },
-  { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_uks', 'UKS / Kesehatan Santri', 'heart'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
+  { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri (Kesiswaan)', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_uks', 'UKS / Kesehatan Santri', 'heart'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
   { label: 'Disiplin & Prestasi', items: [['santri_pelanggaran', 'Pelanggaran Santri', 'alert'], ['santri_prestasi', 'Prestasi Santri', 'award']] },
   { label: 'PPDB', items: [['ppdb_dashboard', 'Dashboard PPDB', 'chart'], ['ppdb_pendaftar', 'Pendaftar PPDB', 'users'], ['ppdb_seleksi', 'Seleksi & Tes', 'clipboard'], ['ppdb_daftarulang', 'Daftar Ulang', 'userCheck']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
@@ -4446,25 +4599,41 @@ const NAV_GROUPS = [
 ];
 const GURU_NAV_GROUPS = [
   { label: 'Utama', items: [['dashboard', 'Dashboard', 'dashboard']] },
-  { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_uks', 'UKS / Kesehatan Santri', 'heart'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
-  { label: 'Disiplin & Prestasi', items: [['santri_pelanggaran', 'Pelanggaran Santri', 'alert'], ['santri_prestasi', 'Prestasi Santri', 'award']] },
-  { label: 'Tahfidz', items: [['target', 'Target Hafalan', 'target'], ['setoran', 'Setoran Hafalan', 'bookOpen'], ['murojaah', 'Murojaah', 'refresh'], ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'], ['ujian', 'Ujian Tahfidz', 'clipboard'], ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']] },
+  { label: 'Kelas & Santri', items: [
+    ['santri', 'Data Santri', 'users'],
+    ['halaqah', 'Halaqah / Kelas', 'layers'],
+    ['absensi', 'Absensi', 'calendar'],
+    ['absensi_guru', 'Absensi Guru', 'clock'],
+    ['penilaian', 'Penilaian', 'clipboard'],
+    ['rapor', 'Rapor Digital', 'file']
+  ] },
+  { label: 'Tahfidz', items: [
+    ['target', 'Target Hafalan', 'target'],
+    ['setoran', 'Setoran Hafalan', 'bookOpen'],
+    ['murojaah', 'Murojaah', 'refresh'],
+    ['tasmi', 'Tasmi\' Al-Qur\'an', 'award'],
+    ['ujian', 'Ujian Tahfidz', 'clipboard'],
+    ['tilawah', 'Tilawah (Iqro\' & Al-Qur\'an)', 'book']
+  ] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
-  { label: 'Kelas & Santri', items: [['santri', 'Data Santri', 'users'], ['alumni', 'Alumni & Santri Nonaktif', 'userCheck'], ['halaqah', 'Halaqah / Kelas', 'layers'], ['absensi', 'Absensi', 'calendar'], ['absensi_guru', 'Absensi Guru', 'clock'], ['penilaian', 'Penilaian', 'clipboard'], ['rapor', 'Rapor Digital', 'file'], ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'], ['monitoring', 'Monitoring Progres', 'eye'], ['mon_peringatan', 'Peringatan Dini', 'alert']] },
-  { label: 'Keuangan', items: [['tabungan_santri', 'Rekap Tabungan Santri', 'save']] },
-  { label: 'Manajemen Guru', items: [['mg_dashboard', 'Dashboard Kinerja Guru', 'chart'], ['mg_profil', 'Profil Guru', 'teacher'], ['mg_jadwal', 'Jadwal Mengajar', 'calendar'], ['mg_jurnal', 'Jurnal Mengajar', 'bookOpen'], ['mg_kpi', 'KPI Saya', 'target'], ['mg_pelatihan', 'Riwayat Pelatihan', 'star']] },
-  { label: 'Inventaris', items: [['inv_dashboard', 'Dashboard Inventaris', 'chart'], ['inv_barang', 'Data Barang Inventaris', 'layers'], ['inv_kategori', 'Kategori & Lokasi', 'building'], ['inv_pengadaan', 'Pengadaan Barang', 'clipboard'], ['inv_laporan', 'Laporan Inventaris', 'file']] },
-  { label: 'Perpustakaan', items: [['lib_katalog', 'Katalog Buku & Mushaf', 'book'], ['lib_peminjaman', 'Peminjaman & Pengembalian', 'bookOpen']] },
-  { label: 'Kegiatan & Program', items: [['kp_dashboard', 'Dashboard Kegiatan', 'calendar'], ['kp_kegiatan', 'Data Kegiatan', 'clipboard'], ['kp_peserta', 'Peserta Kegiatan', 'users'], ['kp_panitia', 'Panitia & Rundown', 'userCheck'], ['kp_laporan', 'Laporan Kegiatan', 'file']] },
-  { label: 'Mutu Cabang', items: [['mq_dashboard', 'Dashboard Mutu', 'shield'], ['mq_kpi', 'KPI Cabang', 'target'], ['mq_mutu', 'Evaluasi Mutu', 'award'], ['mq_sop', 'Kepatuhan SOP', 'clipboard'], ['mq_audit', 'Audit Akademik', 'file'], ['mq_rtl', 'Rencana Tindak Lanjut', 'refresh'], ['mq_benchmark', 'Benchmark Cabang', 'chart']] },
-  { label: 'Pengembangan Santri', items: [['pp_dashboard', 'Dashboard Pengembangan', 'chart'], ['pp_kurikulum', 'Kurikulum & Perencanaan', 'book'], ['pp_karakter', 'Penilaian Karakter & Adab', 'heart'], ['pp_quran', 'Kompetensi Al-Qur\'an', 'bookOpen'], ['pp_pembinaan', 'Program Pembinaan', 'clipboard'], ['pp_portofolio', 'Portofolio Santri', 'file'], ['pp_prestasi', 'Prestasi & Penghargaan', 'award'], ['pp_profil', 'Profil Perkembangan Santri', 'userCheck'], ['pp_rekap', 'Rekap Laporan Pengembangan', 'file']] },
-  { label: 'Persuratan & Arsip', items: [['ars_surat', 'Surat Masuk / Keluar', 'inbox'], ['ars_dokumen', 'Arsip Dokumen', 'file']] },
+  { label: 'Kesiswaan (Baca)', items: [
+    ['ks_izin', 'Izin Santri', 'calendar'],
+    ['ks_uks', 'UKS / Kesehatan Santri', 'heart']
+  ] },
+  { label: 'Manajemen Guru', items: [
+    ['mg_dashboard', 'Dashboard Kinerja Guru', 'chart'],
+    ['mg_profil', 'Profil Guru', 'teacher'],
+    ['mg_jadwal', 'Jadwal Mengajar', 'calendar'],
+    ['mg_jurnal', 'Jurnal Mengajar', 'bookOpen'],
+    ['mg_kpi', 'KPI Saya', 'target'],
+    ['mg_pelatihan', 'Riwayat Pelatihan', 'star']
+  ] },
   { label: 'Referensi', items: [['kurikulum', 'Kurikulum & Master Al-Qur\'an', 'book']] }
 ];
 const ADMIN_CABANG_NAV_GROUPS = [
   { label: 'Utama', items: [['dashboard', 'Dashboard', 'dashboard']] },
-  { label: 'Data Master', items: [['lembaga', 'Data Lembaga', 'building'], ['santri', 'Data Santri', 'users'], ['alumni', 'Alumni & Santri Nonaktif', 'userCheck'], ['kenaikan_level', 'Kenaikan Level', 'target'], ['pengajar', 'Data Pengajar', 'teacher'], ['wali', 'Data Wali Santri', 'heart'], ['wakif', 'Data Wakif', 'star'], ['halaqah', 'Halaqah / Kelas', 'layers'], ['kurikulum', 'Kurikulum & Al-Qur\'an', 'book']] },
-  { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_uks', 'UKS / Kesehatan Santri', 'heart'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
+  { label: 'Data Master', items: [['lembaga', 'Data Lembaga', 'building'], ['santri', 'Data Santri', 'users'], ['alumni', 'Alumni & Santri Nonaktif', 'userCheck'], ['pengajar', 'Data Pengajar', 'teacher'], ['wali', 'Data Wali Santri', 'heart'], ['wakif', 'Data Wakif', 'star'], ['halaqah', 'Halaqah / Kelas', 'layers'], ['kurikulum', 'Kurikulum & Al-Qur\'an', 'book']] },
+  { label: 'Kesiswaan', items: [['ks_dashboard', 'Dashboard Kesiswaan & BK', 'chart'], ['ks_pelanggaran', 'Pelanggaran Santri (Kesiswaan)', 'alert'], ['ks_konseling', 'Bimbingan Konseling (BK)', 'heart'], ['ks_izin', 'Izin Santri', 'calendar'], ['ks_uks', 'UKS / Kesehatan Santri', 'heart'], ['ks_mutasi', 'Mutasi Santri', 'refresh']] },
   { label: 'Disiplin & Prestasi', items: [['santri_pelanggaran', 'Pelanggaran Santri', 'alert'], ['santri_prestasi', 'Prestasi Santri', 'award']] },
   { label: 'PPDB', items: [['ppdb_dashboard', 'Dashboard PPDB', 'chart'], ['ppdb_pendaftar', 'Pendaftar PPDB', 'users'], ['ppdb_seleksi', 'Seleksi & Tes', 'clipboard'], ['ppdb_daftarulang', 'Daftar Ulang', 'userCheck']] },
   { label: 'Pesantren', items: [['pesantren', 'Pesantren', 'building']] },
@@ -4479,7 +4648,7 @@ const ADMIN_CABANG_NAV_GROUPS = [
   { label: 'Mutu Cabang', items: [['mq_dashboard', 'Dashboard Mutu', 'shield'], ['mq_kpi', 'KPI Cabang', 'target'], ['mq_mutu', 'Evaluasi Mutu Pembelajaran', 'award'], ['mq_sop', 'Kepatuhan SOP', 'clipboard'], ['mq_kepala', 'Evaluasi Kepala Cabang', 'userCheck'], ['mq_audit', 'Audit Akademik', 'file'], ['mq_rtl', 'Rencana Tindak Lanjut', 'refresh'], ['mq_benchmark', 'Benchmark Cabang', 'chart']] },
   { label: 'Pengembangan Santri', items: [['pp_dashboard', 'Dashboard Pengembangan', 'chart'], ['pp_kurikulum', 'Kurikulum & Perencanaan', 'book'], ['pp_karakter', 'Penilaian Karakter & Adab', 'heart'], ['pp_quran', 'Kompetensi Al-Qur\'an', 'bookOpen'], ['pp_pembinaan', 'Program Pembinaan', 'clipboard'], ['pp_portofolio', 'Portofolio Santri', 'file'], ['pp_prestasi', 'Prestasi & Penghargaan', 'award'], ['pp_profil', 'Profil Perkembangan Santri', 'userCheck'], ['pp_rekap', 'Rekap Laporan Pengembangan', 'file']] },
   { label: 'Persuratan & Arsip', items: [['ars_surat', 'Surat Masuk / Keluar', 'inbox'], ['ars_dokumen', 'Arsip Dokumen', 'file']] },
-  { label: 'Pengaturan', items: [['wa_pusat', 'Pusat WhatsApp', 'send'], ['audit_trail', 'Audit Trail', 'file']] },
+  { label: 'Audit', items: [['audit_trail', 'Audit Trail', 'file']] },
   { label: 'Data & Import', items: [['impor', 'Import / Ekspor Data', 'inbox']] }
 ];
 const WALI_NAV_GROUPS = [
@@ -4502,11 +4671,8 @@ const WAKIF_NAV_GROUPS = [
   { label: 'Portal Wakif', items: [
     ['wakif_dashboard', 'Dashboard Wakif', 'dashboard'],
     ['wakif_laporan', 'Laporan Capaian Program', 'chart'],
-    ['monitoring', 'Monitoring Progres', 'eye'],
-    ['rekap_santri', 'Rekap Keseluruhan Santri', 'chart'],
     ['wakif_rapor', 'Rapor Santri', 'file'],
     ['wakif_keuangan', 'Keuangan Cabang', 'wallet'],
-    ['tabungan_santri', 'Rekap Tabungan Santri', 'save'],
     ['wakif_keuangan_laporan', 'Laporan Keuangan', 'file'],
     ['wakif_cetak', 'Laporan Program (Cetak)', 'print']
   ] }
@@ -4522,14 +4688,14 @@ const ROLE_PERMS = {
   },
   admincabang: {
     label: 'Admin Cabang',
-    pages: ['dashboard', 'lembaga', 'santri', 'alumni', 'kenaikan_level', 'pengajar', 'wali', 'wakif', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'absensi_guru', 'rekap_absensi_guru', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'audit_trail', 'portal', 'keuangan', 'tabungan_santri', 'keuangan_laporan', 'impor', 'mg_dashboard', 'mg_profil', 'mg_kompetensi', 'mg_jadwal', 'mg_jurnal', 'mg_supervisi', 'mg_kpi', 'mg_pelatihan', 'mg_sertifikasi', 'mg_kesejahteraan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_biaya', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ppdb_dashboard', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftarulang', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'ks_uks', 'santri_pelanggaran', 'santri_prestasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'wa_pusat', 'pesantren'],
+    pages: ['dashboard', 'lembaga', 'santri', 'alumni', 'pengajar', 'wali', 'wakif', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'absensi_guru', 'rekap_absensi_guru', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'audit_trail', 'portal', 'keuangan', 'tabungan_santri', 'keuangan_laporan', 'impor', 'mg_dashboard', 'mg_profil', 'mg_kompetensi', 'mg_jadwal', 'mg_jurnal', 'mg_supervisi', 'mg_kpi', 'mg_pelatihan', 'mg_sertifikasi', 'mg_kesejahteraan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_mutasi', 'inv_pemeliharaan', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_biaya', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ppdb_dashboard', 'ppdb_pendaftar', 'ppdb_seleksi', 'ppdb_daftarulang', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'ks_uks', 'santri_pelanggaran', 'santri_prestasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen', 'pesantren'],
     manage_branches: false, manage_lembaga: true, manage_pengajar: true, manage_wali: true, manage_codes: true,
     manage_weights: true, import_export: true, reset: true, publish_rapor: true, portal_preview: true,
     manage_santri: true, manage_halaqah: true, manage_tahfidz: true, manage_absensi: true, manage_penilaian: true,
     manage_keuangan: true, view_keuangan: true, rekap_keuangan: false, manage_wakif: true, manage_admincabang: false, manage_inventaris: true, manage_kegiatan: true, manage_mutu_cabang: true, manage_pengembangan_santri: true, manage_ppdb: true, manage_kesiswaan: true, manage_perpustakaan: true, manage_persuratan: true, manage_whatsapp: true, manage_pesantren: true, view_pesantren: true
   },
   guru: {
-    label: 'Guru', pages: ['dashboard', 'pesantren', 'santri', 'alumni', 'halaqah', 'kurikulum', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'absensi', 'absensi_guru', 'penilaian', 'rapor', 'rekap_santri', 'monitoring', 'tabungan_santri', 'mg_dashboard', 'mg_profil', 'mg_jadwal', 'mg_jurnal', 'mg_kpi', 'mg_pelatihan', 'inv_dashboard', 'inv_barang', 'inv_kategori', 'inv_pengadaan', 'inv_laporan', 'kp_dashboard', 'kp_kegiatan', 'kp_peserta', 'kp_panitia', 'kp_laporan', 'mq_dashboard', 'mq_kpi', 'mq_mutu', 'mq_sop', 'mq_kepala', 'mq_audit', 'mq_rtl', 'mq_benchmark', 'pp_dashboard', 'pp_kurikulum', 'pp_karakter', 'pp_quran', 'pp_pembinaan', 'pp_portofolio', 'pp_prestasi', 'pp_profil', 'pp_rekap', 'ks_dashboard', 'ks_pelanggaran', 'ks_konseling', 'ks_izin', 'ks_mutasi', 'ks_uks', 'santri_pelanggaran', 'santri_prestasi', 'mon_peringatan', 'lib_katalog', 'lib_peminjaman', 'ars_surat', 'ars_dokumen'],
+    label: 'Guru', pages: ['dashboard', 'santri', 'halaqah', 'absensi', 'absensi_guru', 'penilaian', 'rapor', 'target', 'setoran', 'murojaah', 'tasmi', 'ujian', 'tilawah', 'pesantren', 'ks_izin', 'ks_uks', 'mg_dashboard', 'mg_profil', 'mg_jadwal', 'mg_jurnal', 'mg_kpi', 'mg_pelatihan', 'kurikulum'],
     manage_branches: false, manage_lembaga: false, manage_pengajar: false, manage_wali: false, manage_codes: false,
     manage_weights: false, import_export: false, reset: false, publish_rapor: false, portal_preview: false,
     manage_santri: false, manage_halaqah: false, manage_tahfidz: true, manage_absensi: true, manage_penilaian: true,
@@ -4543,7 +4709,7 @@ const ROLE_PERMS = {
     manage_keuangan: false, view_keuangan: false, rekap_keuangan: false, manage_wakif: false, manage_admincabang: false
   },
   wakif: {
-    label: 'Wakif', pages: ['wakif_dashboard', 'wakif_laporan', 'monitoring', 'rekap_santri', 'tabungan_santri', 'wakif_rapor', 'wakif_keuangan', 'wakif_keuangan_laporan', 'wakif_cetak'],
+    label: 'Wakif', pages: ['wakif_dashboard', 'wakif_laporan', 'wakif_rapor', 'wakif_keuangan', 'wakif_keuangan_laporan', 'wakif_cetak'],
     manage_branches: false, manage_lembaga: false, manage_pengajar: false, manage_wali: false, manage_codes: false,
     manage_weights: false, import_export: false, reset: false, publish_rapor: false, portal_preview: false,
     manage_santri: false, manage_halaqah: false, manage_tahfidz: false, manage_absensi: false, manage_penilaian: false,
@@ -4674,6 +4840,9 @@ function halamanDiizinkanRole(roleKey, page) {
     return !!hakAksesFor(rk, m.key).r;
   }
   const m = modulUntukHalaman(page);
+  const permKey = rk === 'admin_cabang' ? 'admincabang' : rk;
+  const rp = ROLE_PERMS[permKey];
+  if (rp && Array.isArray(rp.pages) && !rp.pages.includes(page)) return false;
   if (!m) return true;
   return !!hakAksesFor(rk, m.key).r;
 }
@@ -4731,11 +4900,33 @@ function allowedPagesFor(role) {
   if (role === 'wakif') return WAKIF_PAGES.filter(p => halamanDiizinkanRole('wakif', p));
   return [];
 }
+function defaultPageForRole(role) {
+  const allowed = allowedPagesFor(role);
+  const prefer = { pusat: 'dashboard', admincabang: 'dashboard', guru: 'dashboard', wali: 'w_dashboard', wakif: 'wakif_dashboard', custom: 'dashboard' };
+  const p = prefer[role];
+  if (p && allowed.includes(p)) return p;
+  return allowed[0] || 'dashboard';
+}
+function sanitizeNavGroups(groups) {
+  const seen = new Set();
+  const out = [];
+  (groups || []).forEach(g => {
+    if (!g || !Array.isArray(g.items)) return;
+    const items = g.items.filter(it => {
+      if (!it || !it[0] || seen.has(it[0])) return false;
+      seen.add(it[0]);
+      return true;
+    });
+    if (items.length) out.push({ label: g.label, items });
+  });
+  return out;
+}
 function navGroupsFor(role) {
   if (role === 'custom') {
     const allowed = new Set(customAllowedPages());
     const groups = NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(it => allowed.has(it[0])) })).filter(g => g.items.length);
-    return (typeof menuApplyLayout === 'function') ? menuApplyLayout('custom', groups) : groups;
+    const out = (typeof menuApplyLayout === 'function') ? menuApplyLayout('custom', groups) : groups;
+    return sanitizeNavGroups(out);
   }
   const base = role === 'pusat' ? NAV_GROUPS
     : role === 'admincabang' ? ADMIN_CABANG_NAV_GROUPS
@@ -4749,7 +4940,8 @@ function navGroupsFor(role) {
     const rk = HAK_ROLE_MAP[role] || role;
     groups = base.map(g => ({ ...g, items: g.items.filter(it => halamanDiizinkanRole(rk, it[0])) })).filter(g => g.items.length);
   }
-  return (typeof menuApplyLayout === 'function') ? menuApplyLayout(role, groups) : groups;
+  const out = (typeof menuApplyLayout === 'function') ? menuApplyLayout(role, groups) : groups;
+  return sanitizeNavGroups(out);
 }
 function customRoleKey(id) { return 'custom:' + id; }
 function customIsRoleKey(rk) { return typeof rk === 'string' && rk.indexOf('custom:') === 0; }
@@ -4887,6 +5079,7 @@ function hakModulStatus(role, mod) {
 /* Grup menu sidebar dapat dilipat: sub-menu muncul saat judul grup diklik. */
 let _navOpenGroups = {};
 function navGroupHtml(group, activePage, opts) {
+  if (!group || !Array.isArray(group.items) || !group.items.length) return '';
   const o = opts || {};
   const hasActive = group.items.some(it => it[0] === activePage);
   const key = group.label;
@@ -4901,7 +5094,7 @@ function navGroupHtml(group, activePage, opts) {
   </div>`;
 }
 function navGroupsHtml(groups, activePage, opts) {
-  return (groups || []).map(g => navGroupHtml(g, activePage, opts)).join('');
+  return (groups || []).filter(g => g && Array.isArray(g.items) && g.items.length).map(g => navGroupHtml(g, activePage, opts)).join('');
 }
 function toggleNavGroup(btn) {
   const wrap = btn && btn.closest ? btn.closest('.nav-group') : null;
@@ -5214,7 +5407,12 @@ function renderApp() {
   if (!session) return;
   if (session.role === 'guru') enforceGuruScope();
   const allowed = allowedPagesFor(session.role);
-  if (!allowed.includes(ui.page)) ui.page = allowed[0] || 'dashboard';
+  if (!allowed.includes(ui.page)) {
+    const deniedPage = ui.page;
+    ui.page = defaultPageForRole(session.role);
+    updateUrlHash(ui.page);
+    if (deniedPage && deniedPage !== ui.page) toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
+  }
   ensureUiSelections();
   renderTopbar();
   document.querySelectorAll('.nav-item').forEach(btn => {
@@ -5223,9 +5421,15 @@ function renderApp() {
     if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
   });
   const content = document.getElementById('pageContent');
-  const page = PAGES[ui.page];
+  let page = PAGES[ui.page];
   if (!page) {
-    ui.page = allowed[0] || 'dashboard';
+    const deniedPage = ui.page;
+    ui.page = defaultPageForRole(session.role);
+    updateUrlHash(ui.page);
+    page = PAGES[ui.page];
+    if (page && deniedPage && deniedPage !== ui.page) toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
+  }
+  if (!page) {
     content.innerHTML = `<div class="card">${emptyState('lock', 'Akses ditolak', 'Halaman ini tidak tersedia untuk peran Anda.', '', true)}</div>`;
     renderFooter();
     return;
@@ -5254,7 +5458,7 @@ function navigate(page, opts) {
   const allowed = allowedPagesFor(session.role);
   if (!allowed.includes(page)) {
     toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
-    page = allowed[0] || 'dashboard';
+    page = defaultPageForRole(session.role);
   }
   const o = opts || {};
   ui.page = page;
@@ -15141,11 +15345,12 @@ function startSession(sess) {
   renderNav();
   renderDatalists();
   const allowed = allowedPagesFor(session.role);
-  const defaultPage = allowed[0] || 'dashboard';
+  const defaultPage = defaultPageForRole(session.role);
   let hashPage = '';
   try { hashPage = (location.hash || '').replace(/^#/, ''); } catch (e) { hashPage = ''; }
   if (hashPage.startsWith('/cabang/')) hashPage = '';
-  ui.page = allowed.includes(hashPage) ? hashPage : defaultPage;
+  const hashDenied = !!hashPage && !allowed.includes(hashPage);
+  ui.page = defaultPage;
   ui.raporSnapshotId = null;
   ui.raporSantriId = null;
   ui.portalSantriId = null;
@@ -15153,6 +15358,7 @@ function startSession(sess) {
   updateUrlHash(ui.page);
   renderApp();
   try { window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
+  if (hashDenied) toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
   if (session.role === 'wali') {
     const w = getWaliById(session.waliId);
     toast(`Selamat datang, ${w ? w.nama : 'Wali Santri'} di Portal Wali ${branch ? branch.nama : ''}.`, 'info');
@@ -15237,7 +15443,7 @@ function handleHashRoute() {
     if (ui.page !== raw) navigate(raw);
     return;
   }
-  const fallback = allowed[0] || 'dashboard';
+  const fallback = defaultPageForRole(session.role);
   ui.page = fallback;
   updateUrlHash(fallback);
   renderApp();
@@ -25697,13 +25903,14 @@ function initApp() {
     hideLogin();
     renderNav();
     const allowed = allowedPagesFor(session.role);
-    const defaultPage = allowed[0] || 'dashboard';
+    const defaultPage = defaultPageForRole(session.role);
     let hashPage = '';
     try { hashPage = (location.hash || '').replace(/^#/, ''); } catch (e) { hashPage = ''; }
     if (hashPage.startsWith('/cabang/')) hashPage = '';
     if (hashPage && !allowed.includes(hashPage)) {
       ui.page = defaultPage;
       updateUrlHash(defaultPage);
+      toast('Akses ditolak. Halaman tersebut tidak tersedia untuk peran Anda.', 'error');
     } else {
       ui.page = hashPage || defaultPage;
     }
@@ -36742,6 +36949,449 @@ PAGES.ks_uks = {
       </div></div>`;
   }
 };
+
+/* ============================ MOBILE PORTAL PREMIUM ============================ */
+/* ==========================================================================
+   MOBILE PORTAL PREMIUM — Guru, Wali Santri, Wakif
+   - Header gradient hijau + sapaan + avatar + notifikasi + menu
+   - Hero ringkasan + kartu statistik + grid menu ikon + daftar aktivitas
+   - Bottom navigation fixed (4-5 tujuan per peran)
+   - Hanya tampil di layar <= 820px; desktop/admin tidak berubah
+   ========================================================================== */
+const PM_ROLES = ['guru', 'wali', 'wakif'];
+function pmIsPortalRole(role) { return PM_ROLES.includes(role); }
+function pmSalam() {
+  const h = new Date().getHours();
+  if (h < 11) return 'Selamat pagi';
+  if (h < 15) return 'Selamat siang';
+  if (h < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+function pmIdentity() {
+  const role = session ? session.role : '';
+  let name = 'Pengguna', roleLabel = '', sub = '';
+  try {
+    if (role === 'guru') {
+      const p = session.pengajarId ? getPengajar(session.pengajarId) : null;
+      name = (p && p.nama) || 'Ustadz/Ustadzah';
+      roleLabel = 'Guru / Pengajar';
+      const b = getActiveBranch();
+      sub = b ? b.nama : '';
+    } else if (role === 'wali') {
+      const ctx = waliContext();
+      name = (ctx.w && ctx.w.nama) || 'Wali Santri';
+      roleLabel = 'Wali Santri';
+      sub = ctx.child ? ('Wali dari ' + ctx.child.nama) : '';
+    } else if (role === 'wakif') {
+      const ctx = wakifContext();
+      name = (ctx.wk && ctx.wk.nama) || 'Wakif';
+      roleLabel = 'Wakif / Donatur';
+      sub = ctx.branch ? ctx.branch.nama : '';
+    }
+  } catch (e) { /* abaikan */ }
+  return { name, roleLabel, sub };
+}
+function pmWaliSpp(santriId) {
+  try {
+    const k = getKeuangan();
+    const tag = (k.sahriyahTagihan || []).filter(t => String(t.santriId) === String(santriId) && t.status !== 'batal');
+    if (!tag.length) return 'Belum ada tagihan';
+    const pay = k.sahriyahPembayaran || [];
+    let sisa = 0;
+    tag.forEach(t => {
+      const net = Math.max(0, (Number(t.jumlah) || 0) - (Number(t.potongan) || 0));
+      const bayar = pay.filter(p => String(p.tagihanId) === String(t.id)).reduce((a, p) => a + (Number(p.jumlah) || 0), 0);
+      sisa += Math.max(0, net - bayar);
+    });
+    return sisa > 0 ? ('Tunggakan ' + formatRupiah(sisa)) : 'Lunas';
+  } catch (e) { return '—'; }
+}
+function pmWakifFinance() {
+  try {
+    const k = getKeuangan();
+    const trx = k.transaksi || [];
+    let donasi = 0, penyaluran = 0;
+    trx.forEach(t => {
+      const nm = (typeof kategoriNama === 'function' ? kategoriNama(t.kategori) : '') || '';
+      const j = Number(t.jumlah) || 0;
+      if (t.jenis === 'masuk' && /donasi|wakif|infaq|sedekah|zakat/i.test(nm)) donasi += j;
+      if (t.jenis === 'keluar' && /program|penyaluran|santri|bantuan|beasiswa|pendidikan|pembangunan/i.test(nm)) penyaluran += j;
+    });
+    const kh = (typeof keuHitung === 'function') ? keuHitung('all') : null;
+    return { donasi, penyaluran, saldo: kh ? kh.saldoAkhir : 0 };
+  } catch (e) { return { donasi: 0, penyaluran: 0, saldo: 0 }; }
+}
+function pmMenuItems(role, excludeKey) {
+  try {
+    return navGroupsFor(role).flatMap(g => g.items || []).filter(it => it && it[0] && it[0] !== excludeKey)
+      .map(it => ({ key: it[0], label: it[1], icon: it[2] || 'file' }));
+  } catch (e) { return []; }
+}
+function pmRenderMenuGrid(items, max) {
+  if (!items.length) return '<div class="pm-empty">Belum ada menu untuk peran ini.</div>';
+  const limit = max || 8;
+  const cells = items.map((it, idx) => `<button type="button" class="pm-menu-item${idx >= limit ? ' pm-extra' : ''}" onclick="navigate('${esc(it.key)}')">
+    <span class="pm-menu-ic">${icon(it.icon, 20)}</span><span class="pm-menu-label">${esc(it.label)}</span>
+  </button>`).join('');
+  const more = items.length > limit ? `<button type="button" class="pm-see-all" data-total="${items.length}" onclick="pmToggleMenu(this)">Lihat Semua (${items.length}) ${icon('chevronDown', 14)}</button>` : '';
+  return `<div class="pm-menu-grid" id="pmMenuGrid">${cells}</div>${more}`;
+}
+function pmToggleMenu(btn) {
+  const grid = document.getElementById('pmMenuGrid');
+  if (!grid) return;
+  const expanded = grid.classList.toggle('expanded');
+  const total = btn && btn.dataset ? btn.dataset.total : '';
+  btn.innerHTML = expanded ? `Tampilkan Sedikit ${icon('chevronDown', 14)}` : `Lihat Semua (${esc(total)}) ${icon('chevronDown', 14)}`;
+}
+function pmWaliChildSelectHTML() {
+  if (!session || session.role !== 'wali') return '';
+  try {
+    const anak = getWaliChildren(session.waliId);
+    if (!anak || anak.length <= 1) return '';
+    const cid = getWaliChildId();
+    return `<div class="pm-mh-child"><select id="pmWaliChildSelect" onchange="onWaliChildChange(this.value)" aria-label="Pilih anak">${anak.map(s => `<option value="${esc(s.id)}"${s.id === cid ? ' selected' : ''}>${esc(s.nama)} — ${esc(s.kelas)}</option>`).join('')}</select></div>`;
+  } catch (e) { return ''; }
+}
+function pmMobileHeaderHTML() {
+  if (!session || !pmIsPortalRole(session.role)) return '';
+  const id = pmIdentity();
+  let branch = null;
+  try { branch = getActiveBranch(); } catch (e) { /* abaikan */ }
+  let unread = 0;
+  try { if (session.role === 'wali' && typeof notifUnreadCount === 'function') unread = notifUnreadCount(); } catch (e) { /* abaikan */ }
+  return `<div class="pm-mh-top">
+      <div class="pm-mh-brand">
+        <img class="pm-mh-logo" src="${LOGO_DATA_URI}" alt="Logo Askar Kauny">
+        <div style="min-width:0">
+          <div class="pm-mh-app">APK Smart</div>
+          <div class="pm-mh-branch">${esc(branch ? branch.nama : 'Askar Kauny Pesantren')}</div>
+        </div>
+      </div>
+      <div class="pm-mh-actions">
+        <button type="button" class="pm-mh-btn" onclick="pmOpenNotif()" aria-label="Notifikasi">${icon('bell', 18)}${unread > 0 ? `<span class="pm-mh-badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
+        <button type="button" class="pm-mh-btn" onclick="toggleSidebar()" aria-label="Buka menu navigasi">${icon('menu', 18)}</button>
+      </div>
+    </div>
+    <div class="pm-mh-greet">
+      <div style="min-width:0">
+        <div class="pm-mh-hi">${esc(pmSalam())},</div>
+        <div class="pm-mh-name">${esc(id.name)}</div>
+        <div class="pm-mh-role">${esc(id.roleLabel)}${id.sub ? ' · ' + esc(id.sub) : ''}</div>
+      </div>
+      <button type="button" class="pm-mh-avatar" onclick="pmOpenProfile()" aria-label="Profil">${esc(initials(id.name))}</button>
+    </div>
+    ${pmWaliChildSelectHTML()}`;
+}
+
+/* ---------- Home mobile: Guru ---------- */
+function pmMobileGuruHome() {
+  let name = 'Ustadz/Ustadzah', halaqahCount = 0, santriCount = 0, setoranHariIni = 0, jadwalHariIni = 0, recent = [];
+  try {
+    const p = session && session.pengajarId ? getPengajar(session.pengajarId) : null;
+    name = (p && p.nama) || 'Ustadz/Ustadzah';
+    const hs = state.halaqah || [];
+    halaqahCount = hs.length;
+    const ss = (typeof santriAktifList === 'function') ? santriAktifList() : (state.santri || []);
+    santriCount = ss.length;
+    const today = todayISO();
+    const setoran = state.setoran || [];
+    setoranHariIni = setoran.filter(r => r.tanggal === today).length;
+    const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][new Date().getDay()];
+    jadwalHariIni = hs.filter(h => String(h.jadwal || '').toLowerCase().includes(hari.toLowerCase())).length;
+    recent = setoran.slice().sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 4);
+  } catch (e) { /* abaikan */ }
+  const recentHTML = recent.length ? recent.map(r => {
+    const s = (typeof getSantri === 'function' ? getSantri(r.santriId) : null) || {};
+    return `<div class="pm-list-item"><span class="pm-list-ic">${icon('bookOpen', 16)}</span>
+      <div class="pm-list-main"><div class="pm-list-title">${esc(s.nama || 'Santri')} · Juz ${esc(Number(r.juz) || '—')}</div>
+      <div class="pm-list-sub">${esc(r.surah || '—')} · ${esc(formatDate(r.tanggal))}</div></div>
+      <div class="pm-list-side">${esc(r.status || '—')}${r.nilai ? `<div>${fmtAngka(r.nilai)}</div>` : ''}</div></div>`;
+  }).join('') : '<div class="pm-empty">Belum ada setoran tercatat.</div>';
+  const menus = pmMenuItems('guru', 'dashboard');
+  return `<div class="pm-mobile-home">
+    <section class="pm-hero">
+      <div class="pm-hero-top">
+        <div class="pm-hero-avatar">${esc(initials(name))}</div>
+        <div style="min-width:0">
+          <div class="pm-hero-kicker">${icon('teacher', 12)} Ruang Mengajar</div>
+          <div class="pm-hero-name">${esc(name)}</div>
+          <div class="pm-hero-sub">${esc(pmSalam())} · Semangat membimbing santri hari ini.</div>
+        </div>
+      </div>
+      <div class="pm-hero-chips">
+        <span class="pm-chip">${icon('layers', 13)} ${halaqahCount} halaqah</span>
+        <span class="pm-chip">${icon('users', 13)} ${santriCount} santri</span>
+        <span class="pm-chip gold">${icon('bookOpen', 13)} ${setoranHariIni} setoran hari ini</span>
+      </div>
+    </section>
+    <section class="pm-stats">
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('layers', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Halaqah</div><div class="pm-stat-value">${halaqahCount}</div><div class="pm-stat-sub">Kelas yang dibimbing</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('users', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Santri</div><div class="pm-stat-value">${santriCount}</div><div class="pm-stat-sub">Santri aktif</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('bookOpen', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Setoran Hari Ini</div><div class="pm-stat-value">${setoranHariIni}</div><div class="pm-stat-sub">Catatan setoran</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('calendar', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Jadwal Hari Ini</div><div class="pm-stat-value">${jadwalHariIni}</div><div class="pm-stat-sub">Halaqah terjadwal</div></div></div>
+    </section>
+    <div class="pm-section-head"><h3>${icon('menu', 15)} Menu Mengajar</h3></div>
+    ${pmRenderMenuGrid(menus, 8)}
+    <div class="pm-section-head"><h3>${icon('clock', 15)} Setoran Terbaru</h3><button type="button" class="pm-see-all" onclick="navigate('setoran')">Semua ${icon('chevronRight', 13)}</button></div>
+    <div class="pm-list-card">${recentHTML}</div>
+  </div>`;
+}
+
+/* ---------- Home mobile: Wali Santri ---------- */
+function pmMobileWaliHome() {
+  let w = null, child = null, c = null, h = null;
+  try {
+    const ctx = waliContext();
+    w = ctx.w; child = ctx.child;
+    if (child) { h = getHalaqah(child.halaqahId); c = waliChildSummary(child); }
+  } catch (e) { /* abaikan */ }
+  const lulus = (c && c.lulus) ? c.lulus.length : 0;
+  const target = (c && c.prog) ? c.prog.target : 0;
+  const hadir = (c && c.stat) ? c.stat.persen : 0;
+  const hadirCount = (c && c.stat) ? c.stat.hadir : 0;
+  const totalPertemuan = (c && c.stat) ? c.stat.total : 0;
+  const setoranLulus = (c && c.lulusSetoran) ? c.lulusSetoran.length : 0;
+  const nilai = (c && c.nilaiAkhir !== null && c.nilaiAkhir !== undefined) ? fmtAngka(c.nilaiAkhir) : '—';
+  const nilaiSub = (c && c.nilaiAkhir !== null && c.nilaiAkhir !== undefined && c.pkt) ? ('Predikat ' + c.pkt.label) : 'Belum dinilai pembimbing';
+  const spp = child ? pmWaliSpp(child.id) : '—';
+  const recent = (c && Array.isArray(c.setoran)) ? c.setoran.slice(0, 4) : [];
+  const recentHTML = recent.length ? recent.map(r => `<div class="pm-list-item"><span class="pm-list-ic">${icon('bookOpen', 16)}</span>
+      <div class="pm-list-main"><div class="pm-list-title">Juz ${esc(Number(r.juz) || '—')} · ${esc(r.surah || '—')}</div>
+      <div class="pm-list-sub">${esc(formatDate(r.tanggal))} · ${esc(r.metode || '')}</div></div>
+      <div class="pm-list-side">${esc(r.status || '—')}${r.nilai ? `<div>${fmtAngka(r.nilai)}</div>` : ''}</div></div>`).join('') : '<div class="pm-empty">Belum ada setoran tercatat.</div>';
+  const menus = pmMenuItems('wali', 'w_dashboard');
+  const childName = child ? child.nama : (w ? w.nama : 'Wali Santri');
+  return `<div class="pm-mobile-home">
+    <section class="pm-hero">
+      <div class="pm-hero-top">
+        <div class="pm-hero-avatar">${esc(initials(child ? child.nama : (w ? w.nama : 'W')))}</div>
+        <div style="min-width:0">
+          <div class="pm-hero-kicker">${icon('child', 12)} Data Anak</div>
+          <div class="pm-hero-name">${esc(child ? child.nama : 'Belum ada data santri')}</div>
+          <div class="pm-hero-sub">${child ? `NIS ${esc(child.nis || '—')} · Kelas ${esc(child.kelas || '—')}${h ? ' · ' + esc(h.nama) : ''}` : 'Data santri belum tersambung ke akun wali ini.'}</div>
+        </div>
+      </div>
+      <div class="pm-hero-chips">
+        <span class="pm-chip">${icon('bookOpen', 13)} Hafalan ${lulus}/${target || '—'} Juz</span>
+        <span class="pm-chip">${icon('calendar', 13)} Kehadiran ${hadir}%</span>
+        <span class="pm-chip gold">${icon('wallet', 13)} SPP: ${esc(spp)}</span>
+      </div>
+    </section>
+    <section class="pm-stats">
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('bookOpen', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Juz Lulus</div><div class="pm-stat-value">${lulus}</div><div class="pm-stat-sub">dari ${target || '—'} juz target</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('calendar', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Kehadiran</div><div class="pm-stat-value">${hadir}%</div><div class="pm-stat-sub">${hadirCount} hadir · ${totalPertemuan} pertemuan</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('check', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Setoran Lulus</div><div class="pm-stat-value">${setoranLulus}</div><div class="pm-stat-sub">setoran tercatat</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('award', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Nilai Akhir</div><div class="pm-stat-value">${nilai}</div><div class="pm-stat-sub">${esc(nilaiSub)}</div></div></div>
+    </section>
+    <div class="pm-section-head"><h3>${icon('menu', 15)} Menu Portal</h3></div>
+    ${pmRenderMenuGrid(menus, 8)}
+    <div class="pm-section-head"><h3>${icon('clock', 15)} Setoran Terbaru</h3><button type="button" class="pm-see-all" onclick="navigate('w_setoran')">Semua ${icon('chevronRight', 13)}</button></div>
+    <div class="pm-list-card">${recentHTML}</div>
+  </div>`;
+}
+
+/* ---------- Home mobile: Wakif / Donatur ---------- */
+function pmMobileWakifHome() {
+  let wk = null, branch = null, st = null, halaqahRows = [];
+  try {
+    const ctx = wakifContext();
+    wk = ctx.wk; branch = ctx.branch;
+    st = wakifProgramStats();
+    halaqahRows = wakifHalaqahRows();
+  } catch (e) { /* abaikan */ }
+  const fin = pmWakifFinance();
+  const nama = (wk && wk.nama) || 'Wakif';
+  const recent = (halaqahRows || []).slice(0, 4);
+  const recentHTML = recent.length ? recent.map(r => `<div class="pm-list-item"><span class="pm-list-ic">${icon('layers', 16)}</span>
+      <div class="pm-list-main"><div class="pm-list-title">${esc((r.halaqah && r.halaqah.nama) || 'Halaqah')}</div>
+      <div class="pm-list-sub">${r.santri} santri · ${r.juz}/${r.target} juz</div></div>
+      <div class="pm-list-side">${r.persen}%</div></div>`).join('') : '<div class="pm-empty">Belum ada data halaqah.</div>';
+  const menus = pmMenuItems('wakif', 'wakif_dashboard');
+  return `<div class="pm-mobile-home">
+    <section class="pm-hero">
+      <div class="pm-hero-top">
+        <div class="pm-hero-avatar">${esc(initials(nama))}</div>
+        <div style="min-width:0">
+          <div class="pm-hero-kicker">${icon('heart', 12)} Portal Wakif / Donatur</div>
+          <div class="pm-hero-name">${esc(nama)}</div>
+          <div class="pm-hero-sub">${esc(branch ? branch.nama : 'Cabang')} · Terima kasih atas dukungan Anda.</div>
+        </div>
+      </div>
+      <div class="pm-hero-chips">
+        <span class="pm-chip">${icon('heart', 13)} Donasi ${formatRupiah(fin.donasi)}</span>
+        <span class="pm-chip">${icon('send', 13)} Penyaluran ${formatRupiah(fin.penyaluran)}</span>
+        <span class="pm-chip gold">${icon('layers', 13)} ${st ? st.halaqah : 0} halaqah</span>
+      </div>
+    </section>
+    <section class="pm-stats">
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('heart', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Total Donasi</div><div class="pm-stat-value pm-money">${formatRupiah(fin.donasi)}</div><div class="pm-stat-sub">Donasi, wakif, infaq</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('send', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Penyaluran</div><div class="pm-stat-value pm-money">${formatRupiah(fin.penyaluran)}</div><div class="pm-stat-sub">Program & bantuan</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('layers', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Program</div><div class="pm-stat-value">${st ? st.halaqah : 0}</div><div class="pm-stat-sub">Halaqah didukung</div></div></div>
+      <div class="pm-stat"><span class="pm-stat-ic">${icon('users', 18)}</span><div class="pm-stat-main"><div class="pm-stat-label">Santri</div><div class="pm-stat-value">${st ? st.santri : 0}</div><div class="pm-stat-sub">Santri aktif</div></div></div>
+    </section>
+    <div class="pm-section-head"><h3>${icon('menu', 15)} Menu Portal</h3></div>
+    ${pmRenderMenuGrid(menus, 8)}
+    <div class="pm-section-head"><h3>${icon('chart', 15)} Ringkasan Halaqah</h3><button type="button" class="pm-see-all" onclick="navigate('wakif_laporan')">Detail ${icon('chevronRight', 13)}</button></div>
+    <div class="pm-list-card">${recentHTML}</div>
+  </div>`;
+}
+
+/* ---------- Bottom navigation ---------- */
+const PM_BOTTOM_NAV = {
+  guru: [
+    { p: 'dashboard', l: 'Beranda', i: 'dashboard' },
+    { p: 'santri', l: 'Santri', i: 'users' },
+    { p: 'absensi', l: 'Absensi', i: 'calendar' },
+    { p: 'penilaian', l: 'Penilaian', i: 'clipboard' },
+    { p: 'mg_profil', l: 'Profil', i: 'teacher' }
+  ],
+  wali: [
+    { p: 'w_dashboard', l: 'Beranda', i: 'dashboard' },
+    { p: 'w_hafalan', l: 'Hafalan', i: 'bookOpen' },
+    { p: 'w_rapor', l: 'Rapor', i: 'file' },
+    { p: 'w_kehadiran', l: 'Kehadiran', i: 'calendar' },
+    { action: 'menu', l: 'Menu', i: 'menu' }
+  ],
+  wakif: [
+    { p: 'wakif_dashboard', l: 'Beranda', i: 'dashboard' },
+    { p: 'wakif_laporan', l: 'Laporan', i: 'chart' },
+    { p: 'wakif_keuangan', l: 'Keuangan', i: 'wallet' },
+    { p: 'wakif_rapor', l: 'Rapor', i: 'file' },
+    { action: 'menu', l: 'Menu', i: 'menu' }
+  ]
+};
+function pmRenderBottomNav() {
+  const role = session ? session.role : null;
+  let el = document.getElementById('pmBottomNav');
+  if (!pmIsPortalRole(role)) {
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    return;
+  }
+  if (!el) {
+    if (!document.body || typeof document.createElement !== 'function') return;
+    el = document.createElement('nav');
+    el.id = 'pmBottomNav';
+    el.className = 'pm-bottom-nav';
+    if (typeof el.setAttribute === 'function') el.setAttribute('aria-label', 'Navigasi bawah');
+    document.body.appendChild(el);
+  }
+  const items = PM_BOTTOM_NAV[role] || [];
+  el.innerHTML = items.map(it => {
+    if (it.action === 'menu') {
+      return `<button type="button" class="pm-bn-item" onclick="toggleSidebar()"><span class="pm-bn-ic">${icon(it.i, 18)}</span><span class="pm-bn-label">${esc(it.l)}</span></button>`;
+    }
+    const active = ui.page === it.p;
+    return `<button type="button" class="pm-bn-item${active ? ' active' : ''}" onclick="navigate('${esc(it.p)}')"><span class="pm-bn-ic">${icon(it.i, 18)}</span><span class="pm-bn-label">${esc(it.l)}</span></button>`;
+  }).join('');
+}
+function pmSyncShell() {
+  try {
+    const role = session ? session.role : null;
+    const body = document.body;
+    if (body && body.classList) {
+      PM_ROLES.forEach(r => body.classList.remove('pm-role-' + r));
+      if (pmIsPortalRole(role)) {
+        body.classList.add('pm-role');
+        body.classList.add('pm-role-' + role);
+      } else {
+        body.classList.remove('pm-role');
+      }
+    }
+    pmRenderBottomNav();
+  } catch (e) { /* abaikan */ }
+}
+
+/* ---------- Profil & notifikasi (bottom sheet, aman untuk non-staff) ---------- */
+function pmOpenSheet(title, bodyHtml) {
+  let ov = document.getElementById('pmSheet');
+  if (!ov) {
+    if (!document.body || typeof document.createElement !== 'function') return;
+    ov = document.createElement('div');
+    ov.id = 'pmSheet';
+    ov.className = 'pm-sheet-backdrop';
+    ov.onclick = function (e) { if (e.target === ov) pmCloseSheet(); };
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = `<div class="pm-sheet" role="dialog" aria-modal="true">
+    <div class="pm-sheet-head"><h3>${esc(title)}</h3><button type="button" class="icon-btn" onclick="pmCloseSheet()" aria-label="Tutup">${icon('x', 18)}</button></div>
+    <div class="pm-sheet-body">${bodyHtml}</div>
+  </div>`;
+  ov.hidden = false;
+  if (document.body.classList) document.body.classList.add('modal-open');
+}
+function pmCloseSheet() {
+  const ov = document.getElementById('pmSheet');
+  if (ov) ov.hidden = true;
+  if (document.body && document.body.classList) document.body.classList.remove('modal-open');
+}
+function pmOpenProfile() {
+  if (!session) return;
+  const id = pmIdentity();
+  const role = session.role;
+  let extra = '';
+  try {
+    if (role === 'wali') {
+      const ctx = waliContext();
+      if (ctx.child) extra = `<div class="pm-list-item"><span class="pm-list-ic">${icon('child', 16)}</span><div class="pm-list-main"><div class="pm-list-title">${esc(ctx.child.nama)}</div><div class="pm-list-sub">NIS ${esc(ctx.child.nis || '—')} · Kelas ${esc(ctx.child.kelas || '—')}</div></div></div>`;
+    } else if (role === 'guru') {
+      const p = session.pengajarId ? getPengajar(session.pengajarId) : null;
+      const scope = (typeof guruScopeLabel === 'function') ? guruScopeLabel() : 'Guru / Pengajar';
+      extra = `<div class="pm-list-item"><span class="pm-list-ic">${icon('teacher', 16)}</span><div class="pm-list-main"><div class="pm-list-title">${esc((p && p.nama) || id.name)}</div><div class="pm-list-sub">${esc(scope)}</div></div></div>`;
+    } else if (role === 'wakif') {
+      const wk = session.wakifId ? getWakifById(session.wakifId) : null;
+      extra = `<div class="pm-list-item"><span class="pm-list-ic">${icon('heart', 16)}</span><div class="pm-list-main"><div class="pm-list-title">${esc((wk && wk.nama) || id.name)}</div><div class="pm-list-sub">${esc(id.sub || 'Wakif Cabang')}</div></div></div>`;
+    }
+  } catch (e) { /* abaikan */ }
+  pmOpenSheet('Profil Pengguna', `<div class="pm-profile-card">
+      <div class="pm-profile-avatar">${esc(initials(id.name))}</div>
+      <div class="pm-profile-name">${esc(id.name)}</div>
+      <div class="pm-profile-role">${esc(id.roleLabel)}${id.sub ? ' · ' + esc(id.sub) : ''}</div>
+    </div>
+    <div class="pm-list-card">${extra}<div class="pm-list-item"><span class="pm-list-ic">${icon('building', 16)}</span><div class="pm-list-main"><div class="pm-list-title">${esc(id.sub || 'Askar Kauny Pesantren')}</div><div class="pm-list-sub">${esc(id.roleLabel)}</div></div></div></div>
+    <div class="pm-profile-actions"><button type="button" class="btn outline" onclick="pmCloseSheet()">Tutup</button><button type="button" class="btn danger" onclick="pmCloseSheet();logout()">${icon('logout', 15)} Keluar</button></div>`);
+}
+function pmOpenNotif() {
+  if (session && session.role === 'wali') { navigate('w_notifikasi'); return; }
+  toast('Belum ada notifikasi baru.', 'info');
+}
+
+/* ---------- Integrasi ke shell aplikasi ---------- */
+const __pmOrigRenderTopbar = renderTopbar;
+renderTopbar = function () {
+  __pmOrigRenderTopbar.apply(this, arguments);
+  try {
+    const role = session ? session.role : null;
+    pmSyncShell();
+    if (!pmIsPortalRole(role)) return;
+    const topbar = document.getElementById('topbar');
+    if (topbar && typeof topbar.insertAdjacentHTML === 'function') {
+      topbar.insertAdjacentHTML('beforeend', `<div class="pm-mobile-header">${pmMobileHeaderHTML()}</div>`);
+    }
+  } catch (e) { /* abaikan */ }
+};
+const __pmOrigRenderApp = renderApp;
+renderApp = function () {
+  __pmOrigRenderApp.apply(this, arguments);
+  pmSyncShell();
+};
+(function () {
+  const wrapHome = function (pageKey, role, builder) {
+    if (!PAGES[pageKey] || typeof PAGES[pageKey].render !== 'function') return;
+    const orig = PAGES[pageKey].render;
+    PAGES[pageKey].render = function () {
+      const html = orig.apply(this, arguments);
+      try {
+        if (session && session.role === role) {
+          return `<div class="pm-desktop-only">${html}</div><div class="pm-mobile-only">${builder()}</div>`;
+        }
+      } catch (e) { /* abaikan */ }
+      return html;
+    };
+  };
+  wrapHome('dashboard', 'guru', pmMobileGuruHome);
+  wrapHome('w_dashboard', 'wali', pmMobileWaliHome);
+  wrapHome('wakif_dashboard', 'wakif', pmMobileWakifHome);
+})();
 
 /* ============================ PERINGATAN DINI ============================ */
 function monPeringatanList() {
