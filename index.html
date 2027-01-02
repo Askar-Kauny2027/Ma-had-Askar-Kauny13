@@ -15054,11 +15054,28 @@ function isiDemoWali() {
   const k = document.getElementById('loginWaliKode');
   if (k) { try { k.focus(); } catch (e) { /* abaikan */ } }
 }
-function showLoginError(msg) {
+function showLoginError(msg, opts) {
   const el = document.getElementById('loginError');
   if (!el) { toast(msg, 'error'); return; }
-  el.textContent = msg;
+  const o = opts || {};
+  const mismatch = !!o.mismatch || /Sesi login tidak cocok|Sesi lama tidak cocok/i.test(String(msg || ''));
+  if (mismatch) {
+    el.innerHTML = `<div>${esc(String(msg || ''))}</div><button type="button" class="btn outline sm" style="margin-top:8px" onclick="cobaLoginUlangBersih()">${icon('refresh', 14)} Coba Login Ulang</button>`;
+  } else {
+    el.textContent = msg;
+  }
   el.hidden = false;
+}
+async function cobaLoginUlangBersih() {
+  try { await bersihkanSesiSebelumLogin(); } catch (e) { /* abaikan */ }
+  session = null;
+  _restoredSession = null;
+  _pesanSesiRestore = '';
+  try { clearAppSessionStorage(); } catch (e) { /* abaikan */ }
+  const err = document.getElementById('loginError');
+  if (err) { err.hidden = true; err.innerHTML = ''; }
+  renderLogin();
+  toast('Sesi dibersihkan. Silakan login ulang.', 'info');
 }
 function branchFieldHTML(prefix, mode, link) {
   const locked = !!(link && link.branch);
@@ -27899,12 +27916,21 @@ function normalizeAuthRole(role) {
   if (r === 'admincabang' || r === 'admin_cabang') return 'admincabang';
   return r;
 }
+function authRoleRawFromJwt(token) {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return '';
+  const meta = (payload && payload.app_metadata && typeof payload.app_metadata === 'object') ? payload.app_metadata : {};
+  const raw = meta.peran || meta.role || '';
+  return String(raw || '').trim();
+}
 function authRoleFromJwt(token) {
   const payload = decodeJwtPayload(token);
   if (!payload) return '';
   const meta = (payload && payload.app_metadata && typeof payload.app_metadata === 'object') ? payload.app_metadata : {};
-  const raw = meta.role || meta.peran || '';
-  return normalizeAuthRole(raw);
+  const roleKey = normalizeAuthRole(meta.role);
+  const peranKey = normalizeAuthRole(meta.peran);
+  if (roleKey && peranKey && roleKey !== peranKey) return '';
+  return peranKey || roleKey;
 }
 function expectedAuthRoleForPayload(payload) {
   const mode = payload && payload.mode ? String(payload.mode) : '';
@@ -27920,17 +27946,26 @@ function roleAuthLabel(role) {
   if (r === 'custom') return 'Pengguna Custom';
   return r ? r : 'tidak diketahui';
 }
-function buatErrorSesiTidakCocok(expectedRole, actualRole) {
-  const e = new Error(`Sesi lama tidak cocok, silakan login ulang. Peran yang diminta: ${roleAuthLabel(expectedRole)}; peran token Supabase aktif: ${roleAuthLabel(actualRole)}.`);
+function buatErrorSesiTidakCocok(expectedRole, actualRole, actualRaw) {
+  const exp = normalizeAuthRole(expectedRole);
+  const act = normalizeAuthRole(actualRole);
+  const rawAct = String(actualRaw || '').trim();
+  const expText = exp ? `${roleAuthLabel(exp)} (${exp})` : 'peran yang diminta';
+  const actCode = rawAct || act;
+  const actText = act
+    ? `${roleAuthLabel(act)}${actCode ? ` (${actCode})` : ''}`
+    : (actCode ? actCode : 'tidak diketahui / kosong');
+  const e = new Error(`Sesi login tidak cocok: token Supabase aktif bukan milik ${expText} (peran token yang didapat: ${actText}). Sesi lama tidak cocok, silakan login ulang. Langkah perbaikan: (1) logout/keluar, (2) jalankan SQL sinkronisasi-klaim-auth.sql di Supabase SQL Editor, (3) deploy patch Edge login, lalu (4) klik "Coba Login Ulang".`);
   e.code = 'AUTH_ROLE_MISMATCH';
-  e.expectedRole = normalizeAuthRole(expectedRole);
-  e.actualRole = normalizeAuthRole(actualRole);
+  e.expectedRole = exp;
+  e.actualRole = act;
+  e.actualRaw = rawAct;
   return e;
 }
 function pesanErrorOtorisasiServer(msg) {
   const s = String(msg || '');
   if (/Hanya Pusat/i.test(s) && /peran token/i.test(s)) {
-    return s + ' Sesi login tidak sinkron dengan token Supabase. Silakan keluar lalu login ulang sebagai Pusat.';
+    return s + ' Sesi login tidak sinkron dengan token Supabase. Langkah perbaikan: logout, jalankan sinkronisasi-klaim-auth.sql, deploy patch Edge login, lalu login ulang sebagai Pusat.';
   }
   return s;
 }
@@ -28008,7 +28043,7 @@ function sessionFromProfile(profile, user, accessToken) {
   const jwtMeta = (jwtPayload && jwtPayload.app_metadata && typeof jwtPayload.app_metadata === 'object') ? jwtPayload.app_metadata : {};
   const userMeta = (user && user.app_metadata) || {};
   const meta = Object.assign({}, userMeta, jwtMeta);
-  const peran = jwtMeta.role || jwtMeta.peran || p.peran || userMeta.role || userMeta.peran || '';
+  const peran = accessToken ? authRoleFromJwt(accessToken) : (p.peran || userMeta.peran || userMeta.role || '');
   const role = normalizeAuthRole(peran);
   const branchId = String(p.branch_id || meta.branch_id || '');
   const refId = String(p.ref_id || meta.ref_id || '');
@@ -28151,7 +28186,8 @@ async function performCloudLogin(payload) {
     showLoginBusy('Memeriksa akun…');
     const data = await cloudLoginRequest(payload);
     const issuedRole = authRoleFromJwt(data.access_token);
-    if (!expectedRole || issuedRole !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, issuedRole);
+    const issuedRaw = authRoleRawFromJwt(data.access_token);
+    if (!expectedRole || issuedRole !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, issuedRole, issuedRaw);
     const { data: setData, error: setErr } = await sbClient.auth.setSession({
       access_token: data.access_token,
       refresh_token: data.refresh_token
@@ -28166,9 +28202,10 @@ async function performCloudLogin(payload) {
     const activeToken = activeSession && activeSession.access_token ? activeSession.access_token : '';
     if (!activeToken) throw new Error('Gagal menyimpan sesi Supabase: token aktif tidak ditemukan.');
     const activeRole = authRoleFromJwt(activeToken);
-    if (activeRole !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, activeRole);
+    const activeRaw = authRoleRawFromJwt(activeToken);
+    if (activeRole !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, activeRole, activeRaw);
     const sess = sessionFromProfile(data.profile, data.user, activeToken);
-    if (normalizeAuthRole(sess.role) !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, sess.role);
+    if (normalizeAuthRole(sess.role) !== expectedRole) throw buatErrorSesiTidakCocok(expectedRole, sess.role, activeRaw);
     showLoginBusy('Memuat data cabang & santri…');
     await loadDataForSession(sess);
     if (sess.role === 'wali') {
@@ -28193,6 +28230,7 @@ async function performCloudLogin(payload) {
       try {
         session = null;
         _restoredSession = null;
+        clearAppSessionStorage();
         if (typeof ui !== 'undefined' && ui) {
           ui.loginMode = ['pusat', 'admincabang', 'guru', 'wali', 'wakif', 'custom'].includes(expectedRole) ? expectedRole : 'pusat';
         }
@@ -28201,7 +28239,7 @@ async function performCloudLogin(payload) {
     }
     catatAudit('login.gagal', `Login gagal (mode ${payload && payload.mode ? payload.mode : '-'}): ${err && err.message ? err.message : 'kesalahan tidak diketahui'}.`, { branchId: (payload && payload.branch_id) || '' });
     hideLoginBusy();
-    showLoginError(err && err.message ? err.message : 'Login gagal.');
+    showLoginError(err && err.message ? err.message : 'Login gagal.', { mismatch });
   } finally {
     _cloudBusy = false;
     hideLoginBusy();
@@ -30569,7 +30607,7 @@ async function bootCloudApp() {
     toast('Belum ada halaqah yang dibimbing untuk akun guru ini.', 'warn');
   }
   if (!session && _pesanSesiRestore) {
-    try { showLoginError(_pesanSesiRestore); } catch (e) { /* abaikan */ }
+    try { showLoginError(_pesanSesiRestore, { mismatch: /Sesi login tidak cocok|Sesi lama tidak cocok/i.test(_pesanSesiRestore) }); } catch (e) { /* abaikan */ }
   } else if (!session && _publicBranchesError) {
     try { showLoginError(_publicBranchesError); } catch (e) { /* abaikan */ }
   }
